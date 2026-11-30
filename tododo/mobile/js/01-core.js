@@ -62,6 +62,7 @@ const nextColor = i => PALETTE[Math.abs(i) % PALETTE.length];
 
 const TABS = [
   { id: 'home',       label: 'Accueil' },
+  { id: 'daily-list', label: 'Ma liste du jour' },
   { id: 'calendar', label: 'Calendrier' },
   { id: 'alters', label: 'Alters' },
   { id: 'mood', label: 'Humeur & Psychologie' },
@@ -94,7 +95,7 @@ const TABS = [
 ];
 
 const NAV_GROUPS = [
-  { title: 'Tâches', ids: ['home','calendar','all','task-templates','work','habits','actions','done'] },
+  { title: 'Tâches', ids: ['home','daily-list','calendar','all','task-templates','work','habits','actions','done'] },
   { title: 'Psychologie', ids: ['alters','mood'] },
   { title: 'TCA et poids', ids: ['menu','shopping','sport','wellness-report'] },
   { title: 'Plaisir', ids: ['rewards','inventory','activities'] },

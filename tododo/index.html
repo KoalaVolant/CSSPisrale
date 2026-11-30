@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Todo Quest · PC v87 test</title>
-  <link rel="stylesheet" href="style.css?build=87-test">
-  <link rel="stylesheet" href="stylekoala.css?build=87-test">
-  <link rel="stylesheet" href="styletest.css?build=87-test">
-  <link rel="stylesheet" href="dashboard-v77.css?build=87-test"
-  <link rel="stylesheet" href="maintenance-v80.css?build=87-test">
+  <title>Todo Quest · PC v89 test</title>
+  <link rel="stylesheet" href="style.css?build=89-test">
+  <link rel="stylesheet" href="stylekoala.css?build=89-test">
+  <link rel="stylesheet" href="styletest.css?build=89-test">
+  <link rel="stylesheet" href="dashboard-v77.css?build=89-test">
+  <link rel="stylesheet" href="maintenance-v80.css?build=89-test">
 <style id="tq-v84-changes">.tq-quick-word,.tq-menu-mode{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin:12px 0;border:1px solid #cbd5e1;border-radius:10px}.tq-quick-word input{min-width:240px;max-width:100%;padding:8px}.ticket-age input{width:85px}.tq-simple-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.tq-simple-day{padding:12px;border:1px solid #cbd5e1;border-radius:10px;display:flex;flex-direction:column;gap:10px}.tq-simple-day label{display:flex;flex-direction:column;gap:4px}.tq-simple-day input{padding:8px;width:100%;box-sizing:border-box}.tq-simple-menu{padding:12px 0}
 /* V87 : navigation accessible et formulaires adaptatifs */
 .tq-v87-actions{display:grid;gap:14px;max-width:100%;min-width:0}
@@ -50,7 +50,11 @@
 .tq-v86-day progress{width:100%}.tq-v86-history{padding-left:20px;max-height:275px;overflow:auto}
 .tq-v86-help{font-size:.85em;opacity:.8}.view-task-templates{padding:15px}.view-task-templates h3{margin-top:0}
 @media(max-width:580px){.tq-v86-day{grid-template-columns:75px 1fr 48px}}
-</style></head>
+</style><link rel="stylesheet" href="./daily-list.css?build=89-test">
+<style id="tq-v89-actions-css">
+.tq-v89-dashboard-actions{min-width:0;display:grid;gap:10px}.tq-v89-actions-header,.tq-v89-actions-total{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}.tq-v89-actions-header h2{margin:0;flex:1}.tq-v89-actions-total span{font-weight:700}.tq-v89-actions-total small{opacity:.8}.tq-v89-actions-group{min-width:0}.tq-v89-actions-group h3{margin:6px 0 10px;font-size:1rem}.tq-v89-action-row{display:flex;gap:5px;margin:5px 0;min-width:0}.tq-v89-action-row button{min-height:44px}.tq-v89-action-row .tq-v89-record{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:8px 10px}.tq-v89-record span{display:grid;gap:2px;min-width:0;white-space:normal;overflow-wrap:anywhere}.tq-v89-record small{font-weight:400;opacity:.75}.tq-v89-record b{white-space:nowrap}.tq-v89-action-row>button:last-child{flex:0 0 44px}
+</style>
+</head>
 <body>
 
 <div id="app" v-cloak>
@@ -59,7 +63,7 @@
   <header class="app-header tq69-header">
     <div class="tq69-topline">
       <div class="app-brand tq69-brand">
-        <h1 class="app-title">Todo Quest <small class="tq-version-tag" title="Version installée : PC v87 test">v87 <span>TEST</span></small></h1>
+        <h1 class="app-title">Todo Quest <small class="tq-version-tag" title="Version installée : PC v89 test">v89 <span>TEST</span></small></h1>
         <div class="sync-box tq69-sync">
           <span class="sync-status" :class="'sync-' + syncState">{{ syncLabel }}</span>
           <template v-if="firebaseReady">
@@ -530,7 +534,7 @@
     <div class="modal-backdrop" v-if="false && pendingAppointment"><section class="modal form-panel" role="dialog" aria-modal="true"><h2>Rendez-vous à confirmer</h2><p>As-tu effectué « {{pendingAppointment.title}} » ({{formatDate(pendingAppointment.start)}} au {{formatDate(pendingAppointment.end)}}) ?</p><button v-if="pendingAppointment.status==='pending'" @click="confirmAppointment(pendingAppointment,true)">Oui, effectué</button><button v-if="pendingAppointment.status==='pending'" @click="confirmAppointment(pendingAppointment,false)">Non, reporter</button><div v-if="pendingAppointment.status==='postpone'"><label>Nouvelle date <input type="date" v-model="postponeDate" :min="today"></label><button @click="rescheduleAppointment(pendingAppointment)">Confirmer le report</button><button @click="confirmAppointment(pendingAppointment,true)">Finalement effectué</button></div></section></div>
     <!-- ============ ACCUEIL : prochaine récompense + Aujourd'hui / À venir ============ -->
     <section class="view view-home" v-if="view === 'home'">
-<div class="tq-v87-shortcuts" aria-label="Accès rapide V87"><button type="button" @click="setTab('actions');editGoodBadAction(null,'good')">✅ Bonne action</button><button type="button" @click="setTab('actions');editGoodBadAction(null,'bad')">❌ Mauvaise action</button><button type="button" @click="setTab('actions')">📈 Suivi des actions</button><button type="button" @click="setTab('task-templates')">📋 Modèles de tâches</button></div>
+<div class="tq-v87-shortcuts" aria-label="Accès rapide"><button type="button" @click="setTab('daily-list')">☑ Ma liste du jour</button><button type="button" @click="setTab('actions');editGoodBadAction(null,'good')">✅ Bonne action</button><button type="button" @click="setTab('actions');editGoodBadAction(null,'bad')">❌ Mauvaise action</button><button type="button" @click="setTab('actions')">📈 Suivi des actions</button><button type="button" @click="setTab('task-templates')">📋 Modèles de tâches</button></div>
       <div class="v74-dashboard-head">
         <div><h2>Ma journee</h2><p>Une vue legere ou tous tes blocs, au choix.</p></div>
         <div class="v74-mode-control" role="group" aria-label="Affichage du dashboard">
@@ -593,7 +597,21 @@
         <h2>Défis en cours</h2>
         <div v-for="c in currentChallenges.filter(x=>x.enabled!==false && !x.hiddenHome)" :key="c.id" class="challenge-summary"><strong>{{ c.name }}</strong> · {{ c.current }}/{{ c.target }} · +{{ c.points }} pts <span v-if="c.awarded">✓ Terminé</span><button v-if="c.awarded" type="button" @click="hideChallengeHome(c)">Retirer de l’accueil</button></div>
       </section>
-      <section id="dashboard-habits" class="home-habits" :style="{order:data.dashboardWidgets.indexOf('habits')+10}" v-if="dashboardShouldShow('habits') && (dashboardHabits.length || pausedDashboardHabits.length)">
+            <section id="dashboard-actions" class="tq-v87-panel tq-v89-dashboard-actions" :style="{order:data.dashboardWidgets.indexOf('actions')+10}" v-if="dashboardShouldShow('actions')">
+        <header class="tq-v89-actions-header"><h2>✅ Bonnes &amp; mauvaises actions</h2><button type="button" @click="setTab('actions')">Gérer</button></header>
+        <p class="tq-v89-actions-total"><span class="tq-v87-positive">+{{actionGoodToday}} pts</span><span class="tq-v87-negative">−{{actionBadToday}} pts</span><small>Aujourd’hui</small></p>
+        <div class="tq-v87-layout">
+          <div v-for="group in [{kind:'good',title:'Bonnes actions'},{kind:'bad',title:'Mauvaises actions'}]" :key="group.kind" class="tq-v89-actions-group">
+            <h3>{{group.kind==='good'?'✅':'❌'}} {{group.title}}</h3>
+            <div v-for="a in actionsActive.filter(x=>x.kind===group.kind)" :key="a.id" class="tq-v89-action-row">
+              <button type="button" class="tq-v89-record" @click="recordGoodBadAction(a)" :aria-label="'Enregistrer '+a.name"><span><strong>{{a.name}}</strong><small>{{actionCountToday(a)}} fois aujourd’hui</small></span><b :class="a.kind==='good'?'tq-v87-positive':'tq-v87-negative'">{{actionNextPoints(a)>0?(a.kind==='bad'?'−':'+'):''}}{{actionNextPoints(a)}} pts</b></button>
+              <button type="button" @click="undoGoodBadAction(a)" :disabled="!actionCountToday(a)" :aria-label="'Annuler la dernière occurrence de '+a.name" title="Annuler">↶</button>
+            </div>
+            <button v-if="!actionsActive.some(x=>x.kind===group.kind)" type="button" @click="editGoodBadAction(null,group.kind)">＋ Ajouter une action</button>
+          </div>
+        </div>
+      </section>
+<section id="dashboard-habits" class="home-habits" :style="{order:data.dashboardWidgets.indexOf('habits')+10}" v-if="dashboardShouldShow('habits') && (dashboardHabits.length || pausedDashboardHabits.length)">
         <section class="home-habit-group" v-for="group in [{malus:false,title:'Bonnes habitudes',open:goodHabitsHomeOpen},{malus:true,title:'Mauvaises habitudes',open:badHabitsHomeOpen}]" :key="group.title">
           <button class="habit-group-toggle" type="button" @click="group.malus ? badHabitsHomeOpen=!badHabitsHomeOpen : goodHabitsHomeOpen=!goodHabitsHomeOpen" :aria-expanded="group.malus ? badHabitsHomeOpen : goodHabitsHomeOpen">{{ group.malus ? (badHabitsHomeOpen?'▾':'▸') : (goodHabitsHomeOpen?'▾':'▸') }} {{ group.title }} ({{ dashboardHabits.filter(h=>!!h.malus===group.malus).length }})</button>
           <div class="habit-dashboard" :class="{'bad-habits-three':group.malus}" v-if="group.malus ? badHabitsHomeOpen : goodHabitsHomeOpen">
@@ -620,21 +638,12 @@
         <small>Les points sont comptés par les habitudes existantes : aucun doublon pour la routine.</small>
       </section>
       <section v-if="dashboardShouldShow('sport')" id="dashboard-sport" class="v52-card" :style="{order:data.dashboardWidgets.indexOf('sport')+10}">
-        <div class="v52-heading"><h2>🌱 Objectifs Sport</h2><div class="v53-actions"><button type="button" @click="setTab('sport')">Ouvrir Sport</button><button type="button" @click="setTab('wellness-report')">Bilan global</button></div></div>
-        <div class="v52-goals"><label>🦵 Mini-séances / semaine <input type="number" min="0" max="30" v-model.number="data.sportGoals.mini"></label><strong>{{sportProgress.mini}} / {{data.sportGoals.mini}}</strong>
-        <label>🎮 Jeux / semaine <input type="number" min="0" max="30" v-model.number="data.sportGoals.game"></label><strong>{{sportProgress.game}} / {{data.sportGoals.game}}</strong>
-        <label>🚶 Balades / période <input type="number" min="0" max="30" v-model.number="data.sportGoals.walk"></label><strong>{{sportProgress.walk}} / {{data.sportGoals.walk}}</strong></div>
-        <label>Fréquence des balades <select v-model.number="data.sportGoals.walkDays"><option :value="7">7 jours</option><option :value="14">14 jours</option><option :value="28">28 jours</option></select></label>
-        <div class="v68-sport-shortcuts"><button type="button" @click="setTab('sport');generateSport('mini')">🎲 Mini-séance</button><button type="button" @click="setTab('sport');generateSport('long')">⏱ Séance longue</button><button type="button" @click="setTab('sport');generateSport('game')">🎮 Jeu actif</button><button type="button" @click="setTab('sport');generateSport('walk')">🚶 Balade</button></div>
-        <p v-if="sportReminder && (sportProgress.mini<data.sportGoals.mini || sportProgress.game<data.sportGoals.game)" class="v52-reminder">⏰ Fin de semaine : il reste des activités à faire, si tu en as envie.</p>
-      </section>
-      <section v-if="dashboardShouldShow('weight') && data.weightSettings.enabled" id="dashboard-weight" class="v52-card" :style="{order:data.dashboardWidgets.indexOf('weight')+10}">
-        <div class="v52-heading"><h2>⚖️ Suivi du poids</h2><button @click="setTab('wellness-report')">Bilan global</button></div>
-        <p>Dernière mesure : <strong>{{weightLatest===null?'Non renseignée':weightLatest+' kg'}}</strong> · Objectif : {{data.weightSettings.target||'Non défini'}} kg</p>
-        <p>Pesées prévues : mardi et vendredi matin (modifiables dans Sport).</p>
-        <form class="v52-inline" @submit.prevent="saveWeight"><input type="date" v-model="weightForm.date" required><input type="number" min="1" max="500" step="0.1" v-model.number="weightForm.weight" placeholder="Poids (kg)" required><button>Enregistrer</button></form>
-      </section>
-      <section v-if="dashboardShouldShow('foodReview')" id="dashboard-foodReview" class="v52-card" :style="{order:data.dashboardWidgets.indexOf('foodReview')+10}">
+<div class="v52-heading"><h2>🏃 Sport Quest</h2></div><p>Les séances, jeux actifs et objectifs sportifs sont désormais dans Sport Quest.</p><a class="tq-sportquest-link" href="/fitquest/index.html" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 18px;border-radius:10px;background:#c6f36e;color:#19251b;font-weight:800;text-decoration:none;max-width:100%;box-sizing:border-box">Ouvrir Sport Quest →</a>
+</section>
+<section v-if="dashboardShouldShow('weight') && data.weightSettings.enabled" id="dashboard-weight" class="v52-card" :style="{order:data.dashboardWidgets.indexOf('weight')+10}">
+<div class="v52-heading"><h2>⚖️ Suivi du poids</h2></div><p>Le poids et les repères personnels sont maintenant gérés dans Sport Quest.</p><a class="tq-sportquest-link" href="/fitquest/index.html?view=weight" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 18px;border-radius:10px;background:#c6f36e;color:#19251b;font-weight:800;text-decoration:none;max-width:100%;box-sizing:border-box">Ouvrir le suivi du poids →</a>
+</section>
+<section v-if="dashboardShouldShow('foodReview')" id="dashboard-foodReview" class="v52-card" :style="{order:data.dashboardWidgets.indexOf('foodReview')+10}">
         <h2>🍽️ Bilan alimentaire</h2><p>{{foodSummary.total}} repas évalués cette semaine · {{foodSummary.respected}} menus respectés · {{foodSummary.changed}} remplacés · {{foodSummary.quantityOk}} quantités ressenties adaptées.</p>
         <button type="button" @click="setTab('wellness-report')">Voir les graphiques et le bilan</button>
       </section>
@@ -687,7 +696,50 @@
     </section>
 
     <!-- ============ TOUTES LES TÂCHES (en cours) ============ -->
-    <section class="view view-task-templates tq-v85-templates" v-if="view === 'task-templates'">
+        <!-- V88 : Ma liste du jour -->
+    <section class="view tq-daily" v-if="view === 'daily-list'">
+      <div class="tq-daily-top">
+        <div class="tq-daily-date">
+          <button type="button" @click="dailyShift(-1)" aria-label="Jour précédent">‹</button>
+          <input type="date" :value="dailyDate" @change="dailySetDate($event.target.value)" aria-label="Date de la liste">
+          <button type="button" @click="dailyShift(1)" aria-label="Jour suivant">›</button>
+          <button type="button" v-if="dailyDate!==today" @click="dailySetDate(today)">Aujourd’hui</button>
+        </div>
+        <div class="tq-daily-progress" aria-live="polite"><strong>{{dailyDoneCount}} / {{dailyRows.length}}</strong> terminés <progress :max="Math.max(1,dailyRows.length)" :value="dailyDoneCount"></progress></div>
+        <div class="tq-daily-toolbar">
+          <button class="tq-daily-primary" type="button" @click="dailyPicker=!dailyPicker;dailySearch=''" :aria-expanded="dailyPicker">{{dailyPicker?'Fermer la sélection':'＋ Ajouter'}}</button>
+          <button type="button" @click="dailyEditing=!dailyEditing" :aria-pressed="dailyEditing">{{dailyEditing?'✓ Terminer':'Réorganiser'}}</button>
+          <label class="tq-daily-points-toggle"><input type="checkbox" v-model="dailyShowPoints"> Points</label>
+        </div>
+      </div>
+      <div v-if="dailyPicker" class="tq-daily-picker">
+        <div class="tq-daily-search">
+          <input type="search" v-model="dailySearch" placeholder="Rechercher une tâche ou habitude…" aria-label="Rechercher">
+          <select v-model="dailyKind" aria-label="Type d’élément"><option value="all">Toutes</option><option value="task">Tâches</option><option value="habit">Habitudes</option></select>
+        </div>
+        <p v-if="!dailyChoices.length" class="tq-daily-note">Aucun élément disponible.</p>
+        <div class="tq-daily-choices">
+          <button type="button" v-for="choice in dailyChoices" :key="choice.id" @click="dailyAdd(choice)" class="tq-daily-choice"><span>{{choice.title}}</span><small>{{choice.kind==='task'?'Tâche':'Habitude'}}</small><strong aria-hidden="true">＋</strong></button>
+        </div>
+      </div>
+      <p v-if="dailyDate!==today" class="tq-daily-note">Prépare ou consulte cette journée. Les validations se font sur la date du jour.</p>
+      <p v-if="dailyEditing" class="tq-daily-note">Déplace les lignes avec la poignée ⠿ ou les flèches. Retirer un élément ne supprime pas sa tâche ou son habitude.</p>
+      <div v-if="!dailyRows.length" class="tq-daily-empty"><strong>Ta liste est vide.</strong><span>Ajoute uniquement ce que tu veux faire apparaître ici.</span></div>
+      <ol v-else class="tq-daily-list">
+        <li v-for="(row,index) in dailyRows" :key="row.id" :data-tq-daily-id="row.id" class="tq-daily-row" :class="{'tq-daily-done':row.done,'tq-daily-dragged':dailyDrag===row.id,'tq-daily-target':dailyOver===row.id&&dailyDrag!==row.id}">
+          <button v-if="dailyEditing" type="button" class="tq-daily-grip" :aria-label="'Déplacer '+row.title" @pointerdown.prevent="dailyStartDrag(row.id,$event)" @pointermove="dailyTrackDrag" @pointerup="dailyEndDrag" @pointercancel="dailyCancelDrag" @lostpointercapture="dailyCancelDrag">⠿</button>
+          <label class="tq-daily-check"><input type="checkbox" :checked="row.done" :disabled="!row.canCheck" @change="dailyToggle(row,$event)"><span>{{row.title}}</span></label>
+          <span v-if="dailyShowPoints&&row.points!==null" class="tq-daily-pts">{{row.points>0?'+':''}}{{row.points}} pts</span>
+          <div v-if="dailyEditing" class="tq-daily-order">
+            <button type="button" :disabled="index===0" @click="dailyStep(row.id,-1)" :aria-label="'Monter '+row.title">↑</button>
+            <button type="button" :disabled="index===dailyRows.length-1" @click="dailyStep(row.id,1)" :aria-label="'Descendre '+row.title">↓</button>
+            <button type="button" @click="dailyRemove(row.id)" :aria-label="'Retirer '+row.title">×</button>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+<section class="view view-task-templates tq-v85-templates" v-if="view === 'task-templates'">
         <h3>📋 Modèles de tâches réutilisables</h3>
         <p>Un modèle recrée une liste de vraies tâches « À faire ». Chaque répétition reste dans ton historique, sans gagner de points avant validation.</p>
         <form @submit.prevent="saveTaskListTemplate" class="tq-v85-form">
@@ -941,13 +993,13 @@
       </div>
       <form class="tq-v87-panel tq-v87-form" @submit.prevent="saveGoodBadAction"><h4>{{actionDraft.id?'Modifier':'Créer'}} une action</h4>
         <label>Nom <input v-model="actionDraft.name" required maxlength="120" placeholder="Ex. Lire, passer trop de temps sur le téléphone…"></label>
-        <label>Catégorie <select v-model="actionDraft.kind" :disabled="!!actionDraft.id"><option value="good">✅ Bonne action</option><option value="bad">❌ Mauvaise action</option></select></label>
-        <label>Points de base <input type="number" v-model.number="actionDraft.base" min="0" max="10000" step="0.5" required></label>
-        <label>Progression à chaque répétition <input type="number" v-model.number="actionDraft.step" min="0" max="10000" step="0.5" required></label>
-        <label>Plafond par occurrence <input type="number" v-model.number="actionDraft.maxPerUse" min="0" max="10000" step="0.5" required></label>
-        <label>Plafond quotidien <input type="number" v-model.number="actionDraft.dailyCap" min="0" max="10000" step="0.5" required></label>
+        <label>Catégorie <select v-model="actionDraft.kind" @change="actionDraftSign" :disabled="!!actionDraft.id"><option value="good">✅ Bonne action</option><option value="bad">❌ Mauvaise action</option></select></label>
+        <label>Points de base <input type="number" v-model.number="actionDraft.base" :min="actionDraft.kind==='bad'?-10000:0" max="10000" step="0.5" required></label>
+        <label>Progression à chaque répétition <input type="number" v-model.number="actionDraft.step" :min="actionDraft.kind==='bad'?-10000:0" max="10000" step="0.5" required></label>
+        <label>Plafond par occurrence <input type="number" v-model.number="actionDraft.maxPerUse" :min="actionDraft.kind==='bad'?-10000:0" max="10000" step="0.5" required></label>
+        <label>Plafond quotidien <input type="number" v-model.number="actionDraft.dailyCap" :min="actionDraft.kind==='bad'?-10000:0" max="10000" step="0.5" required></label>
         <div class="tq-v87-form-actions"><button type="submit">{{actionDraft.id?'Enregistrer les modifications':'Ajouter l’action'}}</button><button v-if="actionDraft.id" type="button" @click="editGoodBadAction()">Annuler</button><button v-if="actionDraft.id" type="button" @click="toggleGoodBadArchive(data.goodBadActions.find(x=>x.id===actionDraft.id));editGoodBadAction()">Archiver cette action</button></div>
-        <small>1re occurrence : points de base ; les suivantes augmentent du pas défini. Les plafonds sont calculés par action et par jour. L'historique des points déjà enregistrés reste inchangé si tu modifies un barème. Les mauvaises actions ne retirent pas plus que le solde visible au moment du clic.</small>
+        <small v-if="actionDraft.kind==='bad'">Tu peux saisir des valeurs négatives (ex. −2, −1, −5, −10). Un signe positif est également accepté : il s’agit toujours d’un retrait. Les plafonds sont comparés en valeur absolue.</small><small>1re occurrence : points de base ; les suivantes augmentent du pas défini. Les plafonds sont calculés par action et par jour. L'historique des points déjà enregistrés reste inchangé si tu modifies un barème. Les mauvaises actions ne retirent pas plus que le solde visible au moment du clic.</small>
       </form>
       <details class="tq-v87-panel"><summary>📊 Statistiques et historique des actions</summary><label>Période <select v-model="actionPeriod"><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option><option value="0">Tout l'historique</option></select></label><p>{{actionPeriodStats.good}} bonnes occurrences · {{actionPeriodStats.bad}} mauvaises occurrences · +{{actionPeriodStats.gain}} pts / -{{actionPeriodStats.loss}} pts</p><ul><li v-for="x in actionPeriodStats.items.filter(x=>x.occurrences)" :key="x.id">{{x.kind==='good'?'✅':'❌'}} {{x.name}} · {{x.occurrences}} fois · {{x.points}} pts</li></ul><h4>Dernières réalisations</h4><ul><li v-for="x in actionRecent" :key="x.id">{{x.date}} · {{x.name||x.title}} · {{x.points>=0?'+':''}}{{x.points}} pts</li></ul></details>
       <details v-if="data.goodBadActions.some(a=>a.archived)" class="tq-v87-panel"><summary>Actions archivées</summary><div v-for="a in data.goodBadActions.filter(x=>x.archived)" :key="a.id"><strong>{{a.name}}</strong> <button type="button" @click="toggleGoodBadArchive(a)">Réactiver</button></div></details>
@@ -1155,48 +1207,11 @@
     </section>
 
     <section class="view view-sport v52-sport" v-if="view==='sport'">
-      <section class="v52-card"><h2>🌱 Bouger un peu</h2><p>Objectifs souples, exercices courts, aucune pénalité. Arrête les mouvements douloureux.</p>
-        <div class="v52-stats"><div>🦵 Renforcement <b>{{sportProgress.mini}} / {{data.sportGoals.mini}}</b></div><div>🎮 Jeu <b>{{sportProgress.game}} / {{data.sportGoals.game}}</b></div><div>🚶 Balade <b>{{sportProgress.walk}} / {{data.sportGoals.walk}}</b></div></div>
-        <label>Thème de séance <select v-model="sportMode"><option value="surprise">Surprise totale</option><option value="corps">Corps entier (varié)</option><option value="detente">Détente / récupération</option><option value="genoux">Genoux</option><option value="renfo">Renforcement</option><option value="cardio">Cardio doux</option><option value="mobilite">Mobilité</option><option value="ludique">Ludique</option><option value="etirement">Étirements</option><option value="equilibre">Équilibre</option><option value="fitness">Fitness</option><option value="danse">Danse</option></select></label>
-        <label>Niveau autorisé <select v-model="sportLevel"><option value="doux">Doux uniquement</option><option value="moyen">Doux et moyen</option><option value="difficile">Doux, moyen et difficile</option></select></label>
-        <label>Nombre d’exercices pour la séance longue (10 à 15 min) <input type="number" min="4" max="10" step="1" v-model.number="sportLongExerciseCount" aria-label="Nombre d’exercices de séance longue"> <small>4 à 10 exercices, tirés au sort. La mini-séance reste limitée à 3 exercices.</small></label>
-        <div class="v52-actions"><button @click="generateSport('mini')">🎲 Mini-séance (3 à 5 min)</button><button @click="generateSport('long')">⏱️ Séance longue (10 à 15 min)</button><button @click="generateSport('short')">🦥 Mini-flemme (1 exercice)</button><button @click="generateSport('game')">🎮 Jeu actif</button><button @click="generateSport('walk')">🚶 Balade</button></div>
-        <div class="v52-card v52-generated" v-if="sportDraft.length || sportPick">
-          <h3>Ta proposition aléatoire</h3>
-          <template v-if="sportDraft.length">
-            <p class="v57-plan" role="status">Durée totale planifiée : <strong>{{sportTimeLabel(sportDraftTotalSeconds)}}</strong> pour {{sportDraft.length}} exercices. <span v-if="sportDraftKind==='long'">La durée est répartie entre les exercices : répète les mouvements par petits passages, avec des pauses si nécessaire.</span></p>
-            <div class="v52-ex" v-for="(ex,i) in sportDraft" :key="ex.id"><label><input type="checkbox" v-model="ex.completed"> <strong>{{ex.name}}</strong> · {{ex.reps}} <small>· durée prévue : <strong>{{sportTimeLabel(ex.plannedSeconds)}}</strong><template v-if="sportDraftKind==='long' && sportPassages(ex)>1"> · environ {{sportPassages(ex)}} passages (sans forcer)</template> · {{ex.description}}</small></label><button @click="replaceSportExercise(i)">↻ Remplacer</button></div>
-            <p class="v57-plan">Exercices cochés : {{sportTimeLabel(sportDraftDoneSeconds)}} prévus sur {{sportTimeLabel(sportDraftTotalSeconds)}}.</p>
-          </template>
-          <template v-if="sportDraftKind==='long' && sportDraft.length">
-            <label>Durée visée (minutes, 10 à 15) <input type="number" min="10" max="15" step="1" :value="sportMinutes" @change="setSportTargetMinutes($event.target.value)"></label>
-            <label>Durée réellement effectuée (minutes) <input type="number" min="0.25" max="180" step="0.25" v-model.number="sportActualMinutes"></label>
-            <small>Si tu arrêtes avant la fin, coche uniquement les exercices réalisés et indique le temps réellement passé. La durée n'est jamais créditée automatiquement à 12 minutes.</small>
-          </template>
-          <template v-if="sportPick"><h3>{{sportPick.name}}</h3><label>Durée réalisée (minutes) <input type="number" min="1" max="600" v-model.number="sportPick.minutes"></label><label v-if="sportDraftKind==='walk'">Nombre de pas (facultatif) <input type="number" min="0" step="1" placeholder="Ex. 4500" v-model="sportWalkSteps"></label></template>
-          <div class="v59-sport-feedback"><strong>Ressenti après la séance (facultatif)</strong><label>Difficulté <select v-model="sportFeedback.effort"><option value="easy">Facile</option><option value="ok">Correcte</option><option value="hard">Difficile</option><option value="too-hard">Trop difficile</option></select></label><label><input type="checkbox" v-model="sportFeedback.discomfort"> Douleur ou inconfort</label><label><input type="checkbox" v-model="sportFeedback.liked"> Envie de refaire</label></div><div class="v52-actions"><button @click="generateSport(sportDraftKind)">🎲 Autre tirage</button><button @click="completeSport">✓ Enregistrer l'activité</button></div>
-        </div>
-      </section>
-      <section class="v52-card"><h2>📚 Catalogue des exercices ({{data.sportExercises.length}})</h2><details><summary>Afficher, modifier, activer ou ajouter des exercices</summary>
-        <div class="v52-ex" v-for="ex in data.sportExercises" :key="ex.id"><label><input type="checkbox" v-model="ex.active"> <input class="v52-name" v-model="ex.name" aria-label="Nom exercice"> <small>{{ex.category}} · {{ex.level}} · {{Math.ceil((Number(ex.seconds)||60)/60)}} min</small><a v-if="ex.sourceUrl" :href="ex.sourceUrl" target="_blank" rel="noopener noreferrer" title="Source de référence pour la famille de mouvements">Source</a></label><input v-model="ex.reps" aria-label="Répétitions"><input v-model="ex.description" aria-label="Consigne"><select v-model="ex.level"><option value="doux">Doux</option><option value="moyen">Moyen</option><option value="difficile">Difficile</option></select><input type="number" min="15" max="600" step="15" v-model.number="ex.seconds" aria-label="Durée cible en secondes"><button @click="removeSportExercise(ex)">Supprimer</button></div>
-        <form class="v52-form-grid" @submit.prevent="addSportExercise"><input v-model="sportExerciseForm.name" placeholder="Nouvel exercice" required><select v-model="sportExerciseForm.category"><option value="genoux">Genoux</option><option value="renfo">Renforcement</option><option value="cardio">Cardio</option><option value="mobilite">Mobilité</option><option value="ludique">Ludique</option><option value="etirement">Étirements</option><option value="equilibre">Équilibre</option><option value="fitness">Fitness</option><option value="danse">Danse</option></select><select v-model="sportExerciseForm.level"><option value="doux">Doux</option><option value="moyen">Moyen</option><option value="difficile">Difficile</option></select><input v-model="sportExerciseForm.reps" placeholder="Répétitions"><input v-model="sportExerciseForm.description" placeholder="Consigne"><button>Ajouter</button></form>
-      </details></section>
-      <section class="v52-card"><h2>🗺️ Mes destinations de balade</h2><div class="v52-ex" v-for="loc in data.sportLocations" :key="loc.id"><label><input type="checkbox" v-model="loc.active"> <input v-model="loc.name" aria-label="Nom du lieu"></label><button @click="removeSportLocation(loc)">Supprimer</button></div><form class="v52-inline" @submit.prevent="addSportLocation"><input v-model="sportLocationName" placeholder="Nouvelle destination" required><button>Ajouter</button></form></section>
-      <section class="v52-card"><h2>⚖️ Poids : suivi facultatif</h2><label>Poids de départ (kg) <input type="number" min="1" max="500" step="0.1" v-model.number="data.weightSettings.start"></label><label>Poids cible (kg) <input type="number" min="1" max="500" step="0.1" v-model.number="data.weightSettings.target"></label><label><input type="checkbox" v-model="data.weightSettings.enabled"> Afficher sur le dashboard</label>
-        <p>Jours de pesée conseillés : <label><input type="checkbox" :checked="data.weightSettings.days.includes(2)" @change="data.weightSettings.days=$event.target.checked?[...new Set([...data.weightSettings.days,2])]:data.weightSettings.days.filter(x=>x!==2)"> Mardi</label> <label><input type="checkbox" :checked="data.weightSettings.days.includes(5)" @change="data.weightSettings.days=$event.target.checked?[...new Set([...data.weightSettings.days,5])]:data.weightSettings.days.filter(x=>x!==5)"> Vendredi</label></p>
-        <form class="v52-inline" @submit.prevent="saveWeight"><input type="date" v-model="weightForm.date" required><input type="number" min="1" max="500" step="0.1" placeholder="Poids (kg)" v-model.number="weightForm.weight" required><button>Enregistrer la mesure</button></form>
-        <h3>Tendance hebdomadaire</h3><div class="v52-history" v-for="w in weightWeekly" :key="w.week">Semaine du {{formatDate(w.week)}} : {{w.average}} kg ({{w.count}} mesure(s))</div>
-        <details><summary>Historique détaillé</summary><div class="v52-history" v-for="w in weightRecent" :key="w.id">{{formatDate(w.date)}} : {{w.weight}} kg <button @click="deleteWeight(w)">Supprimer</button></div></details>
-      </section>
-<section class="v79-sport-preferences"><h3>Préférences d’exercices</h3><p class="hint">J’aime : plus souvent proposé · Éviter : exclu des tirages · Neutre : normal. Les 98 exercices restent dans le catalogue.</p>
- <input v-model="sportPreferenceQuery" type="search" placeholder="Rechercher un exercice…" aria-label="Rechercher un exercice">
- <div class="v79-sport-preference-list"><label v-for="ex in sportPreferenceExercises" :key="ex.id"><span>{{ex.name}} <small>{{ex.category}}</small></span><select :value="ex.tqPreference||'neutral'" @change="setSportPreference(ex,$event.target.value)"><option value="neutral">Neutre</option><option value="like">J’aime</option><option value="avoid">Éviter</option></select></label></div>
- </section>
-      <section class="v52-card"><h2>📜 Activités effectuées</h2><p v-if="!sportHistory.length">Aucune activité enregistrée.</p><div class="v52-history" v-for="s in sportHistory.slice(0,60)" :key="s.id">{{formatDate(s.date)}} · {{s.name}} · {{s.minutes}} min <template v-if="s.kind==='walk' && s.steps!==null && s.steps!==undefined"> · {{s.steps}} pas</template> · +{{s.points}} pts <button @click="deleteSportSession(s)">Supprimer</button></div></section>
-    </section>
+<section class="v52-card" style="max-width:680px;margin:12px auto;padding:24px"><h2>🏃 Sport Quest</h2><p>Le sport et le bien-être ont désormais leur propre application : séances guidées, objectifs, repas, hydratation et suivi du poids.</p><div style="display:flex;gap:12px;flex-wrap:wrap"><a class="tq-sportquest-link" href="/fitquest/index.html" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 18px;border-radius:10px;background:#c6f36e;color:#19251b;font-weight:800;text-decoration:none;max-width:100%;box-sizing:border-box">Ouvrir Sport Quest →</a> <a class="tq-sportquest-link" href="/fitquest/index.html?view=weight" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 18px;border-radius:10px;background:#c6f36e;color:#19251b;font-weight:800;text-decoration:none;max-width:100%;box-sizing:border-box">Suivi du poids</a></div><p class="hint" style="margin-top:16px">Tu peux reprendre les anciennes mesures et ton objectif de poids depuis Sport Quest. Les données et l’historique d’origine restent dans To Do Quest.</p></section>
+</section>
 
-    <section class="view view-wellness-report" v-if="view==='wellness-report'">
-      <section class="v53-report-intro v52-card"><h2>📊 Bilan TCA et poids</h2>
+<section class="view view-wellness-report" v-if="view==='wellness-report'">
+      <section class="v53-report-intro v52-card"><h2>📊 Bilan TCA et poids</h2><p class="hint">Les données historiques de sport et de poids enregistrées ici restent consultables. Les nouvelles saisies dans Sport Quest sont indépendantes. <a class="tq-sportquest-link" href="/fitquest/index.html" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 18px;border-radius:10px;background:#c6f36e;color:#19251b;font-weight:800;text-decoration:none;max-width:100%;box-sizing:border-box">Ouvrir Sport Quest →</a></p>
         <p>Vue descriptive des repas renseignés, de l'activité physique et de l'évolution du poids. Les associations observées ne démontrent pas qu'une activité ou un aliment explique un changement de poids.</p>
         <label>Période <select v-model.number="wellnessRange"><option :value="4">4 semaines</option><option :value="8">8 semaines</option><option :value="12">12 semaines</option><option :value="26">26 semaines</option></select></label>
         <div class="v53-metrics">
@@ -1249,7 +1264,7 @@
         <p>Chaque ligne regroupe les données de la même semaine. Compare les tendances avec prudence : ces relevés ne permettent pas de déduire une relation de cause à effet ou de calculer des calories.</p>
         <div class="v53-table-wrap"><table class="v53-report-table"><thead><tr><th>Semaine</th><th>Repas notés</th><th>Menu respecté</th><th>Quantité adaptée</th><th>Sport</th><th>Poids moyen</th></tr></thead><tbody><tr v-for="w in wellnessWeeks" :key="w.week"><td>{{formatDate(w.week)}}</td><td>{{w.meals}}</td><td>{{w.meals?wellnessPct(w.respected,w.meals)+' %':'—'}}</td><td>{{w.meals?wellnessPct(w.quantityOk,w.meals)+' %':'—'}}</td><td>{{w.activityCount}} séance(s) · {{w.minutes}} min · {{w.steps}} pas déclarés</td><td>{{w.weight===null?'—':w.weight+' kg ('+w.weightCount+' mesure(s))'}}</td></tr></tbody></table></div>
         <p v-if="wellnessPaired.length<3" class="v53-caution">Il y a moins de trois semaines avec des données de repas et de poids : une comparaison de tendance reste très limitée.</p>
-        <div class="v53-actions"><button type="button" @click="setTab('menu')">Voir le menu</button><button type="button" @click="setTab('sport')">Voir Sport et les pesées</button></div>
+        <div class="v53-actions"><button type="button" @click="setTab('menu')">Voir le menu</button><button type="button" @click="setTab('sport')">Ouvrir Sport Quest</button></div>
       </section>
     </section>
     <section class="view view-menu" v-if="view==='menu'">
@@ -1995,15 +2010,15 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?build=87-test"></script>
-<script src="sport-catalog-v67.js?build=87-test"></script>
-<script src="./sync-merge-v72.js?build=87-test"></script>
-<script src="./js/01-core.js?build=87-test"></script>
-<script src="./js/02-catalogue.js?build=87-test"></script>
-<script src="./js/03-storage.js?build=87-test"></script>
-<script src="./js/04-task-components.js?build=87-test"></script>
-<script src="./maintenance-v80.js?build=87-test"></script>
-<script src="./js/05-application.js?build=87-test"></script>
+<script src="firebase-config.js?build=89-test"></script>
+<script src="sport-catalog-v67.js?build=89-test"></script>
+<script src="./sync-merge-v72.js?build=89-test"></script>
+<script src="./js/01-core.js?build=89-test"></script>
+<script src="./js/02-catalogue.js?build=89-test"></script>
+<script src="./js/03-storage.js?build=89-test"></script>
+<script src="./js/04-task-components.js?build=89-test"></script>
+<script src="./maintenance-v80.js?build=89-test"></script>
+<script src="./js/05-application.js?build=89-test"></script>
 <script>
   // Diagnostic visible si l'application Vue ne s'est pas initialisee.
   window.addEventListener('load', function () {
@@ -2013,7 +2028,7 @@
         var warning = document.createElement('div');
         warning.setAttribute('role', 'alert');
         warning.style.cssText = 'padding:24px;margin:30px auto;max-width:760px;background:#fff3f3;border:2px solid #bd2020;color:#711;font:16px Arial,sans-serif;line-height:1.5';
-        warning.textContent = 'Todo Quest PC V87 n’a pas réussi à démarrer. Vérifie que les 5 fichiers de la même version sont présents ensemble (index.html, dossier js/, firebase-config.js et fichiers CSS), puis recharge avec Ctrl+F5. Pour identifier l’erreur exacte : F12 > Console.';
+        warning.textContent = 'Todo Quest PC V89 n’a pas réussi à démarrer. Vérifie que les 5 fichiers de la même version sont présents ensemble (index.html, dossier js/, firebase-config.js et fichiers CSS), puis recharge avec Ctrl+F5. Pour identifier l’erreur exacte : F12 > Console.';
         document.body.prepend(warning);
       }
     }, 1200);

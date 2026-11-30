@@ -1,5 +1,31 @@
+// V89 — nouvelle section, activée une seule fois pour les sauvegardes existantes.
+function ensureDashboardActions(target,migrated){
+  if(!migrated&&!target.dashboardWidgets.includes('actions')){
+    const index=target.dashboardWidgets.indexOf('habits');
+    target.dashboardWidgets.splice(index>=0?index+1:0,0,'actions');
+  }
+  target.dashboardActionsV89=true;
+}
+// V88 : seules les références ordonnées sont stockées, jamais les tâches ni les points.
+function normalizeDailyLists(value){
+  const result={};
+  if(!value||typeof value!=='object'||Array.isArray(value))return result;
+  for(const [date,items] of Object.entries(value)){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Array.isArray(items))continue;
+    const seen=new Set();
+    result[date]=items.flatMap(item=>{
+      if(!item||!['task','habit'].includes(item.kind)||typeof item.sourceId!=='string'||!item.sourceId)return [];
+      const id=item.kind+':'+item.sourceId;
+      if(seen.has(id))return [];seen.add(id);
+      return [{id,kind:item.kind,sourceId:item.sourceId}];
+    });
+  }
+  return result;
+}
+
 function defaultData() {
   return {
+    dailyLists: {},
     achievements: [], // succès attribués, une seule fois
     customAchievements: [],
     appointments: [],
@@ -23,7 +49,8 @@ function defaultData() {
     alterActivities: [],
     moodReminderHour: 19,
     appointmentCategories: [],
-    dashboardWidgets: ['sport','foodReview','weight','wellnessReport','randomNotes','habits','routines','meals','priorities','tasks'],
+    dashboardWidgets: ['sport','foodReview','weight','wellnessReport','randomNotes','habits','actions','routines','meals','priorities','tasks'],
+    dashboardActionsV89: true,
     sportExercises: clone(SPORT_DEFAULT_EXERCISES),
     sportSessions: [],
     sportLocations: [{id:'tremelin',name:'Lac de Trémelin',active:true},{id:'bedee',name:'Parc de Bédée',active:true}],
@@ -96,7 +123,9 @@ function loadData() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultData();
-    const d = Object.assign(defaultData(), JSON.parse(raw));
+    const parsed = JSON.parse(raw);
+    const d = Object.assign(defaultData(), parsed);
+    d.dailyLists=normalizeDailyLists(d.dailyLists);
     for(const k of ['alters','alterReviews','moodTypes','moodEntries','alterActivities'])if(!Array.isArray(d[k]))d[k]=[];
     d.alterReviewQuestions=normalizeAlterReviewQuestions(d.alterReviewQuestions);
     if(!d.alterDays||typeof d.alterDays!=='object'||Array.isArray(d.alterDays))d.alterDays={};
@@ -137,6 +166,7 @@ function loadData() {
     if (!Array.isArray(d.achievements)) d.achievements=[];
     if (!Array.isArray(d.dashboardWidgets)) d.dashboardWidgets=['randomNotes','habits','meals','priorities','tasks'];
     if(!d.dashboardWidgets.includes('appointments'))d.dashboardWidgets.unshift('appointments');
+    ensureDashboardActions(d,parsed.dashboardActionsV89);
     if(!d.dashboardRoutinesV63){if(!d.dashboardWidgets.includes('routines'))d.dashboardWidgets.splice(Math.max(0,d.dashboardWidgets.indexOf('habits')+1),0,'routines');d.dashboardRoutinesV63=true;}
     d.groceryBudget=Number.isFinite(Number(d.groceryBudget))?Number(d.groceryBudget):0;
     if (!Array.isArray(d.budgetEntries)) d.budgetEntries = [];

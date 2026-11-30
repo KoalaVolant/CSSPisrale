@@ -1,0 +1,13 @@
+TODO QUEST V89 — BONNES ET MAUVAISES ACTIONS
+
+Correctif cumulatif V88 + V89 pour PC et mobile.
+1. Exporte une sauvegarde JSON depuis Todo Quest.
+2. Décompresse les fichiers dans tododo/ du dépôt GitHub (remplace les fichiers portant le même nom, conserve les autres).
+3. Commit/push ; une fois GitHub Pages actualisé, Ctrl+F5 sur PC, ferme et rouvre l'application mobile en ligne.
+4. Vérifie que V89 test est affiché sur les deux interfaces. Aucune modification Firebase.
+
+- Les champs des mauvaises actions acceptent les valeurs négatives et positives (ex. base -2, progression -1, plafond par occurrence -5, plafond quotidien -10). Les valeurs absolues restent stockées pour compatibilité ; seules les occurrences sont signées. Les gains des bonnes actions restent positifs. Les plafonds et le solde disponible restent appliqués ; le solde ne peut pas passer en dessous de zéro à cause d'une mauvaise action.
+- Bloc Bonnes & mauvaises actions activé par défaut sur le tableau de bord, y compris en Essentiel sur PC. Il peut être déplacé/masqué via la personnalisation. Les lignes enregistrent une occurrence, affichent le nombre du jour et le montant exact du prochain clic ; ↶ annule la dernière occurrence du jour.
+- Les habitudes, les historiques et Ma liste du jour restent conservés.
+
+Tests automatisés PC/mobile : barèmes négatifs et positifs, affichage du bloc Essentiel, migration/masquage, progression, plafonds quotidiens, solde et annulation, régression de la liste du jour. Syntaxe JavaScript vérifiée. Pas de test en navigateur réel ni en Firebase de production.

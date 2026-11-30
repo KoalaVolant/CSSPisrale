@@ -30,6 +30,7 @@ const app = createApp({
 
     // Remplace toutes les données (import de fichier, synchro cloud)
     function applyData(src) {
+      data.dailyLists=normalizeDailyLists(src.dailyLists);
       for (const k of ['ingredients','dishes','shoppingItems','trash','projectMilestones','ingredientCategories','ingredientLocations']) data[k]=Array.isArray(src[k])?src[k]:[];
       data.dishes=data.dishes.filter(x=>x&&typeof x==='object').map(x=>({...x,ingredientIds:Array.isArray(x.ingredientIds)?x.ingredientIds:[]}));
       data.ingredients=data.ingredients.filter(x=>x&&typeof x==='object').map(x=>({...x,name:String(x.name||''),category:typeof x.category==='string'&&x.category.trim()?x.category:'Sans catégorie',owned:!!x.owned,location:typeof x.location==='string'?x.location:''}));
@@ -60,6 +61,7 @@ const app = createApp({
       data.appointmentCategories=Array.isArray(src.appointmentCategories)?src.appointmentCategories:[];
       data.dashboardWidgets=Array.isArray(src.dashboardWidgets)?[...src.dashboardWidgets]:['randomNotes','habits','meals','priorities','tasks'];
       if(!data.dashboardWidgets.includes('appointments'))data.dashboardWidgets.unshift('appointments');
+      ensureDashboardActions(data,src.dashboardActionsV89);
       if(!src.dashboardRoutinesV63){if(!data.dashboardWidgets.includes('routines'))data.dashboardWidgets.splice(Math.max(0,data.dashboardWidgets.indexOf('habits')+1),0,'routines');}data.dashboardRoutinesV63=true;
       data.groceryBudget=Number.isFinite(Number(src.groceryBudget))?Number(src.groceryBudget):0;
       data.eveningNotes = typeof src.eveningNotes === 'string' ? src.eveningNotes : '';
@@ -405,26 +407,41 @@ const app = createApp({
     });
     function editGoodBadAction(a=null,kind='good'){
       Object.assign(actionDraft,a?{id:a.id,name:a.name,kind:a.kind,base:a.base,step:a.step,maxPerUse:a.maxPerUse,dailyCap:a.dailyCap}:{id:'',name:'',kind,base:kind==='good'?3:2,step:1,maxPerUse:kind==='good'?5:4,dailyCap:kind==='good'?20:10});
+      actionDraftSign();
       setTab('actions');
+    }
+    // Stockage compatible V87/V88 : valeurs absolues du barème, événements signés.
+    function actionDraftSign(){
+      const sign=actionDraft.kind==='bad'?-1:1;
+      for(const key of ['base','step','maxPerUse','dailyCap']){
+        if(actionDraft[key]!==''&&Number.isFinite(Number(actionDraft[key])))actionDraft[key]=sign*Math.abs(Number(actionDraft[key]));
+      }
     }
     function saveGoodBadAction(){
       const name=String(actionDraft.name||'').trim().slice(0,120);
-      const base=Number(actionDraft.base),step=Number(actionDraft.step),maxPerUse=Number(actionDraft.maxPerUse),dailyCap=Number(actionDraft.dailyCap);
-      if(!name||![base,step,maxPerUse,dailyCap].every(n=>Number.isFinite(n)&&n>=0&&n<=10000)||maxPerUse<base||dailyCap<base){notify('Vérifie le nom et les plafonds (plafond >= points de base).');return;}
+      const raw=['base','step','maxPerUse','dailyCap'].map(k=>actionDraft[k]);
+      const nums=raw.map(Number);
+      const bad=actionDraft.kind==='bad';
+      if(!name||raw.some(v=>v===''||v===null)||!nums.every(n=>Number.isFinite(n)&&Math.abs(n)<=10000&&(bad||n>=0))){notify('Vérifie le nom et les valeurs du barème.');return;}
+      const [base,step,maxPerUse,dailyCap]=nums.map(n=>Math.abs(n));
+      if(maxPerUse<base||dailyCap<base){notify('Les plafonds doivent être au moins égaux aux points de base en valeur absolue.');return;}
       const old=data.goodBadActions.find(x=>x.id===actionDraft.id);
       if(old){Object.assign(old,{name,base,step,maxPerUse,dailyCap});notify('Action modifiée : les points passés restent identiques.');}
       else {data.goodBadActions.push({id:uid(),name,kind:actionDraft.kind==='bad'?'bad':'good',base,step,maxPerUse,dailyCap,archived:false});notify('Action ajoutée, indépendante des habitudes.');}
       Object.assign(actionDraft,{id:'',name:'',kind:'good',base:3,step:1,maxPerUse:5,dailyCap:20});
     }
-    function recordGoodBadAction(a){
-      if(!a||a.archived)return;
-      const prior=actionEntriesFor(a,today.value);
-      const count=prior.length;
+    function actionNextPoints(a){
+      if(!a||a.archived)return 0;
+      const count=actionCountToday(a);
       const base=Math.max(0,Number(a.base)||0),step=Math.max(0,Number(a.step)||0),maxPerUse=Math.max(0,Number(a.maxPerUse)||0),dailyCap=Math.max(0,Number(a.dailyCap)||0);
       const maxToday=Math.max(0,actionRound(dailyCap-actionSpentToday(a)));
-      let amount=actionRound(Math.max(0,Math.min(base+count*step,maxPerUse,maxToday)));
-      // Aucun debit de point superieur au solde disponible au moment de la saisie.
-      if(a.kind==='bad')amount=actionRound(Math.min(amount,Math.max(0,balance.value)));
+      const amount=actionRound(Math.max(0,Math.min(base+count*step,maxPerUse,maxToday)));
+      return a.kind==='bad'?actionRound(Math.min(amount,Math.max(0,balance.value))):amount;
+    }
+    function recordGoodBadAction(a){
+      if(!a||a.archived)return;
+      const maxToday=Math.max(0,actionRound((Number(a.dailyCap)||0)-actionSpentToday(a)));
+      const amount=actionNextPoints(a);
       data.goodBadEvents.push({id:uid(),actionId:a.id,name:a.name,kind:a.kind,date:today.value,at:new Date().toISOString(),points:a.kind==='bad'?-amount:amount});
       notify((a.kind==='bad'?'':'+' )+(a.kind==='bad'?(-amount):amount)+' pts · '+a.name+(maxToday<=0?' (plafond atteint)':''));
     }
@@ -3119,7 +3136,7 @@ const app = createApp({
     function envelopeKey(category){return envelopeMonth.value+'|'+category;}
     const envelopeRows=computed(()=>data.budgetCategories.map(category=>({category,planned:Number(data.budgetEnvelopes[envelopeKey(category)]||0),actual:data.budgetEntries.filter(x=>String(x.date||'').slice(0,7)===envelopeMonth.value&&x.category===category&&Number(x.amount)<0).reduce((v,x)=>v+Math.abs(Number(x.amount)||0),0)})));
     const dashboardLive=computed(()=>({tasks:dayTasks.value.length,habits:dayHabits.value.length,alerts:notificationItems.value.length}));
-    const dashboardCatalogue=[{id:'appointments',name:'Rendez-vous de la semaine'},{id:'randomNotes',name:'Ajouter une note au pif'},{id:'habits',name:'Habitudes'},{id:'routines',name:'Routines du jour'},{id:'meals',name:'Repas du jour'},{id:'sport',name:'Sport & objectifs'},{id:'weight',name:'Poids'},{id:'foodReview',name:'Bilans alimentaires'},{id:'wellnessReport',name:'Bilan global TCA et poids'},{id:'priorities',name:'Priorités suggérées'},{id:'tasks',name:'Tâches Aujourd’hui / À venir'}];
+    const dashboardCatalogue=[{id:'appointments',name:'Rendez-vous de la semaine'},{id:'randomNotes',name:'Ajouter une note au pif'},{id:'habits',name:'Habitudes'},{id:'actions',name:'Bonnes & mauvaises actions'},{id:'routines',name:'Routines du jour'},{id:'meals',name:'Repas du jour'},{id:'sport',name:'Sport & objectifs'},{id:'weight',name:'Poids'},{id:'foodReview',name:'Bilans alimentaires'},{id:'wellnessReport',name:'Bilan global TCA et poids'},{id:'priorities',name:'Priorités suggérées'},{id:'tasks',name:'Tâches Aujourd’hui / À venir'}];
     const dashboardEdit=ref(false);
     function widgetVisible(id){return id!=='planner'&&data.dashboardWidgets.includes(id);}
     function setWidgetVisible(id,on){data.dashboardWidgets=on?[...new Set([...data.dashboardWidgets,id])]:data.dashboardWidgets.filter(x=>x!==id);}
@@ -3906,9 +3923,103 @@ const app = createApp({
       notify('Tâche reportée à demain');
     }
     const mobileCalendarDays=computed(()=>calMode.value==='day'?[calAnchor.value]:calendarDays.value);
+    /* V88 : sélection journalière, sans copie ni modification des objets sources. */
+    const dailyDate=ref(today.value), dailyEditing=ref(false), dailyPicker=ref(false), dailySearch=ref(''), dailyKind=ref('all');
+    const dailyShowPoints=ref(ui.dailyShowPoints!==false);
+    watch(dailyShowPoints,v=>{ui.dailyShowPoints=!!v;});
+    watch(today,(next,old)=>{if(dailyDate.value===old)dailyDate.value=next;});
+    const dailyRefs=computed(()=>data.dailyLists[dailyDate.value]||[]);
+    const dailyKey=(kind,id)=>kind+':'+id;
+    function dailySource(entry){return (entry.kind==='task'?data.tasks:data.habits).find(x=>x.id===entry.sourceId);}
+    function dailyHabitAllowed(h){return !h.malus&&!h.completed&&(!h.endDate||h.endDate>=dailyDate.value)&&(!h.pausedUntil||h.pausedUntil<dailyDate.value)&&(h.startDate||h.createdAt||'0000')<=dailyDate.value;}
+    function dailyIsDone(entry,source){
+      if(!source)return false;
+      return entry.kind==='task'?source.status==='done'&&(!source.doneAt||source.doneAt<=dailyDate.value):(source.history||[]).includes(dailyDate.value);
+    }
+    function dailyPoints(entry,source,done){
+      if(!source)return null;
+      if(entry.kind==='task')return taskValue(source);
+      const date=dailyDate.value;
+      if(done)return habitAwards(source).find(a=>a.date===date)?.points??null;
+      if(date!==today.value||!dailyHabitAllowed(source))return null;
+      const candidate={...source,history:[...(source.history||[]),date]};
+      const q=habitQuantity(source);
+      return Math.round(((habitAwards(candidate).find(a=>a.date===date)?.points??0)+(q?q.done*Math.max(0,Number(source.quantityBonus)||0):0))*100)/100;
+    }
+    const dailyRows=computed(()=>dailyRefs.value.map(entry=>{
+      const source=dailySource(entry),done=dailyIsDone(entry,source);
+      const canCheck=!!source&&dailyDate.value===today.value&&(entry.kind==='task'||(!source.malus&&(done||dailyHabitAllowed(source))));
+      return {...entry,title:source?.title||'Élément supprimé ou indisponible',done,canCheck,points:dailyPoints(entry,source,done),quantity:!!source?.quantityEnabled&&entry.kind==='habit'};
+    }));
+    const dailyDoneCount=computed(()=>dailyRows.value.filter(x=>x.done).length);
+    const dailyChoices=computed(()=>{
+      const date=dailyDate.value,selected=new Set(dailyRefs.value.map(x=>x.id)),q=dailySearch.value.trim().toLocaleLowerCase('fr');
+      const rows=[
+        ...data.tasks.filter(t=>t.status!=='done'||t.doneAt===date).map(t=>({kind:'task',sourceId:t.id,title:t.title,id:dailyKey('task',t.id)})),
+        ...data.habits.filter(h=>dailyHabitAllowed(h)||(!h.malus&&(h.history||[]).includes(date))).map(h=>({kind:'habit',sourceId:h.id,title:h.title,id:dailyKey('habit',h.id)}))
+      ];
+      return rows.filter(x=>!selected.has(x.id)&&(dailyKind.value==='all'||x.kind===dailyKind.value)&&String(x.title||'').toLocaleLowerCase('fr').includes(q)).sort((a,b)=>String(a.title).localeCompare(String(b.title),'fr'));
+    });
+    function dailySetDate(date){if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date+'T12:00:00Z')))return;dailyDate.value=date;dailyCancelDrag();}
+    function dailyShift(days){dailySetDate(dateAddSafe(dailyDate.value,days));}
+    function dailyAdd(choice){
+      if(!choice||dailyRefs.value.some(x=>x.id===choice.id)||!dailySource(choice))return;
+      data.dailyLists[dailyDate.value]=[...dailyRefs.value,{id:choice.id,kind:choice.kind,sourceId:choice.sourceId}];
+    }
+    function dailyRemove(id){data.dailyLists[dailyDate.value]=dailyRefs.value.filter(x=>x.id!==id);}
+    function dailyMove(id,target){
+      const list=[...dailyRefs.value],from=list.findIndex(x=>x.id===id),to=list.findIndex(x=>x.id===target);
+      if(from<0||to<0||from===to)return;
+      list.splice(to,0,...list.splice(from,1));data.dailyLists[dailyDate.value]=list;
+    }
+    function dailyStep(id,offset){const i=dailyRefs.value.findIndex(x=>x.id===id),target=dailyRefs.value[i+offset];if(i>=0&&target)dailyMove(id,target.id);}
+    function dailyToggle(row,event){
+      // La case reflète toujours la donnée réelle, y compris si une confirmation est annulée.
+      const source=dailySource(row);
+      if(source&&dailyDate.value===today.value&&row.canCheck){
+        if(row.kind==='task'){
+          if(source.status==='done'){
+            if(confirm('Rouvrir « '+source.title+' » ? Les points seront retirés.'))changeStatus(source,'todo');
+          }else if((source.subtasks||[]).some(s=>!s.done)){notify('Valide les sous-tâches dans la page des tâches.');}
+          else changeStatus(source,'done');
+        }else if(habitDoneToday(source)){undoHabit(source);}
+        else if(dailyHabitAllowed(source)){
+          if(source.quantityEnabled){
+            const current=habitQuantity(source);
+            const answer=prompt('Quantité effectuée pour « '+source.title+' » (objectif : '+current.max+') :',String(current.done));
+            if(answer===null||answer.trim()===''||!Number.isFinite(Number(answer))||Number(answer)<0||Number(answer)>current.max){if(answer!==null)notify('Quantité invalide');if(event)event.target.checked=habitDoneToday(source);return;}
+            const previous=source.dailyQuantities?clone(source.dailyQuantities):null;
+            setHabitQuantity(source,'done',Number(answer));
+            completeHabit(source);
+            if(!habitDoneToday(source)){if(previous===null)delete source.dailyQuantities;else source.dailyQuantities=previous;}
+          }else completeHabit(source);
+        }
+      }
+      if(event)event.target.checked=dailyIsDone(row,source);
+    }
+    // Pointer Events : même poignée pour souris, stylet et doigt, sans bloquer le défilement ailleurs.
+    const dailyDrag=ref(''), dailyOver=ref('');
+    let dailyPointer=null;
+    function dailyStartDrag(id,event){
+      if(event.button!==0||!event.isPrimary||dailyPointer!==null)return;
+      dailyPointer=event.pointerId;dailyDrag.value=id;dailyOver.value=id;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    function dailyTrackDrag(event){
+      if(event.pointerId!==dailyPointer)return;
+      const row=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-tq-daily-id]');
+      if(row)dailyOver.value=row.getAttribute('data-tq-daily-id');
+    }
+    function dailyEndDrag(event){
+      if(event.pointerId!==dailyPointer)return;
+      dailyTrackDrag(event);dailyMove(dailyDrag.value,dailyOver.value);dailyCancelDrag();
+    }
+    function dailyCancelDrag(){dailyPointer=null;dailyDrag.value='';dailyOver.value='';}
+
     return {
+      dailyDate,dailyEditing,dailyPicker,dailySearch,dailyKind,dailyShowPoints,dailyRows,dailyDoneCount,dailyChoices,dailySetDate,dailyShift,dailyAdd,dailyRemove,dailyStep,dailyToggle,dailyDrag,dailyOver,dailyStartDrag,dailyTrackDrag,dailyEndDrag,dailyCancelDrag,
       mobileTaskScope,mobileTaskQuery,mobileTaskProject,mobileTaskCategory,mobileTaskSort,mobileLastDone,mobileTasks,mobilePostponeTask,mobileCalendarDays,
-      actionDraft,actionPeriod,actionPeriodStats,actionsActive,actionAwardTotal,actionGoodToday,actionBadToday,actionRecent,actionCountToday,actionSpentToday,editGoodBadAction,saveGoodBadAction,recordGoodBadAction,undoGoodBadAction,toggleGoodBadArchive,
+      actionDraft,actionDraftSign,actionNextPoints,actionPeriod,actionPeriodStats,actionsActive,actionAwardTotal,actionGoodToday,actionBadToday,actionRecent,actionCountToday,actionSpentToday,editGoodBadAction,saveGoodBadAction,recordGoodBadAction,undoGoodBadAction,toggleGoodBadArchive,
       v86Period,v86Scope,v86Analytics,downloadV86Csv,localSaveError,localSaveAt,taskTemplateDraft,saveTaskListTemplate,createTasksFromTemplate,processScheduledTaskTemplates,removeTaskListTemplate,fillTaskTemplateFromProject,v85WeeklyTrends,ticketSearch,ticketTypeFilter,ticketStatusFilter,filteredDisplayedTickets,addTicketEvent,extendCooling,reminderDraft,addCustomReminder,removeCustomReminder,snoozeReminder,
       quickWord,quickWordPoints,addQuickWord,ticketTaskSuggestions,frequentTicketTasks,ticketQuickMode,ticketView,coolingTickets,displayedTickets,ticketInCooling,coolingDaysLeft,startCooling,reopenCooling,processCooling,ticketAgeHours,setTicketAgeHours,menuSimple,updateSimpleMeal,quickMealState,updateQuickMealActual,remindersOpen,reminderItems,dismissReminder,openReminder,
       routineDraft,saveRoutine,removeRoutine,routineProgress,routineHabits,routineStatsPeriod,routineStatsAnchor,routineStatsRange,routineStats,ingredientWeekDate,ingredientWeekStart,ingredientWeekEnd,ingredientWeekMeals,selectIngredientWeek,shiftIngredientWeek,groceryExcludedIds,groceryShoppingExists,leftoverDraft,addLeftover,consumeLeftover,planLeftover,removeLeftover,leftoverPlanDate,leftoverPlanKind,planLeftoverSelected,menuIngredientNeeds,addNeededIngredients,moodQuestionDraft,addMoodQuestion,removeMoodQuestion,moodCalendarMonth,moodCalendarDays,moodEntriesForDate,moodQuestionsAnswers,openMoodDay,workStatMonth,plannedPurchaseDraft,plannedPurchaseTotal,addPlannedPurchase,markPurchaseBought,removePlannedPurchase,workDetailed,workStatPeriod,dayView,dayOverview,dayMilestones,nextDeadlineDays,upcomingMilestones,openMilestoneItem,openDayItem,toggleHabitPause,setSubtaskPoints,openChooserChoice,

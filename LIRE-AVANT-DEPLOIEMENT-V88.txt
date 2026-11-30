@@ -1,0 +1,24 @@
+TODO QUEST — V88 · MA LISTE DU JOUR
+
+INSTALLATION
+1. Exporte un JSON de sauvegarde de Todo Quest avant la mise à jour.
+2. Décompresse le ZIP dans le dossier tododo de ton dépôt GitHub, en remplaçant les fichiers portant le même nom et en conservant les autres.
+   Les fichiers à la racine et ceux de mobile/ doivent être mis à jour ensemble.
+3. Commit/push, puis attends la publication GitHub Pages.
+4. Actualise sur PC (Ctrl+F5), puis ferme et rouvre le site/PWA sur mobile en ligne pour actualiser son cache.
+   Les deux interfaces doivent afficher V88 test.
+5. Aucune modification de la configuration Firebase ou des règles Firestore n'est requise.
+
+NOUVEAUTÉ
+- Dans Tâches > Ma liste du jour, ou via le raccourci sur l'accueil.
+- Choisis la date, puis Ajouter. Recherche et sélectionne librement les tâches (y compris les tâches Travail présentes dans la liste de tâches) et les bonnes habitudes existantes.
+- Réorganiser : déplace les lignes à la souris ou au doigt avec la poignée, ou utilise les flèches. Retirer (×) retire uniquement la référence pour cette date.
+- Les cases valident les véritables tâches et habitudes du jour, avec leurs règles et points habituels. Une tâche bloquée ou comportant des sous-tâches non terminées ne peut pas être validée ; une habitude quantitative demande la quantité réalisée.
+- Les points sont facultatifs (case Points). Les points indiqués avant validation peuvent évoluer avec le bonus d'habitude.
+- Les dates passées et futures sont consultables et modifiables en termes de sélection, mais les validations se font sur la journée en cours.
+- Aucun ticket Travail ni mauvaise action n'est transformé en tâche cochable.
+- La liste est enregistrée par date dans le champ dailyLists du document utilisateur existant, incluse dans l'export JSON et dans la synchronisation existante. Il ne s'agit pas de copies de tâches ou d'habitudes.
+- Le lien vers Sport Quest est conservé.
+
+VALIDATION
+Tests automatisés PC/mobile (simulation Vue, sans Firebase réel) : chargement des anciennes données, ajout sans doublon, ordre, dates, validation, annulation d'habitude, habitudes quantitatives, sous-tâches bloquantes, tâches récurrentes et fusion de dates distinctes. Syntaxe JS vérifiée. Le rendu et la synchronisation sur le site déployé restent à vérifier.
