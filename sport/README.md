@@ -1,4 +1,4 @@
-# Fit Quest V2.4 — installation GitHub Pages
+# Sport Quest V2.5 — installation GitHub Pages
 
 Application indépendante de Todo Quest, en français, HTML/CSS/JavaScript.
 Aucune compilation requise.
@@ -57,7 +57,7 @@ Sources officielles :
 - Repas : déjeuner et dîner uniquement dans l'interface, anciennes évaluations V1 conservées dans les exports. La roue est indépendante.
 - Hydratation : prise horodatée, type et volume, raccourcis verre/gourde configurables, modification, suppression, répartition, bilan 7 jours. Le repère de volume est facultatif, aucun point lié à la quantité.
 - Quêtes : ponctuelles (échéance facultative), quotidiennes, hebdomadaires (lundi), mensuelles et annuelles, renouvellement sur la période de calendrier. Les quêtes ponctuelles restent validées.
-- Poids : mesure datée facultative, historique, courbe descriptive, visibilité optionnelle sur l'accueil. Ni objectif de poids ni projection ni XP liés aux mesures.
+- Poids : mesure datée facultative, historique, courbe descriptive, visibilité optionnelle sur l'accueil. Repère de poids facultatif à partir de V2.5 ; ni projection, ni objectif de vitesse, ni XP liés aux mesures.
 - Compétences RPG : Force, Genoux, Endurance, Mobilité, Danse, Équilibre, Nutrition, Régularité, Récupération. Elles représentent l'activité enregistrée, pas un test de condition physique. L'XP sportive quotidienne est répartie entre les compétences associées aux catégories réellement effectuées. Un nombre de séances ou une durée supplémentaire le même jour ne multiplie pas les points sportifs. Les repas renseignés valent tous autant. Les barèmes sont ajustables et recalculent l'historique.
 - Export/import JSON compatibles V1. Les anciennes données sont migrées sans suppression du stockage V1.
 
@@ -93,3 +93,12 @@ Les exercices sont des idées de mouvements, et non un programme de rééducatio
 - Classification des séances guidées par niveau dès qu’un mouvement de circuit a été validé, même lors d’un arrêt anticipé. Un échauffement seul est simple. Les séances V2.3 dont nom et exercice du circuit correspondent sont reconnues ; les autres séances générées ou programmes non classés restent simples.
 - Historique et objectifs identifient les niveaux. Le compteur et les bonus mesurent des choix de circuit, pas la condition physique.
 - Aucun changement de règles Firebase, de collection, ni de version de sauvegarde.
+
+## Nouveautés V2.5
+
+- Même application sur PC et téléphone. Le design s’adapte à la taille de l’écran, avec une navigation en bas sur téléphone, de grands boutons et un mode séance dédié.
+- Installation sur l’écran d’accueil : Réglages → Version mobile → Installer sur le téléphone. La version PWA repose sur HTTPS. Le service worker ne met en cache que les ressources publiques de l’application, et non les données Firebase. La synchronisation cloud nécessite une connexion.
+- Maintien facultatif de l’écran allumé lorsque le navigateur le prend en charge. La séance guidée en cours est conservée dans l’onglet pour survivre à un simple rechargement, et non synchronisée avant validation.
+- Poids : repère de départ, dernière mesure, objectif personnel facultatif, historique descriptif. Aucune échéance, prévision, recommandation de perte ou récompense liée au poids.
+- Reprendre To Do Quest importe seulement les repères et mesures de poids existants, à partir du navigateur même domaine ou de son export JSON. Les dates déjà présentes et les repères Sport Quest ne sont pas écrasés. Aucun poids personnel n'est inclus dans le code public.
+- Pour conserver le lien fourni dans le correctif Todo Quest, le chemin d’hébergement proposé est /fitquest/index.html. Si tu utilises un autre dossier, adapte le lien. La clé de stockage et le document Firebase restent inchangés.

@@ -1,0 +1,20 @@
+CORRECTIF TODO QUEST V87 — Lien Sport Quest
+
+Ce correctif remplace uniquement les pages HTML V87 (PC et mobile) et le service worker mobile.
+L'ancienne rubrique Sport & bien-être affiche désormais un lien vers Sport Quest. Les widgets
+Sport et Poids du tableau de bord pointent aussi vers Sport Quest. Les données et le bilan
+historique d'origine ne sont pas supprimés. Les autres modules (menus, courses, tâches,
+habitudes, actions...) sont conservés.
+
+1. Déposer index.html dans le dossier /tododo/ du dépôt GitHub.
+2. Déposer mobile/index.html et mobile/sw.js dans /tododo/mobile/.
+3. Installer Sport Quest V2.5 dans /fitquest/ (au même niveau que /tododo/).
+4. Si ton dossier Sport Quest porte déjà un autre nom, remplacer les liens
+   /fitquest/index.html dans les deux fichiers index.html par ton chemin réel.
+5. Les règles Firebase ne changent pas. Si ta version de Todo Quest n'est pas V87,
+   ne remplace pas tout le HTML sans comparer les changements. Le correctif est basé sur V87.
+
+Le suivi du poids peut être importé dans Sport Quest via « Reprendre To Do Quest » :
+même navigateur/domaine, ou export JSON. Il faut se connecter à Sport Quest avant l'import
+si la synchronisation Firebase est utilisée. Aucun poids ni objectif personnel n'est intégré
+au code source public.
