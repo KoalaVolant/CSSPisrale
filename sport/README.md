@@ -1,4 +1,4 @@
-# Fit Quest V2 — installation GitHub Pages
+# Fit Quest V2.4 — installation GitHub Pages
 
 Application indépendante de Todo Quest, en français, HTML/CSS/JavaScript.
 Aucune compilation requise.
@@ -53,7 +53,7 @@ Sources officielles :
 - Programmes : choix dans le catalogue, modèles prêts à utiliser, lancement en un clic, création depuis une proposition générée.
 - Jeux actifs : Just Dance et Ring Fit Adventure ; choix ou tirage.
 - Balades : liste de destinations modifiable, valeurs de départ reprises de la configuration par défaut de Todo Quest, cycle de 14 jours ancré au lundi 05/01/2026 (7/14/28 jours réglables), durée réelle et pas facultatifs.
-- Le tableau de bord présente les objectifs configurés et leur progression réelle avec une suggestion expliquée. Les fréquences par défaut sont 2 séances et 1 jeu par semaine, 1 balade par cycle ; 0 désactive un objectif.
+- Le tableau de bord présente les objectifs configurés et leur progression réelle avec une suggestion expliquée. Les fréquences par défaut sont 2 séances simples, 1 modérée, 1 soutenue et 1 jeu par semaine, 1 balade par cycle ; 0 désactive un objectif.
 - Repas : déjeuner et dîner uniquement dans l'interface, anciennes évaluations V1 conservées dans les exports. La roue est indépendante.
 - Hydratation : prise horodatée, type et volume, raccourcis verre/gourde configurables, modification, suppression, répartition, bilan 7 jours. Le repère de volume est facultatif, aucun point lié à la quantité.
 - Quêtes : ponctuelles (échéance facultative), quotidiennes, hebdomadaires (lundi), mensuelles et annuelles, renouvellement sur la période de calendrier. Les quêtes ponctuelles restent validées.
@@ -76,3 +76,20 @@ Les exercices sont des idées de mouvements, et non un programme de rééducatio
 - https://www.nhs.uk/live-well/exercise/sitting-exercises/
 - https://www.nhs.uk/live-well/exercise/flexibility-exercises/
 - https://www.nhs.uk/live-well/exercise/balance-exercises/
+
+## Nouveautés V2.3
+
+- 12 séances prêtes, 4 niveaux de difficulté relative : très doux, facile, modéré et intense/soutenu.
+- Lancement direct ou tirage automatique ; en mode doux, le tirage propose uniquement les séances très douces. Les mouvements marqués « Éviter » sont écartés.
+- Séance guidée étape par étape, chrono facultatif, pauses suggérées, tours, retour au calme pour les circuits les plus longs. Arrêt et bilan partiel possibles.
+- 106 exercices : les 100 fiches V2.2 sont conservées, 6 mouvements combinés sans saut sont ajoutés.
+- Le générateur, les programmes personnels, le format de sauvegarde V2 et Firebase restent compatibles. Depuis V2.4, un bonus quotidien non cumulable distingue les circuits modérés et soutenus.
+- Ces circuits sont des suggestions générales, pas une rééducation du genou ni une obligation d’effort maximal. Références générales : https://www.nhs.uk/live-well/exercise/physical-activity-guidelines-for-adults-aged-19-to-64/ et https://www.nhs.uk/live-well/exercise/how-to-warm-up-before-exercising/ .
+
+## Nouveautés V2.4
+
+- Objectifs hebdomadaires indépendants : simples (2 par défaut ; l’ancien réglage est conservé), modérées (1), intenses/soutenues (1). Tous sont ajustables ou désactivables dans Réglages. Les balades et jeux actifs restent séparés.
+- XP sportive de base inchangée (30 par défaut), bonus modéré +10 et soutenu +20 par défaut, configurables. Une seule base par jour, meilleur bonus de la journée uniquement. Même répartition de l’XP sportive dans les compétences.
+- Classification des séances guidées par niveau dès qu’un mouvement de circuit a été validé, même lors d’un arrêt anticipé. Un échauffement seul est simple. Les séances V2.3 dont nom et exercice du circuit correspondent sont reconnues ; les autres séances générées ou programmes non classés restent simples.
+- Historique et objectifs identifient les niveaux. Le compteur et les bonus mesurent des choix de circuit, pas la condition physique.
+- Aucun changement de règles Firebase, de collection, ni de version de sauvegarde.
