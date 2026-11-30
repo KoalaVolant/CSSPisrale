@@ -1,4 +1,4 @@
-# Sport Quest V2.5 — installation GitHub Pages
+# Sport Quest V2.6 — installation GitHub Pages
 
 Application indépendante de Todo Quest, en français, HTML/CSS/JavaScript.
 Aucune compilation requise.
@@ -102,3 +102,10 @@ Les exercices sont des idées de mouvements, et non un programme de rééducatio
 - Poids : repère de départ, dernière mesure, objectif personnel facultatif, historique descriptif. Aucune échéance, prévision, recommandation de perte ou récompense liée au poids.
 - Reprendre To Do Quest importe seulement les repères et mesures de poids existants, à partir du navigateur même domaine ou de son export JSON. Les dates déjà présentes et les repères Sport Quest ne sont pas écrasés. Aucun poids personnel n'est inclus dans le code public.
 - Pour conserver le lien fourni dans le correctif Todo Quest, le chemin d’hébergement proposé est /fitquest/index.html. Si tu utilises un autre dossier, adapte le lien. La clé de stockage et le document Firebase restent inchangés.
+
+## Nouveautés V2.6
+
+- Onglet Poids indépendant accessible depuis la navigation PC et mobile, sans rien activer dans Réglages.
+- Saisie directe d’une pesée, du poids de départ et du poids cible, historique visible, graphique des mesures et import des repères Todo Quest. Les données existantes restent compatibles.
+- Le lien Todo Quest ?view=weight ouvre directement le nouvel onglet. Affichage des repères sur l’accueil facultatif. Aucun objectif de vitesse, aucune projection ni XP lié au poids.
+- Mise à jour du cache PWA et version des ressources statiques. Après déploiement, vérifier que V2.6 s’affiche dans la barre latérale PC et recharger la page si nécessaire.
