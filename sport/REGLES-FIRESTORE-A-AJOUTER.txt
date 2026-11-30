@@ -1,0 +1,19 @@
+COLLER UNIQUEMENT LE BLOC CI-DESSOUS dans le match /databases/{database}/documents existant.
+Ne pas supprimer les règles de Todo Quest, notamment match /users/{uid}.
+Vérifier qu’aucune règle wildcard plus large n’autorise un accès non souhaité.
+
+    match /fitQuestUsers/{uid} {
+      function owner() { return request.auth != null && request.auth.uid == uid; }
+      function valid() {
+        return request.resource.data.keys().hasOnly(['revision','payload','updatedAt'])
+          && request.resource.data.revision is int
+          && request.resource.data.revision >= 1
+          && request.resource.data.payload is string
+          && request.resource.data.payload.size() <= 850000
+          && request.resource.data.updatedAt == request.time;
+      }
+      allow read: if owner();
+      allow create: if owner() && valid() && request.resource.data.revision == 1;
+      allow update: if owner() && valid() && request.resource.data.revision == resource.data.revision + 1;
+      allow delete: if false;
+    }

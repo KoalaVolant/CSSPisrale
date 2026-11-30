@@ -1,17 +1,78 @@
-# Fit Quest V1
+# Fit Quest V2 — installation GitHub Pages
 
-Application autonome HTML / CSS / JavaScript, en français. Aucun build, aucune dépendance externe.
+Application indépendante de Todo Quest, en français, HTML/CSS/JavaScript.
+Aucune compilation requise.
 
-## Hébergement
-Décompresser l'archive et placer index.html, app.js et .nojekyll à la racine d'un dépôt GitHub (ou dans un sous-répertoire de ton site existant). Pour GitHub Pages : Settings > Pages > Deploy from a branch > main > / (root), puis Save.
+## 1. Publier les fichiers
 
-## Données
-Les données sont enregistrées localement dans le navigateur. La clé localStorage est fitquest-v1. Les données ne sont pas synchronisées entre appareils et ne sont pas transférées automatiquement d'un domaine à l'autre. Utiliser Réglages > Exporter JSON / Importer JSON pour une migration ou une sauvegarde. Firebase n'est pas connecté dans cette V1.
+1. Décompresser l'archive directement dans le répertoire Fit Quest de ton dépôt GitHub (par exemple /fitquest/).
+2. Conserver les fichiers `index.html`, `app.js`, `v2.js`, `catalogue.js`, `firebase-config.js`, `sync.js` au même niveau. `.nojekyll` peut être placé à la racine du dépôt GitHub Pages.
+3. Activer GitHub Pages depuis les paramètres du dépôt si nécessaire. Ouvrir l'URL HTTPS de l'application.
+4. Ne pas remplacer le répertoire Todo Quest. La V2 reprend les données V1 de Fit Quest sur le même domaine et dans le même navigateur. Si le domaine change, exporter le JSON dans V1 puis importer dans V2.
 
-## Confidentialité
-Les fichiers sources ne contiennent aucune donnée utilisateur ni aucun identifiant. Un site statique GitHub Pages n'ajoute pas d'authentification à l'application ; les entrées restent enregistrées sur le navigateur de l'utilisateur.
+## 2. Firebase mutualisé avec Todo Quest (V2.1)
 
-## Fichiers
-- index.html : interface et styles responsive.
-- app.js : interactions, état, statistiques et sauvegarde.
-- .nojekyll : désactive le traitement Jekyll pour ces fichiers statiques.
+La configuration Web du projet Todo Quest est déjà incluse dans firebase-config.js. La connexion utilise le même compte Google. Aucun nouveau projet ni compte Firebase n'est nécessaire.
+
+**IMPORTANT : ne pas remplacer les règles Firestore existantes.** Les données sont isolées :
+
+- Todo Quest : `users/{uid}`
+- Fit Quest : `fitQuestUsers/{uid}`
+
+1. Dans la console Firebase du projet Todo Quest, ouvrir Firestore Database → Rules.
+2. Faire une copie des règles existantes avant toute modification.
+3. Ajouter **uniquement** le bloc `match /fitQuestUsers/{uid}` fourni dans `REGLES-FIRESTORE-A-AJOUTER.txt` à l'intérieur du bloc existant `match /databases/{database}/documents`. Garder toutes les autres règles. Vérifier qu'aucune règle wildcard plus large n'accorde un accès inapproprié ; les règles Firestore se combinent par OU. Publier.
+4. Si Fit Quest est hébergé sur coderps.xyz comme Todo Quest, le domaine est probablement déjà autorisé. Sinon, vérifier Authentication → Settings → Authorized domains.
+5. Fit Quest → Réglages → Se connecter avec Google. Choisir le compte utilisé dans Todo Quest. Vérifier que le statut est « Décision nécessaire » pour la première sauvegarde : cliquer « Envoyer ma copie locale » pour créer le document Fit Quest. Sur les autres appareils, conserver la copie cloud si nécessaire.
+
+Ne jamais ajouter de mot de passe, clé de compte de service ou jeton administrateur au dépôt. La connexion Google et les règles Firestore sécurisent les données, pas les identifiants Web.
+
+Si tu souhaites employer un autre projet, le champ de configuration Web de Fit Quest peut aussi être utilisé. Dans la configuration livrée, le compte Google est le mode de connexion.
+
+### Sécurité et synchronisation
+
+- Un document privé `fitQuestUsers/{uid}` par utilisateur, Firebase Authentication et règles à ajouter au projet partagé.
+- Les identifiants de configuration Web ne sont pas un secret administrateur : ne pas mettre de secrets dans le dépôt. Les règles Firestore sont indispensables.
+- La synchronisation automatique utilise des transactions et un numéro de révision. Si les deux appareils ont modifié les données depuis la dernière synchronisation, aucun écrasement automatique : exporter localement et choisir la copie à conserver.
+- La copie locale est disponible même si le réseau tombe ; les écritures Firebase sont réessayées lorsqu'une connexion revient ou sur commande. L'application n'est pas une PWA hors ligne complète : l'ouverture/rechargement sans accès au site peut dépendre du cache du navigateur.
+- Les données restent localement sur le navigateur même après déconnexion. Ne pas utiliser un ordinateur partagé sans retirer la copie locale (déconnexion puis réinitialisation).
+- La synchronisation conserve un document JSON jusqu'à 850 ko. Faire régulièrement des exports JSON. L'application ne fusionne pas automatiquement les conflits.
+- Si un autre utilisateur a accès au dépôt GitHub, il peut lire le code source public, pas les entrées privées stockées dans Firestore si les règles sont correctement déployées.
+
+Sources officielles :
+- https://firebase.google.com/docs/web/alt-setup
+- https://firebase.google.com/docs/auth/web/google-signin
+- https://firebase.google.com/docs/firestore/security/rules-structure
+- https://firebase.google.com/docs/firestore/quickstart
+- https://firebase.google.com/docs/firestore/security/get-started
+
+## 3. Nouveautés V2
+
+- Catalogue de 100 exercices (17 genoux, 28 renforcement, 14 mobilité, 14 danse, 9 cardio doux, 6 étirements, 4 équilibre, 4 fitness, 4 ludique). Les mouvements existants sont issus du catalogue Todo Quest V87 ; sélection sans mouvements de niveau difficile. Filtres, conseils, niveau, favoris (plus fréquents), éviter (exclus), ajout personnalisé.
+- Générateur : mini-flemme 1 exercice, mini-séance 3 exercices, séance longue 4–10 exercices (10–15 min suggérées) ; thème, niveau, remplacement individuel. Les activités sont enregistrées avec le temps réel et seulement les exercices cochés.
+- Programmes : choix dans le catalogue, modèles prêts à utiliser, lancement en un clic, création depuis une proposition générée.
+- Jeux actifs : Just Dance et Ring Fit Adventure ; choix ou tirage.
+- Balades : liste de destinations modifiable, valeurs de départ reprises de la configuration par défaut de Todo Quest, cycle de 14 jours ancré au lundi 05/01/2026 (7/14/28 jours réglables), durée réelle et pas facultatifs.
+- Le tableau de bord présente les objectifs configurés et leur progression réelle avec une suggestion expliquée. Les fréquences par défaut sont 2 séances et 1 jeu par semaine, 1 balade par cycle ; 0 désactive un objectif.
+- Repas : déjeuner et dîner uniquement dans l'interface, anciennes évaluations V1 conservées dans les exports. La roue est indépendante.
+- Hydratation : prise horodatée, type et volume, raccourcis verre/gourde configurables, modification, suppression, répartition, bilan 7 jours. Le repère de volume est facultatif, aucun point lié à la quantité.
+- Quêtes : ponctuelles (échéance facultative), quotidiennes, hebdomadaires (lundi), mensuelles et annuelles, renouvellement sur la période de calendrier. Les quêtes ponctuelles restent validées.
+- Poids : mesure datée facultative, historique, courbe descriptive, visibilité optionnelle sur l'accueil. Ni objectif de poids ni projection ni XP liés aux mesures.
+- Compétences RPG : Force, Genoux, Endurance, Mobilité, Danse, Équilibre, Nutrition, Régularité, Récupération. Elles représentent l'activité enregistrée, pas un test de condition physique. L'XP sportive quotidienne est répartie entre les compétences associées aux catégories réellement effectuées. Un nombre de séances ou une durée supplémentaire le même jour ne multiplie pas les points sportifs. Les repas renseignés valent tous autant. Les barèmes sont ajustables et recalculent l'historique.
+- Export/import JSON compatibles V1. Les anciennes données sont migrées sans suppression du stockage V1.
+
+## 4. Vérifications
+
+- Syntaxe JavaScript et archive OK.
+- Test navigateur : saisie repas et boissons, mini-séance partielle, jeu actif, balade avec pas, catalogue 100 entrées et filtre, modèle de programme, roue, quête mensuelle, poids et persistance après actualisation.
+- Synchronisation : logique d'initialisation, écriture automatique, lecture distante, conflit et résolution testées via simulation de l'API Firebase. Le test réel multi-appareils nécessite ton projet, le compte et les règles déployées.
+- La configuration Web Firebase publique de Todo Quest est reprise ; aucune donnée de Todo Quest ni aucun jeton privé ne sont intégrés. La connexion Google et les règles de production restent à vérifier auprès du projet.
+
+## 5. Précautions relatives aux mouvements
+
+Les exercices sont des idées de mouvements, et non un programme de rééducation. Choisir des mouvements confortables, utiliser un appui stable, arrêter en cas de douleur et demander un avis professionnel si nécessaire. Les références du catalogue concernent des familles de mouvements, pas une prescription individuelle.
+
+- https://www.nhs.uk/live-well/exercise/strength-exercises/
+- https://www.nhs.uk/live-well/exercise/sitting-exercises/
+- https://www.nhs.uk/live-well/exercise/flexibility-exercises/
+- https://www.nhs.uk/live-well/exercise/balance-exercises/
