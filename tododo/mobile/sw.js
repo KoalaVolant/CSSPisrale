@@ -1,5 +1,5 @@
-/* Todo Quest Mobile V89: versioned shell, network first, offline fallback. */
-const CACHE = 'tqm-shell-v89-actions';
+/* Todo Quest Mobile V90: versioned shell, network first, offline fallback. */
+const CACHE = 'tqm-shell-v90-daily-filter';
 const ASSETS = ['./','./index.html','./daily-list.css','./mobile.css','./nonsticky-v9-5.css',
   './js/01-core.js','./js/02-catalogue.js','./js/03-storage.js',
   './js/04-task-components.js','./js/05-application.js',

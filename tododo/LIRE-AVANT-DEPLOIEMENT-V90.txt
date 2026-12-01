@@ -1,0 +1,14 @@
+TODO QUEST V90 — MA LISTE DU JOUR, FILTRES ET RÉORGANISATION
+
+Correctif cumulatif V88 + V89 + V90. Exporte d’abord une sauvegarde JSON.
+Décompresse dans tododo/ du dépôt GitHub en remplaçant les fichiers portant le même nom. Conserve les autres fichiers. Commit/push. Après publication, Ctrl+F5 sur PC et relance l'application mobile en ligne. Vérifie V90 test.
+Aucune modification Firebase.
+
+- Ajouter propose uniquement les tâches non terminées en retard, prévues pour la date sélectionnée ou déjà commencées (même logique que le tableau « Aujourd’hui », échéance effective du jalon incluse).
+- Les habitudes proposées sont celles prévues par leur fréquence pour la date sélectionnée, non réalisées, non suspendues ni reportées. Les habitudes à malus restent hors sélection.
+- Les tâches de projet affichent « Projet — Intitulé » sans renommer la tâche ; la recherche tient compte du projet.
+- Les éléments déjà ajoutés restent dans la liste, même après validation, pour garder les coches, la progression et l’ordre.
+- Glisser-déposer permanent sur la poignée ⠿, souris ou doigt. Aucun bouton Réorganiser ni boutons flèches. Retrait de la liste par × (sans supprimer la tâche ou habitude). Au clavier, la poignée reste utilisable avec les touches haut/bas.
+- Les autres fonctionnalités et les listes existantes sont conservées.
+
+Tests simulés PC/mobile : dates, retards, fréquences quotidiennes/hebdomadaires/intervalle, habitudes suspendues/reportées/terminées, libellé et recherche projet, drag/drop, validation et points, régressions V88/V89. Syntaxe JS vérifiée. Le rendu navigateur réel et Firebase production restent à vérifier.

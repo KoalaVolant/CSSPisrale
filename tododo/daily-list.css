@@ -16,8 +16,7 @@
 .tq-daily-check span{overflow-wrap:anywhere;font-weight:500}
 .tq-daily-done .tq-daily-check span{text-decoration:line-through;opacity:.6}
 .tq-daily-pts{font-size:.78rem;white-space:nowrap;opacity:.8}
-.tq-daily-order{display:flex;gap:2px;flex:0 0 auto}
-.tq-daily .tq-daily-order button,.tq-daily .tq-daily-grip{padding:0;min-width:33px;min-height:42px;font-size:1rem}
+.tq-daily .tq-daily-remove,.tq-daily .tq-daily-grip{padding:0;min-width:33px;min-height:42px;font-size:1rem}
 .tq-daily .tq-daily-grip{touch-action:none;cursor:grab;user-select:none;font-size:1.4rem}
 .tq-daily-dragged{opacity:.55}
 .tq-daily-target{box-shadow:inset 0 0 0 2px #39866c}
@@ -29,4 +28,6 @@
 .tq-daily-choice small{opacity:.7;white-space:nowrap;font-size:.75rem}
 .tq-daily-empty{display:grid;gap:6px;place-items:center;text-align:center;border:1px dashed #8887;border-radius:12px;padding:32px 15px}
 .tq-daily-empty span,.tq-daily-note{font-size:.88rem;opacity:.8;margin:0}
-@media(max-width:600px){.tq-daily-row{gap:5px;padding:8px}.tq-daily-check{gap:8px}.tq-daily-toolbar{gap:6px}.tq-daily-points-toggle{margin-left:0}.tq-daily-row:has(.tq-daily-order){flex-wrap:wrap}.tq-daily-row:has(.tq-daily-order) .tq-daily-order{margin-left:auto}.tq-daily .tq-daily-order button{min-width:40px}.tq-daily .tq-daily-grip{min-width:38px}}
+@media(max-width:600px){.tq-daily-row{gap:5px;padding:8px}.tq-daily-check{gap:8px}.tq-daily-toolbar{gap:6px}.tq-daily-points-toggle{margin-left:0}.tq-daily .tq-daily-remove{min-width:32px}.tq-daily .tq-daily-grip{min-width:38px}}
+
+.tq-daily .tq-daily-remove{flex:0 0 auto;opacity:.72}.tq-daily .tq-daily-remove:hover{opacity:1}.tq-daily .tq-daily-grip:active{cursor:grabbing}

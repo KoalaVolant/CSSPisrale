@@ -747,13 +747,13 @@ const app = createApp({
 
     // Les tâches terminées ne sont plus dans ces listes : elles sont dans l'onglet "Terminés"
     const activeTasks   = computed(() => data.tasks.filter(t => t.scope !== 'work' && t.status !== 'done'));
-    function taskIsToday(t) {
+    function taskIsDueOn(t,date) {
       const due=taskDue(t), start=t.startDate||'';
-      if(start && start>today.value)return false;
-      if(due && due<today.value)return true; // Vraie tâche en retard, toujours visible
-      if(due===today.value)return true;
-      return !!(start && start<=today.value && (!due || due>=today.value));
+      if(start && start>date)return false;
+      if(due && due<=date)return true;
+      return !!(start && start<=date && (!due || due>=date));
     }
+    function taskIsToday(t){return taskIsDueOn(t,today.value);}
     const todayTasks = computed(() => applyFilters(activeTasks.value.filter(taskIsToday)));
     const upcomingTasks = computed(() => applyFilters(activeTasks.value.filter(t => !taskIsToday(t) && ((t.startDate && t.startDate>today.value) || (taskDue(t) && taskDue(t)>today.value)))));
     // Sans échéance et sans date de début active, pas de doublon dans Aujourd'hui.
@@ -1910,20 +1910,22 @@ const app = createApp({
       h.dailyQuantities[today.value]=day;
     }
     function habitDoneToday(h) {return (h.history||[]).includes(today.value);}
-    function habitDue(h) {
-      if(habitIsFinished(h)||(h.pausedUntil&&h.pausedUntil>=today.value))return false;
-      if(h.lateDeferredUntil && h.lateDeferredUntil>today.value)return false;
-      if(h.malus)return (h.startDate||h.createdAt||today.value)<=today.value;
-      if ((h.startDate||h.createdAt||today.value)>today.value) return false;
-      if (habitDoneToday(h)) return true;
-      if (h.forceDue === today.value) return true;
-      if ((h.postponed||[]).includes(today.value)) return false;
-      const dow = new Date(today.value+'T12:00:00Z').getUTCDay();
-      if (h.frequency==='weekdays') return (h.weekdays||[]).includes(dow);
-      if (h.frequency==='interval') return dayDiff(h.startDate||h.createdAt||today.value,today.value)%Math.max(1,h.every||2)===0;
-      if (h.frequency==='weekly') return (h.history||[]).filter(d=>monday(d)===monday(today.value)).length < (h.weeklyTarget||3);
+    function habitDueOn(h,date) {
+      if(h.completed||(h.endDate&&h.endDate<date)||(h.pausedUntil&&h.pausedUntil>=date))return false;
+      if(h.lateDeferredUntil && h.lateDeferredUntil>date)return false;
+      const start=h.startDate||h.createdAt||today.value;
+      if(h.malus)return start<=date;
+      if(start>date)return false;
+      if((h.history||[]).includes(date))return true;
+      if(h.forceDue===date)return true;
+      if((h.postponed||[]).includes(date))return false;
+      const dow=new Date(date+'T12:00:00Z').getUTCDay();
+      if(h.frequency==='weekdays')return (h.weekdays||[]).includes(dow);
+      if(h.frequency==='interval')return dayDiff(start,date)%Math.max(1,h.every||2)===0;
+      if(h.frequency==='weekly')return (h.history||[]).filter(d=>monday(d)===monday(date)).length<(h.weeklyTarget||3);
       return true;
     }
+    function habitDue(h){return habitDueOn(h,today.value);}
     const dashboardHabits = computed(() => data.habits.filter(h=>(!h.pausedUntil||h.pausedUntil<today.value)&&(habitDue(h)||habitLateDays(h)>0)));
     const pausedDashboardHabits = computed(() => data.habits.filter(h=>!habitIsFinished(h)&&h.pausedUntil&&h.pausedUntil>=today.value));
     function completeHabit(h) {
@@ -3924,7 +3926,7 @@ const app = createApp({
     }
     const mobileCalendarDays=computed(()=>calMode.value==='day'?[calAnchor.value]:calendarDays.value);
     /* V88 : sélection journalière, sans copie ni modification des objets sources. */
-    const dailyDate=ref(today.value), dailyEditing=ref(false), dailyPicker=ref(false), dailySearch=ref(''), dailyKind=ref('all');
+    const dailyDate=ref(today.value), dailyPicker=ref(false), dailySearch=ref(''), dailyKind=ref('all');
     const dailyShowPoints=ref(ui.dailyShowPoints!==false);
     watch(dailyShowPoints,v=>{ui.dailyShowPoints=!!v;});
     watch(today,(next,old)=>{if(dailyDate.value===old)dailyDate.value=next;});
@@ -3932,6 +3934,10 @@ const app = createApp({
     const dailyKey=(kind,id)=>kind+':'+id;
     function dailySource(entry){return (entry.kind==='task'?data.tasks:data.habits).find(x=>x.id===entry.sourceId);}
     function dailyHabitAllowed(h){return !h.malus&&!h.completed&&(!h.endDate||h.endDate>=dailyDate.value)&&(!h.pausedUntil||h.pausedUntil<dailyDate.value)&&(h.startDate||h.createdAt||'0000')<=dailyDate.value;}
+    function dailyTaskLabel(t){
+      const project=projectName(t.projectId);
+      return project?project+' — '+t.title:t.title;
+    }
     function dailyIsDone(entry,source){
       if(!source)return false;
       return entry.kind==='task'?source.status==='done'&&(!source.doneAt||source.doneAt<=dailyDate.value):(source.history||[]).includes(dailyDate.value);
@@ -3949,21 +3955,21 @@ const app = createApp({
     const dailyRows=computed(()=>dailyRefs.value.map(entry=>{
       const source=dailySource(entry),done=dailyIsDone(entry,source);
       const canCheck=!!source&&dailyDate.value===today.value&&(entry.kind==='task'||(!source.malus&&(done||dailyHabitAllowed(source))));
-      return {...entry,title:source?.title||'Élément supprimé ou indisponible',done,canCheck,points:dailyPoints(entry,source,done),quantity:!!source?.quantityEnabled&&entry.kind==='habit'};
+      return {...entry,title:source?(entry.kind==='task'?dailyTaskLabel(source):source.title):'Élément supprimé ou indisponible',done,canCheck,points:dailyPoints(entry,source,done),quantity:!!source?.quantityEnabled&&entry.kind==='habit'};
     }));
     const dailyDoneCount=computed(()=>dailyRows.value.filter(x=>x.done).length);
     const dailyChoices=computed(()=>{
       const date=dailyDate.value,selected=new Set(dailyRefs.value.map(x=>x.id)),q=dailySearch.value.trim().toLocaleLowerCase('fr');
       const rows=[
-        ...data.tasks.filter(t=>t.status!=='done'||t.doneAt===date).map(t=>({kind:'task',sourceId:t.id,title:t.title,id:dailyKey('task',t.id)})),
-        ...data.habits.filter(h=>dailyHabitAllowed(h)||(!h.malus&&(h.history||[]).includes(date))).map(h=>({kind:'habit',sourceId:h.id,title:h.title,id:dailyKey('habit',h.id)}))
+        ...data.tasks.filter(t=>t.status!=='done'&&taskIsDueOn(t,date)).map(t=>({kind:'task',sourceId:t.id,title:dailyTaskLabel(t),id:dailyKey('task',t.id)})),
+        ...data.habits.filter(h=>!h.malus&&habitDueOn(h,date)&&!(h.history||[]).includes(date)).map(h=>({kind:'habit',sourceId:h.id,title:h.title,id:dailyKey('habit',h.id)}))
       ];
       return rows.filter(x=>!selected.has(x.id)&&(dailyKind.value==='all'||x.kind===dailyKind.value)&&String(x.title||'').toLocaleLowerCase('fr').includes(q)).sort((a,b)=>String(a.title).localeCompare(String(b.title),'fr'));
     });
     function dailySetDate(date){if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date+'T12:00:00Z')))return;dailyDate.value=date;dailyCancelDrag();}
     function dailyShift(days){dailySetDate(dateAddSafe(dailyDate.value,days));}
     function dailyAdd(choice){
-      if(!choice||dailyRefs.value.some(x=>x.id===choice.id)||!dailySource(choice))return;
+      if(!choice||!dailyChoices.value.some(x=>x.id===choice.id))return;
       data.dailyLists[dailyDate.value]=[...dailyRefs.value,{id:choice.id,kind:choice.kind,sourceId:choice.sourceId}];
     }
     function dailyRemove(id){data.dailyLists[dailyDate.value]=dailyRefs.value.filter(x=>x.id!==id);}
@@ -4017,7 +4023,7 @@ const app = createApp({
     function dailyCancelDrag(){dailyPointer=null;dailyDrag.value='';dailyOver.value='';}
 
     return {
-      dailyDate,dailyEditing,dailyPicker,dailySearch,dailyKind,dailyShowPoints,dailyRows,dailyDoneCount,dailyChoices,dailySetDate,dailyShift,dailyAdd,dailyRemove,dailyStep,dailyToggle,dailyDrag,dailyOver,dailyStartDrag,dailyTrackDrag,dailyEndDrag,dailyCancelDrag,
+      dailyDate,dailyPicker,dailySearch,dailyKind,dailyShowPoints,dailyRows,dailyDoneCount,dailyChoices,dailySetDate,dailyShift,dailyAdd,dailyRemove,dailyStep,dailyToggle,dailyDrag,dailyOver,dailyStartDrag,dailyTrackDrag,dailyEndDrag,dailyCancelDrag,
       mobileTaskScope,mobileTaskQuery,mobileTaskProject,mobileTaskCategory,mobileTaskSort,mobileLastDone,mobileTasks,mobilePostponeTask,mobileCalendarDays,
       actionDraft,actionDraftSign,actionNextPoints,actionPeriod,actionPeriodStats,actionsActive,actionAwardTotal,actionGoodToday,actionBadToday,actionRecent,actionCountToday,actionSpentToday,editGoodBadAction,saveGoodBadAction,recordGoodBadAction,undoGoodBadAction,toggleGoodBadArchive,
       v86Period,v86Scope,v86Analytics,downloadV86Csv,localSaveError,localSaveAt,taskTemplateDraft,saveTaskListTemplate,createTasksFromTemplate,processScheduledTaskTemplates,removeTaskListTemplate,fillTaskTemplateFromProject,v85WeeklyTrends,ticketSearch,ticketTypeFilter,ticketStatusFilter,filteredDisplayedTickets,addTicketEvent,extendCooling,reminderDraft,addCustomReminder,removeCustomReminder,snoozeReminder,
