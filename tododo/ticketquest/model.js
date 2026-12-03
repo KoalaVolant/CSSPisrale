@@ -1,0 +1,97 @@
+/* Ticket Quest — modèle compatible avec les tickets de To Do Quest V90. */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.TicketQuestModel=api;})(globalThis,function(){
+'use strict';
+const arr=x=>Array.isArray(x)?x:[];
+const clone=x=>JSON.parse(JSON.stringify(x));
+const id=()=>globalThis.crypto?.randomUUID?.()||'tq-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+const iso=()=>new Date().toISOString();
+const day=(d=new Date())=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+const round=n=>Math.round(n*100)/100;
+const requireValid=(condition,message)=>{if(!condition)throw Error(message);};
+const points=n=>{requireValid(n!==''&&n!==null&&Number.isFinite(Number(n))&&Number(n)>=0&&Number(n)<=100000,'Points invalides.');return Number(n);};
+const safeUrl=url=>{try{const u=new URL(String(url));return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}};
+const name=(value,max=200)=>String(value??'').trim().slice(0,max);
+const tickets=d=>arr(d.workTickets);
+const items=t=>arr(t.items);
+const pending=t=>items(t).some(i=>!i.done);
+const cooling=t=>!t.done&&!!t.coolingAt&&!!t.coolingUntil;
+const waiting=t=>!t.done&&!cooling(t)&&!!t.waiting&&!pending(t);
+const state=t=>t.done?'done':cooling(t)?'cooling':waiting(t)?'waiting':pending(t)?'active':'ready';
+const labels={done:'Terminé',cooling:'Cooling',waiting:'En attente',active:'Actions à faire',ready:'À suivre'};
+const defaults={workUrgencies:[{id:'low',name:'Basse',color:'#3b82f6'},{id:'medium',name:'Moyenne',color:'#f59e0b'},{id:'high',name:'Haute',color:'#ef4444'}],workDifficulties:[{id:'easy',name:'Facile',color:'#22c55e'},{id:'medium',name:'Moyenne',color:'#f59e0b'},{id:'hard',name:'Difficile',color:'#ef4444'}]};
+function levels(d,key){return Array.isArray(d[key])?d[key]:key==='workUrgencies'&&Array.isArray(d.urgencies)?d.urgencies:defaults[key]||[];}
+function itemValue(d,t,i){
+ let p=Math.max(0,Number(i.points)||0);
+ for(const [key,levelId] of [['workUrgencies',t.urgency],['workDifficulties',t.difficulty]]){
+  const level=levels(d,key).find(x=>x.id===levelId);const n=Number(level?.pointValue);
+  if(!Number.isFinite(n))continue;p=level.pointMode==='multiply'?p*Math.max(0,n):p+n;
+ }
+ p=Math.round(Math.max(0,p));
+ const type=arr(d.workTicketTypes).find(x=>x.id===t.typeId);
+ if(type&&Number.isFinite(Number(type.pointValue))){const n=Math.max(0,Number(type.pointValue));p=type.pointMode==='multiply'?p*n:p+n;}
+ return round(Math.max(0,p));
+}
+const ticketPoints=(d,t)=>round(items(t).filter(i=>i.done).reduce((s,i)=>s+itemValue(d,t,i),0));
+const total=d=>round(tickets(d).reduce((s,t)=>s+ticketPoints(d,t),0));
+function event(t,label,now=iso()){
+ t.activityHistory=[...arr(t.activityHistory),{id:id(),at:now,label:String(label).slice(0,160)}].slice(-120);t.lastActivityAt=now;
+}
+function stopCooling(t,reason,now=iso()){
+ if(!t.coolingAt&&!t.coolingUntil)return;
+ t.coolingHistory=[...arr(t.coolingHistory),{at:t.coolingAt||'',until:t.coolingUntil||'',endedAt:now,result:reason}];
+ t.coolingAt='';t.coolingUntil='';
+}
+function createTicket(p,now=iso()){
+ const title=name(p.name);requireValid(title,'Indique le nom du ticket.');
+ const url=name(p.url,2000);requireValid(!url||safeUrl(url),'Lien HTTP(S) invalide.');
+ requireValid(!p.startDate||!p.due||p.startDate<=p.due,'La date de début doit précéder l’échéance.');
+ const t={id:p.id||id(),name:title,url,category:name(p.category,120),typeId:p.typeId||'',urgency:p.urgency||'',difficulty:p.difficulty||'',startDate:p.startDate||day(new Date(now)),due:p.due||'',createdAt:day(new Date(now)),createdAtTime:now,lastActivityAt:now,waiting:false,customStatus:name(p.customStatus,100),waitingPerson:name(p.waitingPerson,120),followUpDate:p.followUpDate||'',done:false,doneAt:'',coolingAt:'',coolingUntil:'',coolingHistory:[],activityHistory:[],items:[]};
+ if(name(p.firstTask))t.items.push({id:id(),name:name(p.firstTask),points:points(p.firstPoints),done:false,doneAt:''});
+ event(t,'Ticket créé',now);return t;
+}
+function apply(d,op,now=iso()){
+ const workTickets=clone(tickets(d));let patch={workTickets};
+ const getT=()=>{const t=workTickets.find(x=>x.id===op.ticket);requireValid(t,'Ticket introuvable. Actualise la page.');t.items=items(t);return t;};
+ const getI=t=>{const i=t.items.find(x=>x.id===op.item);requireValid(i,'Tâche introuvable.');return i;};
+ switch(op.kind){
+ case 'create':{if(workTickets.some(t=>t.id===op.data.id))return {};workTickets.push(createTicket(op.data,now));break;}
+ case 'edit':{const t=getT(),p=op.data;const updated=createTicket({...p,id:t.id},now);for(const k of ['name','url','category','typeId','urgency','difficulty','startDate','due','customStatus','waitingPerson','followUpDate']){const before=op.base?.[k]||'',value=updated[k];if(op.base&&before===value)continue;requireValid(!op.base||(t[k]||'')===before||(t[k]||'')===value,'Ce ticket a changé dans l’autre application. Ferme puis rouvre le formulaire.');t[k]=value;}requireValid(!t.startDate||!t.due||t.startDate<=t.due,'Dates incompatibles après synchronisation.');event(t,'Ticket modifié',now);break;}
+ case 'add':{const t=getT();requireValid(!t.done,'Rouvre le ticket avant d’ajouter une tâche.');const n=name(op.name);requireValid(n,'Indique un intitulé.');
+ if(t.items.some(i=>i.id===op.id))return {};stopCooling(t,'action-added',now);t.items.push({id:op.id,name:n,points:points(op.points),done:false,doneAt:''});t.waiting=false;event(t,'Action ajoutée : '+n,now);break;}
+ case 'toggle':{const t=getT(),i=getI(t);if(!!i.done===op.done)return {};if(op.done){requireValid(!t.items.some(x=>x.id===i.dependsOn&&!x.done),'Termine d’abord la tâche dont celle-ci dépend.');}
+ i.done=op.done;i.doneAt=op.done?day(new Date(now)):'';
+ if(!op.done){t.waiting=false;stopCooling(t,'action-reopened',now);t.done=false;t.doneAt='';}
+ event(t,(op.done?'Action terminée : ':'Action rouverte : ')+i.name,now);break;}
+ case 'editItem':{const t=getT(),i=getI(t),p=op.data;requireValid(name(p.name),'Indique un intitulé.');
+ const fields={name:name(p.name),points:points(p.points),dependsOn:p.dependsOn||''};for(const k of Object.keys(fields)){const cv=k==='points'?Number(i[k]):i[k]||'',bv=k==='points'?Number(op.base?.[k]):op.base?.[k]||'';if(op.base&&fields[k]===bv)fields[k]=cv;else requireValid(!op.base||cv===bv||cv===fields[k],'Cette tâche a changé dans l’autre application. Rouvre le formulaire.');}const dep=fields.dependsOn;let current=dep;const seen=new Set([i.id]);while(current){requireValid(!seen.has(current),'Dépendance circulaire interdite.');seen.add(current);const prev=t.items.find(x=>x.id===current);requireValid(prev,'Dépendance introuvable.');current=prev.dependsOn||'';}
+ i.name=fields.name;i.points=fields.points;i.dependsOn=dep;event(t,'Action modifiée : '+i.name,now);break;}
+ case 'move':{const t=getT();const from=t.items.findIndex(x=>x.id===op.item),to=t.items.findIndex(x=>x.id===op.target);requireValid(from>=0&&to>=0,'Ordre modifié ailleurs.');if(from===to)return {};t.items.splice(to,0,...t.items.splice(from,1));break;}
+ case 'waiting':{const t=getT();requireValid(!t.done&&!cooling(t)&&!pending(t),'Termine les actions ouvertes avant la mise en attente.');t.waiting=!!op.value;event(t,t.waiting?'Mise en attente':'Sortie de l’attente',now);break;}
+ case 'cooling':{const t=getT();requireValid(!t.done,'Ticket déjà terminé.');stopCooling(t,'restarted',now);t.coolingAt=now;t.coolingUntil=new Date(Date.parse(now)+7*86400000).toISOString();t.waiting=false;event(t,'Passage en Cooling pour 7 jours',now);break;}
+ case 'extend':{const t=getT();requireValid(cooling(t),'Ce ticket n’est pas en cooling.');t.coolingUntil=new Date(Math.max(Date.parse(now),Date.parse(t.coolingUntil))+7*86400000).toISOString();event(t,'Cooling prolongé de 7 jours',now);break;}
+ case 'reopen':{const t=getT();stopCooling(t,'reopened',now);t.done=false;t.doneAt='';t.waiting=false;event(t,'Ticket rouvert',now);break;}
+ case 'finish':{const t=getT();if(t.done)return {};requireValid(t.items.length&&!pending(t),'Termine toutes les tâches avant de clôturer.');stopCooling(t,'manual-close',now);t.done=true;t.doneAt=day(new Date(now));t.waiting=false;event(t,'Ticket clôturé manuellement',now);break;}
+ case 'auto':{let changed=false;for(const t of workTickets){if(!cooling(t)||!(Date.parse(t.coolingUntil)<=Date.parse(now))||pending(t))continue;stopCooling(t,'auto-closed',now);t.done=true;t.doneAt=day(new Date(now));t.waiting=false;t.coolingClosedAt=now;event(t,'Clôture automatique après Cooling',now);changed=true;}if(!changed)return {};break;}
+ case 'removeItem':{const t=getT(),i=getI(t);if(i.done)patch.archived=(Number(d.archived)||0)+itemValue(d,t,i);stopCooling(t,'action-removed',now);t.items=t.items.filter(x=>x.id!==i.id);if(t.done){t.done=false;t.doneAt='';}if(pending(t))t.waiting=false;event(t,'Action supprimée : '+i.name,now);break;}
+ case 'removeTicket':{const t=getT();patch.archived=(Number(d.archived)||0)+ticketPoints(d,t);patch.trash=[{id:id(),type:'ticket',deletedAt:now,payload:clone(t)},...arr(d.trash)];patch.workTickets=workTickets.filter(x=>x.id!==t.id);break;}
+ case 'saveLevel':{const key=op.key;requireValid(['workTicketTypes','workUrgencies','workDifficulties'].includes(key),'Barème inconnu.');const list=clone(levels(d,key));const p=op.data;requireValid(name(p.name,100),'Nom obligatoire.');const n=Number(p.pointValue);requireValid(Number.isFinite(n)&&n>=0&&n<=100000,'Valeur invalide.');const value={id:p.id||id(),name:name(p.name,100),color:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#64748b',pointMode:p.pointMode==='multiply'?'multiply':'add',pointValue:n};const pos=list.findIndex(x=>x.id===value.id);if(pos>=0)list[pos]={...list[pos],...value};else list.push(value);return {[key]:list};}
+ case 'addCategory':{const n=name(op.name,120);requireValid(n,'Nom obligatoire.');const list=clone(arr(d.workCategories));if(list.some(c=>(typeof c==='string'?c:c.name).toLowerCase()===n.toLowerCase()))return {};return {workCategories:[...list,{name:n,color:'#64748b'}]};}
+ default:throw Error('Action inconnue.');
+ }return patch;
+}
+function ownState(d){return {focus:[...new Set(arr(d?.focus).filter(x=>typeof x==='string'))],parking:arr(d?.parking).filter(x=>x&&typeof x.id==='string'),defaultPoints:Number.isFinite(d?.defaultPoints)&&d.defaultPoints>=0?d.defaultPoints:10};}
+function applyOwn(d,op){const s=clone(ownState(d));switch(op.kind){
+ case 'focus':s.focus=op.value?[...new Set([...s.focus,op.ticket])]:s.focus.filter(x=>x!==op.ticket);break;
+ case 'park':{const n=name(op.name,500);requireValid(n,'Écris une note.');if(!s.parking.some(x=>x.id===op.id))s.parking.push({id:op.id,name:n,done:false,createdAt:iso()});break;}
+ case 'parkDone':{const item=s.parking.find(x=>x.id===op.id);requireValid(item,'Note introuvable.');item.done=!!op.value;break;}
+ case 'parkRemove':s.parking=s.parking.filter(x=>x.id!==op.id);break;
+ case 'defaultPoints':s.defaultPoints=points(op.value);break;
+ default:throw Error('Action inconnue.');
+ }return s;}
+function stats(d,from='',to='9999-12-31'){let actions=0,earned=0,closed=0;const byCategory=Object.create(null);for(const t of tickets(d)){
+ const list=items(t).filter(i=>i.done&&(!from||(i.doneAt&&i.doneAt>=from))&&(!i.doneAt||i.doneAt<=to));const sum=list.reduce((s,i)=>s+itemValue(d,t,i),0);actions+=list.length;earned+=sum;
+ const isClosed=t.done&&(!from||(t.doneAt&&t.doneAt>=from))&&(!t.doneAt||t.doneAt<=to);if(isClosed)closed++;
+ if(list.length||isClosed){const key=t.category||'Sans catégorie';const row=byCategory[key]||(byCategory[key]={actions:0,points:0,tickets:0});row.actions+=list.length;row.points=round(row.points+sum);row.tickets+=Number(isClosed);}
+ }return {actions,earned:round(earned),closed,byCategory};}
+return {arr,clone,id,day,round,safeUrl,tickets,items,pending,cooling,waiting,state,labels,levels,itemValue,ticketPoints,total,apply,ownState,applyOwn,stats};
+});

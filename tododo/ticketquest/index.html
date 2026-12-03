@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#172837"><title>Ticket Quest · V1</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=1"></head>
+<body>
+<header class="topbar"><a class="brand" href="#focus"><img src="icon.svg" alt=""><span>Ticket <b>Quest</b><small>ESPACE DE CONCENTRATION</small></span></a><div class="top-right"><span id="sync" role="status">Initialisation…</span><button id="auth" type="button" class="secondary" disabled>Connexion Google</button></div></header>
+<div class="shell">
+<aside class="sidebar"><div class="nav-label">ESPACE DE TRAVAIL</div><nav id="nav" aria-label="Navigation principale">
+<a href="#focus" data-page="focus"><span>◎</span> Concentration</a>
+<a href="#tickets" data-page="tickets"><span>▤</span> Tickets</a>
+<a href="#waiting" data-page="waiting"><span>◷</span> Attentes & cooling</a>
+<a href="#parking" data-page="parking"><span>✎</span> Parking mental</a>
+<a href="#stats" data-page="stats"><span>▥</span> Statistiques</a>
+<a href="#settings" data-page="settings"><span>⚙</span> Configuration</a>
+<a class="mobile-back" href="../tododo/index.html"><span>↗</span> To Do Quest</a>
+</nav><div class="sidebar-bottom"><a class="backlink" href="../tododo/index.html">↗ To Do Quest</a><small>V1 · Solde commun</small></div></aside>
+<main id="main" aria-live="polite"><section class="welcome"><h1>Ticket Quest</h1><p>Connexion à ton espace de travail…</p></section></main>
+</div>
+<dialog id="dialog" aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script><script src="model.js?v=1"></script><script src="app.js?v=1"></script>
+</body></html>
