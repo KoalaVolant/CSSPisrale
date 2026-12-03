@@ -1,4 +1,4 @@
-/* Ticket Quest V1 — writes only the relevant fields of the existing Todo Quest document. */
+/* Ticket Quest V2 — writes only the relevant fields of the existing Todo Quest document. */
 (()=>{'use strict';
 const M=window.TicketQuestModel,$=s=>document.querySelector(s),main=$('#main'),dialog=$('#dialog'),dialogContent=$('#dialog-content');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9,7 +9,8 @@ const fields=(list,value,empty='Aucun')=>'<option value="">'+esc(empty)+'</optio
 const pages=['focus','tickets','waiting','parking','stats','settings'];
 let page='focus',focusSince=0,reminderDismissed=false,db,auth,user=null,profileRef,ownRef,unsubs=[],revision=0,shared=null,privateState=null,ready=false,busy=false,problem='',demo=false;
 let search='',filter='active',pick=false,pickerSearch='',period='all',toastTimer,drag=null,renderPending=false;
-const drafts=new Map();
+const drafts=new Map(),expanded=new Set();
+let createDraft={},advancedCreate=false,sort='oldest';
 const readyData=()=>ready&&shared&&privateState;
 const all=()=>M.tickets(shared||{});
 const ticket=id=>all().find(t=>t.id===id);
@@ -21,7 +22,7 @@ function toast(message){const el=$('#toast');el.textContent=message;el.classList
 function syncLabel(msg){$('#sync').textContent=msg;}
 function showError(message){problem=message;ready=false;syncLabel('Accès indisponible');render();}
 function setReady(){ready=!!shared&&!!privateState&&!problem;syncLabel(ready?(demo?'Démo locale':navigator.onLine?'Synchronisé':'Hors connexion — lecture seule'):'Chargement…');if(ready&&page==='focus'&&!focusSince)focusSince=Date.now();render();}
-function forget(){ready=false;shared=null;privateState=null;problem='';drafts.clear();search='';pickerSearch='';pick=false;focusSince=0;reminderDismissed=false;cancelDrag();if(dialog.open)dialog.close();}
+function forget(){ready=false;shared=null;privateState=null;problem='';drafts.clear();expanded.clear();createDraft={};advancedCreate=false;sort='oldest';search='';pickerSearch='';pick=false;focusSince=0;reminderDismissed=false;cancelDrag();if(dialog.open)dialog.close();}
 function detach(){unsubs.forEach(u=>u());unsubs=[];profileRef=null;ownRef=null;revision++;forget();}
 function subscribe(u){
  detach();user=u;const stamp=revision;
@@ -51,7 +52,7 @@ async function mutate(op,own=false){
     const latest=snap.exists?snap.data():{};
     if(own){const value=M.applyOwn(latest,op);tx.set(ref,value,{merge:true});return value;}
     const patch=M.apply(latest,op);
-    if(Object.keys(patch).length)tx.update(ref,{...patch,_by:'ticketquest-v1',_savedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    if(Object.keys(patch).length)tx.update(ref,{...patch,_by:'ticketquest-v2',_savedAt:firebase.firestore.FieldValue.serverTimestamp()});
     return patch;
    });
    // Ne jamais réécrire en local un instantané obsolète ; les listeners reçoivent la version serveur.
@@ -85,28 +86,35 @@ function taskRow(t,i,focus){
 }
 function ticketCard(t,focus=false){
  const state=M.state(t),items=M.items(t),earned=M.ticketPoints(shared,t),tags=[t.category,getLevel('workTicketTypes',t.typeId),getLevel('workUrgencies',t.urgency),getLevel('workDifficulties',t.difficulty)].filter(Boolean);
- const url=M.safeUrl(t.url),inputDraft=drafts.get(t.id)||{};
- return '<article class="card '+state+'"><div class="card-head"><div><span class="badge '+state+'">'+M.labels[state]+'</span><h2>'+esc(t.name)+'</h2></div>'+button(focused(t)?'− Focus':'+ Focus','focus',tid(t)+' data-value="'+!focused(t)+'"','icon write')+'</div>'+
- (tags.length?'<div class="tags">'+tags.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+
- (t.customStatus?'<div class="meta">'+esc(t.customStatus)+'</div>':'')+
+ const url=M.safeUrl(t.url),inputDraft=drafts.get(t.id)||{},open=focus||expanded.has(t.id),age=M.ageHours(t),remaining=items.filter(i=>!i.done).length;
+ const finish=!t.done&&!M.pending(t)?button('Terminer','finish',tid(t),'write compact-action'):'';
+ return '<article class="card compact-card '+state+(open?' expanded':'')+'"><div class="compact-head">'+
+ (focus?'<div class="compact-title">': '<button type="button" class="ticket-toggle compact-title" data-action="expand" '+tid(t)+' aria-expanded="'+open+'"><span class="chevron">'+(open?'▾':'▸')+'</span><span class="title-content">')+
+ '<strong>'+esc(t.name)+'</strong><span class="compact-meta"><span class="badge '+state+'">'+M.labels[state]+'</span>'+
+ (age!==null?'<span class="age" data-age-ticket="'+attr(t.id)+'" title="Ancienneté Salesforce">'+fmt(age)+' h</span>':'')+
+ '<span>'+(remaining?remaining+' à faire':items.length?'Tout est fait':'Sans tâche')+'</span>'+
+ (tags.length?'<span class="compact-tags">'+tags.map(esc).join(' · ')+'</span>':'')+
+ (t.customStatus?'<span>'+esc(t.customStatus)+'</span>':'')+'</span>'+
+ (focus?'</div>':'</span></button>')+
+ '<div class="compact-actions"><span class="earn"><b>+'+fmt(earned)+'</b> pts</span>'+
+ (url?'<a class="sf-link" href="'+attr(url)+'" target="_blank" rel="noopener noreferrer" title="Ouvrir Salesforce">↗ SF</a>':'')+
+ button(focused(t)?'− Focus':'+ Focus','focus',tid(t)+' data-value="'+!focused(t)+'"','icon write')+finish+'</div></div>'+
+ (open?'<div class="compact-body">'+
  (M.waiting(t)?'<div class="note warn">En attente'+(t.waitingPerson?' : '+esc(t.waitingPerson):'')+(t.followUpDate?' · Relance le '+dateLabel(t.followUpDate):'')+'</div>':'')+
  (M.cooling(t)?'<div class="note">Cooling jusqu’au '+dateLabel(t.coolingUntil)+(M.pending(t)?' · actions inachevées : clôture bloquée':'')+'</div>':'')+
  (!focus&&t.due?'<div class="meta">Échéance : '+dateLabel(t.due)+'</div>':'')+
- (items.length?'<ul class="tasks">'+items.map(i=>taskRow(t,i,focus)).join('')+'</ul>':'<div class="meta">Aucune tâche pour le moment.</div>')+
- (!t.done?'<form class="add-form write" data-form="add" '+tid(t)+'><input name="name" maxlength="200" required placeholder="Nouvelle tâche" value="'+attr(inputDraft.name||'')+'" aria-label="Nouvelle tâche"><input name="points" type="number" min="0" max="100000" step="0.01" value="'+attr(inputDraft.points??privateState.defaultPoints)+'" required aria-label="Points de base"><button class="primary">＋</button></form>':'')+
- '<div class="foot">'+(url?'<a href="'+attr(url)+'" target="_blank" rel="noopener noreferrer">↗ Salesforce</a>':'')+
- button('Modifier','edit',tid(t))+
+ (items.length?'<ul class="tasks">'+items.map(i=>taskRow(t,i,focus)).join('')+'</ul>':'')+
+ (!t.done?'<form class="add-form write" data-form="add" '+tid(t)+'><input id="task-name-'+attr(t.id)+'" name="name" maxlength="200" required placeholder="Nouvelle tâche" value="'+attr(inputDraft.name||'')+'" aria-label="Nouvelle tâche"><input name="points" type="number" min="0" max="100000" step="0.01" value="'+attr(inputDraft.points??privateState.defaultPoints)+'" required aria-label="Points de base"><button class="primary">＋</button></form>':'')+
+ '<div class="foot">'+button('Modifier','edit',tid(t))+
  (!t.done&&!M.pending(t)&&!M.cooling(t)?button(M.waiting(t)?'Reprendre':'En attente','waiting',tid(t)+' data-value="'+!M.waiting(t)+'"','write'):'')+
  (!t.done&&!M.cooling(t)?button('Cooling','cooling',tid(t),'write'):'')+
  (M.cooling(t)?button('＋7 j','extend',tid(t),'write')+button('Réouvrir','reopen',tid(t),'write'):'')+
- (!t.done&&items.length&&!M.pending(t)?button('Terminer','finish',tid(t),'write'):'')+
  (t.done?button('Rouvrir','reopen',tid(t),'write'):'')+
- (!focus?button('Supprimer','removeTicket',tid(t),'danger write'):'')+
- '<span class="earn"><b>+'+fmt(earned)+'</b> pts gagnés</span></div>'+
- (!focus&&M.arr(t.activityHistory).length?'<details><summary>Historique</summary><ul>'+M.arr(t.activityHistory).slice().reverse().map(e=>'<li>'+esc(new Date(e.at).toLocaleString('fr-FR'))+' · '+esc(e.label)+'</li>').join('')+'</ul></details>':'')+'</article>';
+ (!focus?button('Supprimer','removeTicket',tid(t),'danger write'):'')+'</div>'+
+ (!focus&&M.arr(t.activityHistory).length?'<details><summary>Historique</summary><ul>'+M.arr(t.activityHistory).slice().reverse().map(e=>'<li>'+esc(new Date(e.at).toLocaleString('fr-FR'))+' · '+esc(e.label)+'</li>').join('')+'</ul></details>':'')+'</div>':'')+'</article>';
 }
 function focusView(){
- const active=privateState.focus.map(ticket).filter(Boolean),available=all().filter(t=>!t.done&&!focused(t));
+ const active=M.sortByAge(privateState.focus.map(ticket).filter(Boolean)),available=M.sortByAge(all().filter(t=>!t.done&&!focused(t)));
  const choices=available.filter(t=>String(t.name).toLocaleLowerCase('fr').includes(pickerSearch.toLocaleLowerCase('fr')));
  return head('Espace de travail','Concentration','Uniquement les tickets sur lesquels tu veux avancer.',button('＋ Sélectionner des tickets','picker','','primary'))+
  '<div id="focus-reminder" class="note warn hidden" style="margin-bottom:16px"><div class="inline"><span>Voilà deux heures que tu es sur la page Concentration. Pense à faire une pause si tu en as besoin.</span>'+button('Masquer','dismissReminder')+'</div></div>'+
@@ -117,13 +125,13 @@ function focusView(){
 }
 function ticketsView(){
  const query=search.trim().toLocaleLowerCase('fr');
- const rows=all().filter(t=>(filter==='all'||(filter==='active'?['active','ready'].includes(M.state(t)):M.state(t)===filter))&&[t.name,t.category,t.customStatus,t.url,...M.items(t).map(i=>i.name)].join(' ').toLocaleLowerCase('fr').includes(query));
- return head('Gestion des tickets','Tickets','Tes tickets To Do Quest, synchronisés en direct.',button('＋ Nouveau ticket','create','','primary'))+
- '<div class="toolbar"><input id="ticket-search" type="search" placeholder="Rechercher un ticket, une catégorie, une tâche…" value="'+attr(search)+'"><select id="ticket-filter">'+[['active','À traiter'],['all','Tous'],['waiting','En attente'],['cooling','Cooling'],['done','Terminés']].map(([v,n])=>'<option value="'+v+'"'+selected(filter,v)+'>'+n+'</option>').join('')+'</select><span class="subtle">'+rows.length+' résultat(s)</span></div><div class="grid">'+(rows.length?rows.map(t=>ticketCard(t)).join(''):empty('Aucun ticket','Change les filtres ou crée un ticket.'))+'</div>';
+ const rows=M.sortByAge(all().filter(t=>(filter==='all'||(filter==='active'?['active','ready'].includes(M.state(t)):M.state(t)===filter))&&[t.name,t.category,t.customStatus,t.url,...M.items(t).map(i=>i.name)].join(' ').toLocaleLowerCase('fr').includes(query)),sort);
+ return head('Gestion des tickets','Tickets','Tes tickets To Do Quest, synchronisés en direct.','')+inlineCreate()+
+ '<div class="toolbar"><input id="ticket-search" type="search" placeholder="Rechercher un ticket, une catégorie, une tâche…" value="'+attr(search)+'"><select id="ticket-filter">'+[['active','À traiter'],['all','Tous'],['waiting','En attente'],['cooling','Cooling'],['done','Terminés']].map(([v,n])=>'<option value="'+v+'"'+selected(filter,v)+'>'+n+'</option>').join('')+'</select><select id="ticket-sort" aria-label="Ordre Salesforce"><option value="oldest"'+selected(sort,'oldest')+'>Plus anciens d’abord</option><option value="newest"'+selected(sort,'newest')+'>Plus récents d’abord</option></select><span class="subtle">'+rows.length+' résultat(s)</span></div><div class="ticket-list">'+(rows.length?rows.map(t=>ticketCard(t)).join(''):empty('Aucun ticket','Change les filtres ou crée un ticket.'))+'</div>';
 }
 function waitingView(){
  const cooling=all().filter(M.cooling).sort((a,b)=>a.coolingUntil.localeCompare(b.coolingUntil)),waiting=all().filter(M.waiting).sort((a,b)=>(a.followUpDate||'9999').localeCompare(b.followUpDate||'9999'));
- return head('Suivi','Attentes & cooling','Les tickets ne nécessitant pas d’action immédiate.')+'<h2>En attente · '+waiting.length+'</h2><div class="grid">'+(waiting.length?waiting.map(t=>ticketCard(t)).join(''):empty('Aucun ticket en attente','Les tickets en attente apparaîtront ici.'))+'</div><h2>Cooling · '+cooling.length+'</h2><p class="meta">Clôture après sept jours si toutes les tâches sont terminées, lorsque l’une des applications est ouverte et connectée.</p><div class="grid">'+(cooling.length?cooling.map(t=>ticketCard(t)).join(''):empty('Aucun cooling','Aucun ticket dans ce statut.'))+'</div>';
+ return head('Suivi','Attentes & cooling','Les tickets ne nécessitant pas d’action immédiate.')+'<h2>En attente · '+waiting.length+'</h2><div class="ticket-list">'+(waiting.length?waiting.map(t=>ticketCard(t)).join(''):empty('Aucun ticket en attente','Les tickets en attente apparaîtront ici.'))+'</div><h2>Cooling · '+cooling.length+'</h2><p class="meta">Clôture après sept jours si toutes les tâches sont terminées, lorsque l’une des applications est ouverte et connectée.</p><div class="ticket-list">'+(cooling.length?cooling.map(t=>ticketCard(t)).join(''):empty('Aucun cooling','Aucun ticket dans ce statut.'))+'</div>';
 }
 function parkingView(){return head('Notes rapides','Parking mental','Dépose une idée sans perdre le fil de tes tickets.')+'<section class="panel"><form class="parking-form write" data-form="park"><input name="name" id="park-input" required maxlength="500" placeholder="À faire ou à garder en tête…"><button class="primary">Ajouter</button></form>'+
  (privateState.parking.length?privateState.parking.map(n=>'<div class="parking-row '+(n.done?'done':'')+'"><input class="write" type="checkbox" data-park-check="'+attr(n.id)+'"'+(n.done?' checked':'')+' aria-label="Marquer comme traitée"><span>'+esc(n.name)+'</span>'+button('×','parkRemove','data-id="'+attr(n.id)+'" aria-label="Supprimer la note"','icon write')+'</div>').join(''):'<p class="meta">Le parking est vide.</p>')+'</section>';}
@@ -146,12 +154,15 @@ function render(){
  if(drag){renderPending=true;return;}
  const focusEl=document.activeElement,focusId=focusEl?.id,caret=focusEl?.selectionStart;
  const parkText=$('#park-input')?.value;
+ const createForm=$('#create-form'),extra=$('#create-extra'),createFocus=createForm&&focusEl?.form===createForm?focusEl.name:null;
+ if(extra)advancedCreate=extra.open;
  if(!readyData()){
   main.innerHTML='<section class="welcome"><img src="icon.svg" alt=""><h1>Ticket Quest</h1><p>'+esc(problem|| (user?'Chargement de tes tickets…':'Connecte-toi avec le même compte Google que To Do Quest pour retrouver tes tickets et créditer tes points.'))+'</p>'+(!user?button('Connexion Google','login','','primary')+' '+button('Essayer avec des exemples','demo'):'<a href="../tododo/index.html">Ouvrir To Do Quest</a>')+'</section>';return;
  }
  main.innerHTML=({focus:focusView,tickets:ticketsView,waiting:waitingView,parking:parkingView,stats:statistics,settings})[page]();
  if(parkText!==undefined&&$('#park-input'))$('#park-input').value=parkText;
  if(focusId){const el=document.getElementById(focusId);if(el){el.focus({preventScroll:true});if(typeof caret==='number'&&el.setSelectionRange)try{el.setSelectionRange(caret,caret);}catch{}}}
+ if(createFocus){const el=$('#create-form')?.elements.namedItem(createFocus);if(el){el.focus({preventScroll:true});if(typeof caret==='number'&&el.setSelectionRange)try{el.setSelectionRange(caret,caret);}catch{}}}
  updateReminder();
 }
 function updateReminder(){const el=$('#focus-reminder');if(el)el.classList.toggle('hidden',!(page==='focus'&&focusSince&&Date.now()-focusSince>=7200000&&!reminderDismissed));}
@@ -162,14 +173,20 @@ function openDialog(title,content,submit,extra=''){
 }
 const field=(label,key,value='',type='text',extra='',wide=false)=>'<label class="field'+(wide?' wide':'')+'">'+label+'<input type="'+type+'" name="'+key+'" value="'+attr(value)+'" '+extra+'></label>';
 const selectField=(label,key,opts)=>'<label class="field">'+label+'<select name="'+key+'">'+opts+'</select></label>';
+function categoriesField(p){const categories=[...new Set([...categoryList(),p.category].filter(Boolean))];return selectField('Catégorie','category','<option value="">Sans catégorie</option>'+categories.map(c=>'<option value="'+attr(c)+'"'+selected(c,p.category)+'>'+esc(c)+'</option>').join(''));}
+function extraFields(p){return categoriesField(p)+selectField('Urgence','urgency',fields(options('workUrgencies'),p.urgency,'Sans urgence'))+selectField('Difficulté','difficulty',fields(options('workDifficulties'),p.difficulty,'Sans difficulté'))+
+ field('Lien Salesforce','url',p.url,'url','placeholder="https://…" maxlength="2000"')+field('Début facultatif','startDate',p.startDate,'date')+field('Échéance','due',p.due,'date')+field('Statut personnalisé / blocage','customStatus',p.customStatus,'text','maxlength="100"')+field('Personne / service attendu','waitingPerson',p.waitingPerson,'text','maxlength="120"')+field('Relance','followUpDate',p.followUpDate,'date');}
+function createFields(p){return field('Sujet / référence','name',p.name,'text','required maxlength="200" placeholder="Client / sujet ou référence"')+field('Ancienneté Salesforce (h)','ageHours',p.ageHours,'number','min="0" max="100000" step="1" placeholder="Ex. 309"')+selectField('Type','typeId',fields(options('workTicketTypes'),p.typeId,'Sans type'))+field('Première tâche (facultative)','firstTask',p.firstTask,'text','maxlength="200"')+field('Points de base','firstPoints',p.firstPoints??privateState.defaultPoints,'number','min="0" max="100000" step="0.01"');}
+function inlineCreate(){const p=createDraft;return '<section class="panel quick-create"><h2>＋ Créer un ticket</h2><form data-form="create" id="create-form" class="write"><div class="create-fields">'+createFields(p)+'<button type="submit" class="primary">Créer le ticket</button></div><details id="create-extra"'+(advancedCreate?' open':'')+'><summary>Champs supplémentaires</summary><div class="create-extra-fields">'+extraFields(p)+'</div></details><p class="meta">L’ancienneté est facultative. Sans saisie, le ticket est daté de maintenant.</p></form></section>';}
 function editTicket(t){
- const p=t||{};const categories=[...new Set([...categoryList(),p.category].filter(Boolean))];
- openDialog(t?'Modifier le ticket':'Nouveau ticket','<div class="form-grid">'+field('Intitulé (référence ou titre court)','name',p.name,'text','required maxlength="200"',true)+field('Lien Salesforce','url',p.url,'url','placeholder="https://…" maxlength="2000"',true)+
- selectField('Catégorie','category','<option value="">Sans catégorie</option>'+categories.map(c=>'<option value="'+attr(c)+'"'+selected(c,p.category)+'>'+esc(c)+'</option>').join(''))+
- selectField('Type','typeId',fields(options('workTicketTypes'),p.typeId,'Sans type'))+selectField('Urgence','urgency',fields(options('workUrgencies'),p.urgency,'Sans urgence'))+selectField('Difficulté','difficulty',fields(options('workDifficulties'),p.difficulty,'Sans difficulté'))+
- field('Début','startDate',p.startDate||M.day(),'date')+field('Échéance','due',p.due,'date')+field('Statut personnalisé / blocage','customStatus',p.customStatus,'text','maxlength="100"',true)+field('Personne / service attendu','waitingPerson',p.waitingPerson,'text','maxlength="120"')+field('Relance','followUpDate',p.followUpDate,'date')+
- (!t?field('Première tâche (facultative)','firstTask','','text','maxlength="200"')+field('Points de base','firstPoints',privateState.defaultPoints,'number','min="0" max="100000" step="0.01"'):'')+'</div><p class="meta">Évite de saisir des informations confidentielles : conserve les détails clients dans Salesforce.</p>',
- async data=>{await mutate(t?{kind:'edit',ticket:t.id,data,base:M.clone(t)}:{kind:'create',data:{...data,id:M.id()}});});
+ const p=t||{};const age=t?M.ageHours(t):null;
+ openDialog(t?'Modifier le ticket':'Nouveau ticket','<div class="form-grid">'+(t?field('Intitulé (référence ou titre court)','name',p.name,'text','required maxlength="200"',true)+field('Ancienneté Salesforce (h)','ageHours',age??'','number','min="0" max="100000" step="1"')+selectField('Type','typeId',fields(options('workTicketTypes'),p.typeId,'Sans type')):createFields(p))+extraFields(p)+'</div><p class="meta">Évite de saisir des informations confidentielles : conserve les détails clients dans Salesforce.</p>',
+ async data=>{await mutate(t?{kind:'edit',ticket:t.id,data,base:M.clone(t),baseAge:age??''}:{kind:'create',data:{...data,id:M.id()}});});
+}
+function finishWithoutTasks(t){
+ const base=privateState.defaultPoints,estimate=M.itemValue(shared,t,{points:base});
+ openDialog('Terminer sans tâche',field('Points de base à attribuer','points',base,'number','required min="0" max="100000" step="0.01"')+'<p class="note" id="finish-estimate">+'+fmt(estimate)+' pts gagnés après application des barèmes.</p><p class="meta">Une action de clôture déjà validée sera créée automatiquement pour créditer le solde To Do Quest. Aucun détail à saisir.</p>',data=>mutate({kind:'finish',ticket:t.id,points:data.points}));
+ $('#editor').addEventListener('input',e=>{if(e.target.name==='points'){const n=Number(e.target.value);$('#finish-estimate').textContent=e.target.value!==''&&Number.isFinite(n)&&n>=0?'+'+fmt(M.itemValue(shared,t,{points:n}))+' pts gagnés après application des barèmes.':'Saisis un montant valide.';}});
 }
 function editItem(t,i){openDialog('Modifier la tâche',field('Intitulé','name',i.name,'text','required maxlength="200"')+field('Points de base','points',i.points,'number','required min="0" max="100000" step="0.01"')+
  selectField('Dépend de','dependsOn',fields(M.items(t).filter(x=>x.id!==i.id).map(x=>({id:x.id,name:x.name})),i.dependsOn,'Aucune')),
@@ -190,11 +207,13 @@ document.addEventListener('click',async e=>{
  case 'picker':pick=!pick;pickerSearch='';render();if(pick)$('#picker-search')?.focus();break;
  case 'dismissReminder':reminderDismissed=true;updateReminder();break;
  case 'create':editTicket();break;
+ case 'expand':if(t){if(expanded.has(t.id))expanded.delete(t.id);else expanded.add(t.id);render();}break;
  case 'edit':if(t)editTicket(t);break;
  case 'editItem':if(item)editItem(t,item);break;
  case 'focus':await act({kind:'focus',ticket:b.dataset.ticket,value:b.dataset.value==='true'},true,b.dataset.value==='true'?'Ajouté au focus':'Retiré du focus');break;
  case 'waiting':await act({kind:'waiting',ticket:t.id,value:b.dataset.value==='true'});break;
- case 'cooling':case 'extend':case 'reopen':case 'finish':if(t)await act({kind:a,ticket:t.id});break;
+ case 'cooling':case 'extend':case 'reopen':if(t)await act({kind:a,ticket:t.id});break;
+ case 'finish':if(t){if(!M.items(t).length)finishWithoutTasks(t);else await act({kind:a,ticket:t.id});}break;
  case 'removeTicket':if(t&&confirm('Supprimer ce ticket dans les deux applications ? Les points déjà gagnés restent conservés.'))await act({kind:a,ticket:t.id});break;
  case 'removeItem':if(item&&confirm('Supprimer cette tâche dans les deux applications ? Les points déjà gagnés restent conservés.')){if(await act({kind:a,ticket:t.id,item:item.id}))dialog.close();}break;
  case 'parkDialog':openDialog('Parking rapide',field('Note','name','','text','required maxlength="500"'),data=>mutate({kind:'park',id:M.id(),name:data.name},true));break;
@@ -205,16 +224,18 @@ document.addEventListener('click',async e=>{
 document.addEventListener('submit',async e=>{
  const f=e.target;if(!f.matches('[data-form]'))return;e.preventDefault();const data=Object.fromEntries(new FormData(f)),type=f.dataset.form;
  if(type==='add'){const id=f.dataset.ticket;if(await act({kind:'add',ticket:id,id:M.id(),name:data.name,points:data.points})){drafts.delete(id);render();}}
+ else if(type==='create'){if(await act({kind:'create',data:{...data,id:M.id()}})){createDraft={};advancedCreate=false;const extra=$('#create-extra');if(extra)extra.open=false;filter='active';search='';render();$('#create-form')?.elements.namedItem('name')?.focus();}}
  else if(type==='park'){if(await act({kind:'park',id:M.id(),name:data.name},true)){if($('#park-input'))$('#park-input').value='';}}
  else if(type==='defaultPoints')await act({kind:'defaultPoints',value:data.points},true);
  else if(type==='category')await act({kind:'addCategory',name:data.name});
 });
 document.addEventListener('input',e=>{
  const el=e.target;if(el.id==='ticket-search'){search=el.value;render();return;}if(el.id==='picker-search'){pickerSearch=el.value;render();return;}
+ const create=el.closest('#create-form');if(create)createDraft=Object.fromEntries(new FormData(create));
  const f=el.closest('form[data-form="add"]');if(f)drafts.set(f.dataset.ticket,Object.fromEntries(new FormData(f)));
 });
 document.addEventListener('change',async e=>{
- const el=e.target;if(el.id==='ticket-filter'){filter=el.value;render();return;}if(el.id==='stats-period'){period=el.value;render();return;}
+ const el=e.target;if(el.id==='ticket-sort'){sort=el.value;render();return;}if(el.id==='ticket-filter'){filter=el.value;render();return;}if(el.id==='stats-period'){period=el.value;render();return;}
  if(el.matches('[data-toggle]')){const t=ticket(el.dataset.ticket),i=t&&M.items(t).find(x=>x.id===el.dataset.item);if(!i)return;const next=el.checked;el.checked=!!i.done;await act({kind:'toggle',ticket:t.id,item:i.id,done:next});}
  else if(el.matches('[data-park-check]'))await act({kind:'parkDone',id:el.dataset.parkCheck,value:el.checked},true);
 });
@@ -228,7 +249,7 @@ window.addEventListener('hashchange',nav);
 window.addEventListener('online',()=>{if(!demo)syncLabel(ready?'Synchronisé':'Connexion…');});
 window.addEventListener('offline',()=>{if(!demo)syncLabel('Hors connexion — lecture seule');});
 $('#auth').addEventListener('click',()=>user?signOut():login());
-setInterval(()=>{updateReminder();if(readyData()&&!busy&&(demo||navigator.onLine)&&all().some(t=>M.cooling(t)&&Date.parse(t.coolingUntil)<=Date.now()&&!M.pending(t)))act({kind:'auto'},false,'');},15000);
+setInterval(()=>{updateReminder();for(const el of document.querySelectorAll('[data-age-ticket]')){const t=ticket(el.dataset.ageTicket);if(t){const age=M.ageHours(t);el.textContent=age===null?'':fmt(age)+' h';}}if(readyData()&&!busy&&(demo||navigator.onLine)&&all().some(t=>M.cooling(t)&&Date.parse(t.coolingUntil)<=Date.now()&&!M.pending(t)))act({kind:'auto'},false,'');},15000);
 nav();
 try{
  if(!window.firebase||!window.FIREBASE_CONFIG)throw Error('Firebase indisponible');
