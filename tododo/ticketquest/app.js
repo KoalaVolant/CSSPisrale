@@ -1,4 +1,4 @@
-/* Ticket Quest V5 — writes only the relevant fields of the existing Todo Quest document. */
+/* Ticket Quest V6 — writes only the relevant fields of the existing Todo Quest document. */
 (()=>{'use strict';
 const M=window.TicketQuestModel,$=s=>document.querySelector(s),main=$('#main'),dialog=$('#dialog'),dialogContent=$('#dialog-content');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -55,7 +55,7 @@ async function mutate(op,own=false){
     const latest=snap.exists?snap.data():{};
     if(own){const value=M.applyOwn(latest,op);tx.set(ref,value,{merge:true});return value;}
     const patch=M.apply(latest,op);
-    if(Object.keys(patch).length)tx.update(ref,{...patch,_by:'ticketquest-v5',_savedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    if(Object.keys(patch).length)tx.update(ref,{...patch,_by:'ticketquest-v6',_savedAt:firebase.firestore.FieldValue.serverTimestamp()});
     return patch;
    });
    // Ne jamais réécrire en local un instantané obsolète ; les listeners reçoivent la version serveur.
@@ -104,11 +104,13 @@ function ticketCard(t,focus=false){
  const state=M.state(t),items=M.items(t),earned=M.ticketPoints(shared,t),tags=tag('Catégorie',t.category,'category-tag')+tag('Type',getLevel('workTicketTypes',t.typeId),'type-tag')+tag('Urgence',getLevel('workUrgencies',t.urgency),'urgency-tag')+tag('Difficulté',getLevel('workDifficulties',t.difficulty),'difficulty-tag');
  const url=M.safeUrl(t.url),inputDraft=drafts.get(t.id)||{},open=focus||expanded.has(t.id),age=M.ageHours(t),remaining=items.filter(i=>!i.done).length;
  const finish=!t.done&&!M.pending(t)?button('Terminer','finish',tid(t),'write compact-action'):'';
- return '<article class="card compact-card '+state+(remaining?' has-actions':' no-actions')+(open?' expanded':'')+'"><div class="compact-head">'+
+ const actionBanner='<div class="action-banner '+(t.done?'action-closed':remaining?'action-required':'action-clear')+'"><strong>'+ (t.done?'✓ TERMINÉ':remaining?'! À FAIRE':'✓ RIEN À FAIRE')+'</strong><span>Tâches : '+(remaining?remaining+' action'+(remaining===1?'':'s')+' à faire':items.length?'Tout est fait':'Aucune tâche renseignée')+'</span></div>';
+
+ return '<article class="card compact-card '+state+(remaining?' has-actions':' no-actions')+(open?' expanded':'')+'">'+actionBanner+'<div class="compact-head">'+
  (focus?'<div class="compact-title">': '<button type="button" class="ticket-toggle compact-title" data-action="expand" '+tid(t)+' aria-expanded="'+open+'"><span class="chevron">'+(open?'▾':'▸')+'</span><span class="title-content">')+
  '<strong>'+esc(t.name)+'</strong><span class="compact-meta"><span class="badge ' +state+'">État : '+M.labels[state]+'</span>'+
  (age!==null?'<span class="age" data-age-ticket="'+attr(t.id)+'" title="Ancienneté Salesforce">'+fmt(age)+' h</span>':'')+
- '<span class="task-state '+(remaining?'pending-actions':items.length?'all-done':'no-pending')+'"><b>Tâches :</b> '+(remaining?remaining+' à faire':items.length?'Tout est fait':'Aucune')+'</span>'+tags+(M.scheduled(t)?'<span class="scheduled-badge">Scheduled</span>':'')+'</span>'+
+ tags+(M.scheduled(t)?'<span class="scheduled-badge">Scheduled</span>':'')+'</span>'+
  (focus?'</div>':'</span></button>')+
  '<div class="compact-actions"><span class="earn"><b>+'+fmt(earned)+'</b> pts</span>'+
  (url?'<a class="sf-link" href="'+attr(url)+'" target="_blank" rel="noopener noreferrer" title="Ouvrir Salesforce">↗ SF</a>':'')+
