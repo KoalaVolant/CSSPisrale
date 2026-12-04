@@ -18,6 +18,7 @@ const items=t=>arr(t.items);
 const pending=t=>items(t).some(i=>!i.done);
 const cooling=t=>!t.done&&!!t.coolingAt&&!!t.coolingUntil;
 const waiting=t=>!t.done&&!cooling(t)&&!!t.waiting&&!pending(t);
+const scheduled=t=>!t.done&&!cooling(t)&&String(t.customStatus||'').trim().toLowerCase()==='scheduled';
 const state=t=>t.done?'done':cooling(t)?'cooling':waiting(t)?'waiting':pending(t)?'active':'ready';
 const labels={done:'Terminé',cooling:'Cooling',waiting:'En attente',active:'Actions à faire',ready:'À suivre'};
 const defaults={workUrgencies:[{id:'low',name:'Basse',color:'#3b82f6'},{id:'medium',name:'Moyenne',color:'#f59e0b'},{id:'high',name:'Haute',color:'#ef4444'}],workDifficulties:[{id:'easy',name:'Facile',color:'#22c55e'},{id:'medium',name:'Moyenne',color:'#f59e0b'},{id:'hard',name:'Difficile',color:'#ef4444'}]};
@@ -42,7 +43,7 @@ function sortByAge(list,order='oldest'){
  return [...list].sort((a,b)=>{const x=opened(a),y=opened(b);if(x===null)return y===null?0:1;if(y===null)return -1;return order==='newest'?y-x:x-y;});
 }
 function openedFromAge(value,now){
- requireValid(value!==''&&value!==null&&Number.isFinite(Number(value))&&Number(value)>=0&&Number(value)<=100000,'Ancienneté Salesforce invalide.');
+ requireValid(value!=null&&String(value).trim()!==''&&Number.isFinite(Number(value))&&Number(value)>=0&&Number(value)<=100000,'Ancienneté Salesforce invalide.');
  return new Date(Date.parse(now)-Math.round(Number(value)*3600000)).toISOString();
 }
 const ticketPoints=(d,t)=>round(items(t).filter(i=>i.done).reduce((s,i)=>s+itemValue(d,t,i),0));
@@ -70,7 +71,10 @@ function apply(d,op,now=iso()){
  const getT=()=>{const t=workTickets.find(x=>x.id===op.ticket);requireValid(t,'Ticket introuvable. Actualise la page.');t.items=items(t);return t;};
  const getI=t=>{const i=t.items.find(x=>x.id===op.item);requireValid(i,'Tâche introuvable.');return i;};
  switch(op.kind){
- case 'create':{if(workTickets.some(t=>t.id===op.data.id))return {};workTickets.push(createTicket(op.data,now));break;}
+ case 'create':{if(workTickets.some(t=>t.id===op.data.id))return {};
+  requireValid(typeof op.data.typeId==='string'&&op.data.typeId&&levels(d,'workTicketTypes').some(x=>x.id===op.data.typeId),'Choisis un type de ticket existant.');
+  requireValid(op.data.ageHours!=null&&String(op.data.ageHours).trim()!=='','Indique l’ancienneté Salesforce en heures (0 si le ticket vient d’ouvrir).');
+  openedFromAge(op.data.ageHours,now);workTickets.push(createTicket(op.data,now));break;}
  case 'edit':{const t=getT(),p=op.data;const changedAge=p.ageHours!==''&&p.ageHours!=null&&(!op.base||String(p.ageHours)!==String(op.baseAge??''));const newStart=changedAge&&(!p.startDate||p.startDate===op.base?.startDate)?openedFromAge(p.ageHours,now).slice(0,10):p.startDate;const updated=createTicket({...p,startDate:newStart||t.startDate||t.createdAt||'',ageHours:changedAge?p.ageHours:'',id:t.id},now);if(!newStart&&!changedAge)updated.startDate=t.startDate||'';for(const k of ['name','url','category','typeId','urgency','difficulty','startDate','due','customStatus','waitingPerson','followUpDate']){const before=op.base?.[k]||'',value=updated[k];if(op.base&&before===value)continue;requireValid(!op.base||(t[k]||'')===before||(t[k]||'')===value,'Ce ticket a changé dans l’autre application. Ferme puis rouvre le formulaire.');t[k]=value;}if(changedAge){requireValid(!op.base||(t.createdAtTime||t.createdAt||'')===(op.base.createdAtTime||op.base.createdAt||''),'L’ancienneté a changé dans l’autre application. Rouvre le formulaire.');t.createdAtTime=updated.createdAtTime;t.createdAt=updated.createdAt;if(!p.startDate||p.startDate===op.base?.startDate)t.startDate=t.createdAt;}
  requireValid(!t.startDate||!t.due||t.startDate<=t.due,'Dates incompatibles après synchronisation.');event(t,'Ticket modifié',now);break;}
  case 'ticketMeta':{const t=getT();let changed=false;for(const [k,max,label] of [['customStatus',100,'Statut personnalisé'],['waitingPerson',120,'Personne attendue']]){
@@ -132,10 +136,14 @@ function applyOwn(d,op){const s=clone(ownState(d));switch(op.kind){
  case 'defaultPoints':s.defaultPoints=points(op.value);break;
  default:throw Error('Action inconnue.');
  }return s;}
-function stats(d,from='',to='9999-12-31'){let actions=0,earned=0,closed=0;const byCategory=Object.create(null);for(const t of tickets(d)){
+function stats(d,from='',to='9999-12-31'){let actions=0,earned=0,closed=0;const byType=Object.create(null),byCategory=Object.create(null),typeNames=new Map(levels(d,'workTicketTypes').map(x=>[x.id,x.name]));for(const t of tickets(d)){
  const list=items(t).filter(i=>i.done&&(!from||(i.doneAt&&i.doneAt>=from))&&(!i.doneAt||i.doneAt<=to));const sum=list.reduce((s,i)=>s+itemValue(d,t,i),0);actions+=list.length;earned+=sum;
- const isClosed=t.done&&(!from||(t.doneAt&&t.doneAt>=from))&&(!t.doneAt||t.doneAt<=to);if(isClosed)closed++;
- if(list.length||isClosed){const key=t.category||'Sans catégorie';const row=byCategory[key]||(byCategory[key]={actions:0,points:0,tickets:0});row.actions+=list.length;row.points=round(row.points+sum);row.tickets+=Number(isClosed);}
- }return {actions,earned:round(earned),closed,byCategory};}
-return {arr,clone,id,day,round,safeUrl,tickets,items,pending,cooling,waiting,state,labels,levels,itemValue,ageHours,sortByAge,ticketPoints,total,apply,ownState,applyOwn,stats};
+ const isClosed=!!t.done&&(!from||(t.doneAt&&t.doneAt>=from))&&(!t.doneAt||t.doneAt<=to);if(isClosed)closed++;
+ if(list.length||isClosed){
+ const key=t.category||'Sans catégorie';const row=byCategory[key]||(byCategory[key]={actions:0,points:0,tickets:0});row.actions+=list.length;row.points=round(row.points+sum);row.tickets+=Number(isClosed);
+ const typeKey=t.typeId?'type:'+t.typeId:'none';const typeRow=byType[typeKey]||(byType[typeKey]={name:typeNames.get(t.typeId)||(t.typeId?'Type non disponible':'Sans type'),actions:0,points:0,tickets:0});
+ typeRow.actions+=list.length;typeRow.points=round(typeRow.points+sum);typeRow.tickets+=Number(isClosed);
+ }
+ }return {actions,earned:round(earned),closed,byCategory,byType};}
+return {arr,clone,id,day,round,safeUrl,tickets,items,pending,cooling,waiting,scheduled,state,labels,levels,itemValue,ageHours,sortByAge,ticketPoints,total,apply,ownState,applyOwn,stats};
 });
