@@ -11,6 +11,8 @@ const requireValid=(condition,message)=>{if(!condition)throw Error(message);};
 const points=n=>{requireValid(n!==''&&n!==null&&Number.isFinite(Number(n))&&Number(n)>=0&&Number(n)<=100000,'Points invalides.');return Number(n);};
 const safeUrl=url=>{try{const u=new URL(String(url));return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}};
 const name=(value,max=200)=>String(value??'').trim().slice(0,max);
+const categoryName=c=>typeof c==='string'?c:c?.name||'';
+const equalName=(a,b)=>String(a).trim().toLocaleLowerCase('fr')===String(b).trim().toLocaleLowerCase('fr');
 const tickets=d=>arr(d.workTickets);
 const items=t=>arr(t.items);
 const pending=t=>items(t).some(i=>!i.done);
@@ -71,6 +73,13 @@ function apply(d,op,now=iso()){
  case 'create':{if(workTickets.some(t=>t.id===op.data.id))return {};workTickets.push(createTicket(op.data,now));break;}
  case 'edit':{const t=getT(),p=op.data;const changedAge=p.ageHours!==''&&p.ageHours!=null&&(!op.base||String(p.ageHours)!==String(op.baseAge??''));const newStart=changedAge&&(!p.startDate||p.startDate===op.base?.startDate)?openedFromAge(p.ageHours,now).slice(0,10):p.startDate;const updated=createTicket({...p,startDate:newStart||t.startDate||t.createdAt||'',ageHours:changedAge?p.ageHours:'',id:t.id},now);if(!newStart&&!changedAge)updated.startDate=t.startDate||'';for(const k of ['name','url','category','typeId','urgency','difficulty','startDate','due','customStatus','waitingPerson','followUpDate']){const before=op.base?.[k]||'',value=updated[k];if(op.base&&before===value)continue;requireValid(!op.base||(t[k]||'')===before||(t[k]||'')===value,'Ce ticket a changé dans l’autre application. Ferme puis rouvre le formulaire.');t[k]=value;}if(changedAge){requireValid(!op.base||(t.createdAtTime||t.createdAt||'')===(op.base.createdAtTime||op.base.createdAt||''),'L’ancienneté a changé dans l’autre application. Rouvre le formulaire.');t.createdAtTime=updated.createdAtTime;t.createdAt=updated.createdAt;if(!p.startDate||p.startDate===op.base?.startDate)t.startDate=t.createdAt;}
  requireValid(!t.startDate||!t.due||t.startDate<=t.due,'Dates incompatibles après synchronisation.');event(t,'Ticket modifié',now);break;}
+ case 'ticketMeta':{const t=getT();let changed=false;for(const [k,max,label] of [['customStatus',100,'Statut personnalisé'],['waitingPerson',120,'Personne attendue']]){
+ if(!Object.prototype.hasOwnProperty.call(op.data,k))continue;
+ const value=name(op.data[k],max),current=t[k]||'',before=op.base?.[k]||'';
+ if(op.base&&value===before)continue;
+ requireValid(!op.base||current===before||current===value,'Ce champ a changé dans l’autre application. Vérifie le ticket avant de réessayer.');
+ if(value!==current){t[k]=value;changed=true;event(t,label+' modifié',now);}
+ }if(!changed)return {};break;}
  case 'add':{const t=getT();requireValid(!t.done,'Rouvre le ticket avant d’ajouter une tâche.');const n=name(op.name);requireValid(n,'Indique un intitulé.');
  if(t.items.some(i=>i.id===op.id))return {};stopCooling(t,'action-added',now);t.items.push({id:op.id,name:n,points:points(op.points),done:false,doneAt:''});t.waiting=false;event(t,'Action ajoutée : '+n,now);break;}
  case 'toggle':{const t=getT(),i=getI(t);if(!!i.done===op.done)return {};if(op.done){requireValid(!t.items.some(x=>x.id===i.dependsOn&&!x.done),'Termine d’abord la tâche dont celle-ci dépend.');}
@@ -92,8 +101,25 @@ function apply(d,op,now=iso()){
  case 'auto':{let changed=false;for(const t of workTickets){if(!cooling(t)||!(Date.parse(t.coolingUntil)<=Date.parse(now))||pending(t))continue;stopCooling(t,'auto-closed',now);t.done=true;t.doneAt=day(new Date(now));t.waiting=false;t.coolingClosedAt=now;event(t,'Clôture automatique après Cooling',now);changed=true;}if(!changed)return {};break;}
  case 'removeItem':{const t=getT(),i=getI(t);if(i.done)patch.archived=(Number(d.archived)||0)+itemValue(d,t,i);stopCooling(t,'action-removed',now);t.items=t.items.filter(x=>x.id!==i.id);if(t.done){t.done=false;t.doneAt='';}if(pending(t))t.waiting=false;event(t,'Action supprimée : '+i.name,now);break;}
  case 'removeTicket':{const t=getT();patch.archived=(Number(d.archived)||0)+ticketPoints(d,t);patch.trash=[{id:id(),type:'ticket',deletedAt:now,payload:clone(t)},...arr(d.trash)];patch.workTickets=workTickets.filter(x=>x.id!==t.id);break;}
- case 'saveLevel':{const key=op.key;requireValid(['workTicketTypes','workUrgencies','workDifficulties'].includes(key),'Barème inconnu.');const list=clone(levels(d,key));const p=op.data;requireValid(name(p.name,100),'Nom obligatoire.');const n=Number(p.pointValue);requireValid(Number.isFinite(n)&&n>=0&&n<=100000,'Valeur invalide.');const value={id:p.id||id(),name:name(p.name,100),color:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#64748b',pointMode:p.pointMode==='multiply'?'multiply':'add',pointValue:n};const pos=list.findIndex(x=>x.id===value.id);if(pos>=0)list[pos]={...list[pos],...value};else list.push(value);return {[key]:list};}
- case 'addCategory':{const n=name(op.name,120);requireValid(n,'Nom obligatoire.');const list=clone(arr(d.workCategories));if(list.some(c=>(typeof c==='string'?c:c.name).toLowerCase()===n.toLowerCase()))return {};return {workCategories:[...list,{name:n,color:'#64748b'}]};}
+ case 'saveLevel':{const key=op.key;requireValid(['workTicketTypes','workUrgencies','workDifficulties'].includes(key),'Barème inconnu.');const list=clone(levels(d,key));const p=op.data;requireValid(name(p.name,100),'Nom obligatoire.');const n=Number(p.pointValue);requireValid(Number.isFinite(n)&&n>=0&&n<=100000,'Valeur invalide.');const value={id:p.id||id(),name:name(p.name,100),color:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#64748b',pointMode:p.pointMode==='multiply'?'multiply':'add',pointValue:n};const pos=list.findIndex(x=>x.id===value.id);if(op.createOnly){requireValid(pos<0,'Ce barème existe déjà.');requireValid(!list.some(x=>equalName(x.name,value.name)),'Ce nom existe déjà.');}if(pos>=0)list[pos]={...list[pos],...value};else list.push(value);return {[key]:list};}
+ case 'addCategory':{const n=name(op.name,120);requireValid(n,'Nom obligatoire.');const list=clone(arr(d.workCategories));requireValid(!list.some(c=>equalName(categoryName(c),n)),'Cette catégorie existe déjà.');return {workCategories:[...list,{name:n,color:'#64748b'}]};}
+ case 'renameCategory':case 'deleteCategory':{
+  const list=clone(arr(d.workCategories)),old=op.oldName,remove=op.kind==='deleteCategory',n=remove?'':name(op.name,120);
+  requireValid(typeof old==='string'&&old&&list.some(c=>categoryName(c)===old),'Catégorie introuvable. Actualise la page.');
+  if(!remove){requireValid(n,'Nom obligatoire.');if(n===old)return {};requireValid(!list.some(c=>categoryName(c)!==old&&equalName(categoryName(c),n)),'Cette catégorie existe déjà.');}
+  const out={workCategories:remove?list.filter(c=>categoryName(c)!==old):list.map(c=>categoryName(c)===old?(typeof c==='string'?n:{...c,name:n}):c)};
+  // Ne modifier que les références de travail ; aucune tâche ni aucun ticket n'est supprimé.
+  const changedTickets=workTickets.filter(t=>t.category===old);
+  if(changedTickets.length){changedTickets.forEach(t=>{t.category=n;});out.workTickets=workTickets;}
+  const tasks=clone(arr(d.tasks));let taskChanged=false;
+  for(const t of tasks){if(t.scope!=='work')continue;
+   const tags=Array.isArray(t.workCategoryNames)?t.workCategoryNames:(t.category&&t.category!=='Travail'?[t.category]:[]);
+   if(!tags.includes(old)&&t.category!==old)continue;
+   const next=[...new Set(tags.map(c=>c===old?n:c).filter(c=>typeof c==='string'&&c.trim()))];
+   t.workCategoryNames=next;t.category=next[0]||'';taskChanged=true;
+  }
+  if(taskChanged)out.tasks=tasks;return out;
+ }
  default:throw Error('Action inconnue.');
  }return patch;
 }
