@@ -17,10 +17,18 @@ const tickets=d=>arr(d.workTickets);
 const items=t=>arr(t.items);
 const pending=t=>items(t).some(i=>!i.done);
 const cooling=t=>!t.done&&!!t.coolingAt&&!!t.coolingUntil;
-const waiting=t=>!t.done&&!cooling(t)&&!!t.waiting&&!pending(t);
-const scheduled=t=>!t.done&&!cooling(t)&&String(t.customStatus||'').trim().toLowerCase()==='scheduled';
-const state=t=>t.done?'done':cooling(t)?'cooling':waiting(t)?'waiting':pending(t)?'active':'ready';
-const labels={done:'Terminé',cooling:'Cooling',waiting:'En attente',active:'Actions à faire',ready:'À suivre'};
+const legacyScheduled=t=>String(t.customStatus||'').trim().toLowerCase()==='scheduled';
+function validSchedule(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))return false;
+ const dt=new Date(value+':00Z');return Number.isFinite(dt.getTime())&&dt.toISOString().slice(0,16)===value;
+}
+const scheduled=t=>!t.done&&!cooling(t)&&(validSchedule(t.scheduledAt)||legacyScheduled(t));
+const waiting=t=>!t.done&&!cooling(t)&&!scheduled(t)&&!!t.waiting&&!pending(t);
+const state=t=>t.done?'done':cooling(t)?'cooling':scheduled(t)?'scheduled':waiting(t)?'waiting':pending(t)?'active':'ready';
+const labels={done:'Terminé',cooling:'Cooling',scheduled:'Scheduled',waiting:'En attente',active:'Actions à faire',ready:'À suivre'};
+function sortBySchedule(list){return [...list].sort((a,b)=>(validSchedule(a.scheduledAt)?a.scheduledAt:'9999').localeCompare(validSchedule(b.scheduledAt)?b.scheduledAt:'9999')||(ageHours(b)??-1)-(ageHours(a)??-1));}
+function clearSchedule(t){if(t.scheduledAt)t.scheduledAt='';if(legacyScheduled(t))t.customStatus='';}
+
 const defaults={workUrgencies:[{id:'low',name:'Basse',color:'#3b82f6'},{id:'medium',name:'Moyenne',color:'#f59e0b'},{id:'high',name:'Haute',color:'#ef4444'}],workDifficulties:[{id:'easy',name:'Facile',color:'#22c55e'},{id:'medium',name:'Moyenne',color:'#f59e0b'},{id:'hard',name:'Difficile',color:'#ef4444'}]};
 function levels(d,key){return Array.isArray(d[key])?d[key]:key==='workUrgencies'&&Array.isArray(d.urgencies)?d.urgencies:defaults[key]||[];}
 function itemValue(d,t,i){
@@ -94,15 +102,20 @@ function apply(d,op,now=iso()){
  const fields={name:name(p.name),points:points(p.points),dependsOn:p.dependsOn||''};for(const k of Object.keys(fields)){const cv=k==='points'?Number(i[k]):i[k]||'',bv=k==='points'?Number(op.base?.[k]):op.base?.[k]||'';if(op.base&&fields[k]===bv)fields[k]=cv;else requireValid(!op.base||cv===bv||cv===fields[k],'Cette tâche a changé dans l’autre application. Rouvre le formulaire.');}const dep=fields.dependsOn;let current=dep;const seen=new Set([i.id]);while(current){requireValid(!seen.has(current),'Dépendance circulaire interdite.');seen.add(current);const prev=t.items.find(x=>x.id===current);requireValid(prev,'Dépendance introuvable.');current=prev.dependsOn||'';}
  i.name=fields.name;i.points=fields.points;i.dependsOn=dep;event(t,'Action modifiée : '+i.name,now);break;}
  case 'move':{const t=getT();const from=t.items.findIndex(x=>x.id===op.item),to=t.items.findIndex(x=>x.id===op.target);requireValid(from>=0&&to>=0,'Ordre modifié ailleurs.');if(from===to)return {};t.items.splice(to,0,...t.items.splice(from,1));break;}
- case 'waiting':{const t=getT();requireValid(!t.done&&!cooling(t)&&!pending(t),'Termine les actions ouvertes avant la mise en attente.');t.waiting=!!op.value;event(t,t.waiting?'Mise en attente':'Sortie de l’attente',now);break;}
- case 'cooling':{const t=getT();requireValid(!t.done,'Ticket déjà terminé.');stopCooling(t,'restarted',now);t.coolingAt=now;t.coolingUntil=new Date(Date.parse(now)+7*86400000).toISOString();t.waiting=false;event(t,'Passage en Cooling pour 7 jours',now);break;}
+ case 'schedule':{const t=getT();requireValid(!t.done,'Rouvre le ticket avant de planifier un rendez-vous.');requireValid(validSchedule(op.at),'Indique une date et une heure valides.');
+ if(op.base){requireValid((t.scheduledAt||'')===(op.base.scheduledAt||'')&&state(t)===op.base.state,'Le statut ou le rendez-vous a changé ailleurs. Rouvre le formulaire.');}
+ if(t.scheduledAt===op.at&&scheduled(t)&&!legacyScheduled(t))return {};
+ stopCooling(t,'scheduled',now);t.waiting=false;clearSchedule(t);t.scheduledAt=op.at;event(t,'Rendez-vous planifié : '+op.at.replace('T',' ')+' (Paris)',now);break;}
+ case 'unschedule':{const t=getT();if(!scheduled(t))return {};if(op.base)requireValid((t.scheduledAt||'')===(op.base.scheduledAt||'')&&state(t)===op.base.state,'Le rendez-vous a changé ailleurs. Vérifie le nouvel horaire.');clearSchedule(t);t.waiting=false;event(t,'Planification retirée',now);break;}
+ case 'waiting':{const t=getT();requireValid(!t.done&&!cooling(t)&&!pending(t),'Termine les actions ouvertes avant la mise en attente.');if(op.value)clearSchedule(t);t.waiting=!!op.value;event(t,t.waiting?'Mise en attente':'Sortie de l’attente',now);break;}
+ case 'cooling':{const t=getT();requireValid(!t.done,'Ticket déjà terminé.');clearSchedule(t);stopCooling(t,'restarted',now);t.coolingAt=now;t.coolingUntil=new Date(Date.parse(now)+7*86400000).toISOString();t.waiting=false;event(t,'Passage en Cooling pour 7 jours',now);break;}
  case 'extend':{const t=getT();requireValid(cooling(t),'Ce ticket n’est pas en cooling.');t.coolingUntil=new Date(Math.max(Date.parse(now),Date.parse(t.coolingUntil))+7*86400000).toISOString();event(t,'Cooling prolongé de 7 jours',now);break;}
- case 'reopen':{const t=getT();stopCooling(t,'reopened',now);t.done=false;t.doneAt='';t.waiting=false;event(t,'Ticket rouvert',now);break;}
+ case 'reopen':{const t=getT();clearSchedule(t);stopCooling(t,'reopened',now);t.done=false;t.doneAt='';t.waiting=false;event(t,'Ticket rouvert',now);break;}
  case 'finish':{const t=getT();if(t.done)return {};requireValid(!pending(t),'Termine toutes les tâches avant de clôturer.');
  if(!t.items.length){const value=points(op.points);t.items.push({id:id(),name:'Clôture du ticket (sans détail des tâches)',points:value,done:true,doneAt:day(new Date(now))});}
  else requireValid(op.points===undefined,'Des tâches ont été ajoutées dans l’autre application. Vérifie le ticket avant de terminer.');
- stopCooling(t,'manual-close',now);t.done=true;t.doneAt=day(new Date(now));t.waiting=false;event(t,'Ticket clôturé manuellement',now);break;}
- case 'auto':{let changed=false;for(const t of workTickets){if(!cooling(t)||!(Date.parse(t.coolingUntil)<=Date.parse(now))||pending(t))continue;stopCooling(t,'auto-closed',now);t.done=true;t.doneAt=day(new Date(now));t.waiting=false;t.coolingClosedAt=now;event(t,'Clôture automatique après Cooling',now);changed=true;}if(!changed)return {};break;}
+ clearSchedule(t);stopCooling(t,'manual-close',now);t.done=true;t.doneAt=day(new Date(now));t.waiting=false;event(t,'Ticket clôturé manuellement',now);break;}
+ case 'auto':{let changed=false;for(const t of workTickets){if(!cooling(t)||!(Date.parse(t.coolingUntil)<=Date.parse(now))||pending(t))continue;clearSchedule(t);stopCooling(t,'auto-closed',now);t.done=true;t.doneAt=day(new Date(now));t.waiting=false;t.coolingClosedAt=now;event(t,'Clôture automatique après Cooling',now);changed=true;}if(!changed)return {};break;}
  case 'removeItem':{const t=getT(),i=getI(t);if(i.done)patch.archived=(Number(d.archived)||0)+itemValue(d,t,i);stopCooling(t,'action-removed',now);t.items=t.items.filter(x=>x.id!==i.id);if(t.done){t.done=false;t.doneAt='';}if(pending(t))t.waiting=false;event(t,'Action supprimée : '+i.name,now);break;}
  case 'removeTicket':{const t=getT();patch.archived=(Number(d.archived)||0)+ticketPoints(d,t);patch.trash=[{id:id(),type:'ticket',deletedAt:now,payload:clone(t)},...arr(d.trash)];patch.workTickets=workTickets.filter(x=>x.id!==t.id);break;}
  case 'saveLevel':{const key=op.key;requireValid(['workTicketTypes','workUrgencies','workDifficulties'].includes(key),'Barème inconnu.');const list=clone(levels(d,key));const p=op.data;requireValid(name(p.name,100),'Nom obligatoire.');const n=Number(p.pointValue);requireValid(Number.isFinite(n)&&n>=0&&n<=100000,'Valeur invalide.');const value={id:p.id||id(),name:name(p.name,100),color:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#64748b',pointMode:p.pointMode==='multiply'?'multiply':'add',pointValue:n};const pos=list.findIndex(x=>x.id===value.id);if(op.createOnly){requireValid(pos<0,'Ce barème existe déjà.');requireValid(!list.some(x=>equalName(x.name,value.name)),'Ce nom existe déjà.');}if(pos>=0)list[pos]={...list[pos],...value};else list.push(value);return {[key]:list};}
@@ -145,5 +158,5 @@ function stats(d,from='',to='9999-12-31'){let actions=0,earned=0,closed=0;const 
  typeRow.actions+=list.length;typeRow.points=round(typeRow.points+sum);typeRow.tickets+=Number(isClosed);
  }
  }return {actions,earned:round(earned),closed,byCategory,byType};}
-return {arr,clone,id,day,round,safeUrl,tickets,items,pending,cooling,waiting,scheduled,state,labels,levels,itemValue,ageHours,sortByAge,ticketPoints,total,apply,ownState,applyOwn,stats};
+return {arr,clone,id,day,round,safeUrl,tickets,items,pending,cooling,waiting,scheduled,validSchedule,sortBySchedule,state,labels,levels,itemValue,ageHours,sortByAge,ticketPoints,total,apply,ownState,applyOwn,stats};
 });

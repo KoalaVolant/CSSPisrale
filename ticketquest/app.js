@@ -1,4 +1,4 @@
-/* Ticket Quest V6 — writes only the relevant fields of the existing Todo Quest document. */
+/* Ticket Quest V8 — writes only the relevant fields of the existing Todo Quest document. */
 (()=>{'use strict';
 const M=window.TicketQuestModel,$=s=>document.querySelector(s),main=$('#main'),dialog=$('#dialog'),dialogContent=$('#dialog-content');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9,7 +9,7 @@ const fields=(list,value,empty='Aucun')=>'<option value="">'+esc(empty)+'</optio
 const pages=['focus','tickets','waiting','parking','stats','settings'];
 let page='focus',focusSince=0,reminderDismissed=false,db,auth,user=null,profileRef,ownRef,unsubs=[],revision=0,shared=null,privateState=null,ready=false,busy=false,problem='',demo=false;
 let search='',filter='open',pick=false,pickerSearch='',period='all',toastTimer,drag=null,renderPending=false;
-const drafts=new Map(),expanded=new Set(),metaDrafts=new Map(),itemEditors=new Map();
+const drafts=new Map(),expanded=new Set(),metaDrafts=new Map(),itemEditors=new Map(),scheduleDrafts=new Map();
 const itemKey=(t,i)=>JSON.stringify([t.id,i.id]);
 let createDraft={},advancedCreate=false,sort='oldest';
 const settingsDrafts=new Map();let categoryEdit=null;
@@ -25,7 +25,7 @@ function toast(message){const el=$('#toast');el.textContent=message;el.classList
 function syncLabel(msg){$('#sync').textContent=msg;}
 function showError(message){problem=message;ready=false;syncLabel('Accès indisponible');render();}
 function setReady(){ready=!!shared&&!!privateState&&!problem;syncLabel(ready?(demo?'Démo locale':navigator.onLine?'Synchronisé':'Hors connexion — lecture seule'):'Chargement…');if(ready&&page==='focus'&&!focusSince)focusSince=Date.now();render();}
-function forget(){ready=false;shared=null;privateState=null;problem='';drafts.clear();expanded.clear();metaDrafts.clear();itemEditors.clear();settingsDrafts.clear();categoryEdit=null;createDraft={};advancedCreate=false;sort='oldest';filter='open';search='';pickerSearch='';pick=false;focusSince=0;reminderDismissed=false;cancelDrag();if(dialog.open)dialog.close();}
+function forget(){ready=false;shared=null;privateState=null;problem='';drafts.clear();expanded.clear();metaDrafts.clear();itemEditors.clear();scheduleDrafts.clear();settingsDrafts.clear();categoryEdit=null;createDraft={};advancedCreate=false;sort='oldest';filter='open';search='';pickerSearch='';pick=false;focusSince=0;reminderDismissed=false;cancelDrag();if(dialog.open)dialog.close();}
 function detach(){unsubs.forEach(u=>u());unsubs=[];profileRef=null;ownRef=null;revision++;forget();}
 function subscribe(u){
  detach();user=u;const stamp=revision;
@@ -55,7 +55,7 @@ async function mutate(op,own=false){
     const latest=snap.exists?snap.data():{};
     if(own){const value=M.applyOwn(latest,op);tx.set(ref,value,{merge:true});return value;}
     const patch=M.apply(latest,op);
-    if(Object.keys(patch).length)tx.update(ref,{...patch,_by:'ticketquest-v6',_savedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    if(Object.keys(patch).length)tx.update(ref,{...patch,_by:'ticketquest-v8',_savedAt:firebase.firestore.FieldValue.serverTimestamp()});
     return patch;
    });
    // Ne jamais réécrire en local un instantané obsolète ; les listeners reçoivent la version serveur.
@@ -100,21 +100,35 @@ function quickMeta(t){
  '<div class="meta-controls"><button type="submit" class="meta-save">Enregistrer</button>'+button('×','resetMeta',tid(t)+' aria-label="Annuler les modifications du statut et de la personne" title="Annuler les modifications"','meta-reset'+(draft?'':' hidden'))+'</div></form>';
 }
 function tag(label,value,cls){return value?'<span class="info-tag '+cls+'"><b>'+label+' :</b> '+esc(value)+'</span>':'';}
+function reconcileScheduleMeta(t){
+ const draft=metaDrafts.get(t.id);
+ // Seul le marqueur historique Scheduled est effacé lors de la migration ; ne pas perdre une saisie de personne en cours.
+ if(draft&&String(t.customStatus||'').trim().toLowerCase()==='scheduled'){
+  if(String(draft.data.customStatus||'').trim().toLowerCase()==='scheduled')draft.data.customStatus='';
+  if(String(draft.base.customStatus||'').trim().toLowerCase()==='scheduled')draft.base.customStatus='';
+ }
+}
+function scheduleLabel(t){return M.validSchedule(t.scheduledAt)?dateLabel(t.scheduledAt)+' · '+t.scheduledAt.slice(11,16):'Horaire à définir';}
+function scheduleForm(t){
+ const draft=scheduleDrafts.get(t.id);if(!draft||t.done)return '';
+ return '<form class="schedule-form write" data-form="schedule" '+tid(t)+'><label class="field">Date (Paris)<input id="schedule-date-'+attr(t.id)+'" type="date" name="date" required value="'+attr(draft.date)+'"></label><label class="field">Heure<input id="schedule-time-'+attr(t.id)+'" type="time" name="time" required value="'+attr(draft.time)+'"></label><div class="schedule-controls"><button class="primary" type="submit">Enregistrer le RDV</button>'+button('Annuler','cancelSchedule',tid(t))+(M.scheduled(t)?button('Déplanifier','unschedule',tid(t),'danger write'):'')+'</div></form>';
+}
 function ticketCard(t,focus=false){
  const state=M.state(t),items=M.items(t),earned=M.ticketPoints(shared,t),tags=tag('Catégorie',t.category,'category-tag')+tag('Type',getLevel('workTicketTypes',t.typeId),'type-tag')+tag('Urgence',getLevel('workUrgencies',t.urgency),'urgency-tag')+tag('Difficulté',getLevel('workDifficulties',t.difficulty),'difficulty-tag');
  const url=M.safeUrl(t.url),inputDraft=drafts.get(t.id)||{},open=focus||expanded.has(t.id),age=M.ageHours(t),remaining=items.filter(i=>!i.done).length;
  const finish=!t.done&&!M.pending(t)?button('Terminer','finish',tid(t),'write compact-action'):'';
- const actionBanner='<div class="action-banner '+(t.done?'action-closed':remaining?'action-required':'action-clear')+'"><strong>'+ (t.done?'✓ TERMINÉ':remaining?'! À FAIRE':'✓ RIEN À FAIRE')+'</strong><span>Tâches : '+(remaining?remaining+' action'+(remaining===1?'':'s')+' à faire':items.length?'Tout est fait':'Aucune tâche renseignée')+'</span></div>';
+ const actionBadge=t.done?'':'<span class="action-badge '+(remaining?'action-required':'action-clear')+'" title="'+(remaining?remaining+' action(s) restante(s)':items.length?'Toutes les tâches sont terminées':'Aucune tâche renseignée')+'">'+(remaining?'● À faire · '+remaining:'✓ Rien à faire')+'</span>';
 
- return '<article class="card compact-card '+state+(remaining?' has-actions':' no-actions')+(open?' expanded':'')+'">'+actionBanner+'<div class="compact-head">'+
+ return '<article class="card compact-card '+state+(remaining?' has-actions':' no-actions')+(open?' expanded':'')+'"><div class="compact-head">'+
  (focus?'<div class="compact-title">': '<button type="button" class="ticket-toggle compact-title" data-action="expand" '+tid(t)+' aria-expanded="'+open+'"><span class="chevron">'+(open?'▾':'▸')+'</span><span class="title-content">')+
- '<strong>'+esc(t.name)+'</strong><span class="compact-meta"><span class="badge ' +state+'">État : '+M.labels[state]+'</span>'+
+ '<strong>'+esc(t.name)+'</strong><span class="compact-meta">'+actionBadge+'<span class="badge ' +state+'">État : '+M.labels[state]+'</span>'+
  (age!==null?'<span class="age" data-age-ticket="'+attr(t.id)+'" title="Ancienneté Salesforce">'+fmt(age)+' h</span>':'')+
- tags+(M.scheduled(t)?'<span class="scheduled-badge">Scheduled</span>':'')+'</span>'+
+ tags+(M.scheduled(t)?'<span class="scheduled-badge" title="Heure de Paris">◷ '+esc(scheduleLabel(t))+'</span>':'')+'</span>'+
  (focus?'</div>':'</span></button>')+
  '<div class="compact-actions"><span class="earn"><b>+'+fmt(earned)+'</b> pts</span>'+
  (url?'<a class="sf-link" href="'+attr(url)+'" target="_blank" rel="noopener noreferrer" title="Ouvrir Salesforce">↗ SF</a>':'')+
- button(focused(t)?'− Focus':'+ Focus','focus',tid(t)+' data-value="'+!focused(t)+'"','icon write')+finish+'</div></div>'+quickMeta(t)+
+ (!t.done?button(M.scheduled(t)?'RDV':'Planifier','schedule',tid(t)+' title="Planifier ou modifier un rendez-vous"','icon write schedule-button'):'')+
+ button(focused(t)?'− Focus':'+ Focus','focus',tid(t)+' data-value="'+!focused(t)+'"','icon write')+finish+'</div></div>'+scheduleForm(t)+quickMeta(t)+
  (open?'<div class="compact-body">'+
  (M.waiting(t)?'<div class="note warn">En attente'+(t.waitingPerson?' : '+esc(t.waitingPerson):'')+(t.followUpDate?' · Relance le '+dateLabel(t.followUpDate):'')+'</div>':'')+
  (M.cooling(t)?'<div class="note">Cooling jusqu’au '+dateLabel(t.coolingUntil)+(M.pending(t)?' · actions inachevées : clôture bloquée':'')+'</div>':'')+
@@ -123,6 +137,7 @@ function ticketCard(t,focus=false){
  (!t.done?'<form class="add-form write" data-form="add" '+tid(t)+'><input id="task-name-'+attr(t.id)+'" name="name" maxlength="200" required placeholder="Nouvelle tâche" value="'+attr(inputDraft.name||'')+'" aria-label="Nouvelle tâche"><input name="points" type="number" min="0" max="100000" step="0.01" value="'+attr(inputDraft.points??privateState.defaultPoints)+'" required aria-label="Points de base"><button class="primary">＋</button></form>':'')+
  '<div class="foot">'+button('Modifier','edit',tid(t))+
  (!t.done&&!M.pending(t)&&!M.cooling(t)?button(M.waiting(t)?'Reprendre':'En attente','waiting',tid(t)+' data-value="'+!M.waiting(t)+'"','write'):'')+
+ (M.scheduled(t)?button('Déplanifier','unschedule',tid(t),'write'):'')+
  (!t.done&&!M.cooling(t)?button('Cooling','cooling',tid(t),'write'):'')+
  (M.cooling(t)?button('＋7 j','extend',tid(t),'write')+button('Réouvrir','reopen',tid(t),'write'):'')+
  (t.done?button('Rouvrir','reopen',tid(t),'write'):'')+
@@ -130,25 +145,25 @@ function ticketCard(t,focus=false){
  (!focus&&M.arr(t.activityHistory).length?'<details><summary>Historique</summary><ul>'+M.arr(t.activityHistory).slice().reverse().map(e=>'<li>'+esc(new Date(e.at).toLocaleString('fr-FR'))+' · '+esc(e.label)+'</li>').join('')+'</ul></details>':'')+'</div>':'')+'</article>';
 }
 function focusView(){
- const active=M.sortByAge(privateState.focus.map(ticket).filter(Boolean)),scheduled=M.sortByAge(all().filter(t=>M.scheduled(t)&&!focused(t))),available=M.sortByAge(all().filter(t=>!t.done&&!focused(t)));
+ const active=M.sortByAge(privateState.focus.map(ticket).filter(Boolean)),scheduled=M.sortBySchedule(all().filter(t=>M.scheduled(t)&&!focused(t))),available=M.sortByAge(all().filter(t=>!t.done&&!focused(t)));
  const choices=available.filter(t=>String(t.name).toLocaleLowerCase('fr').includes(pickerSearch.toLocaleLowerCase('fr')));
- return head('Espace de travail','Concentration','Le Focus est ta sélection manuelle. Les tickets au statut personnalisé Scheduled sont affichés séparément.',button('＋ Sélectionner des tickets','picker','','primary'))+
+ return head('Espace de travail','Concentration','Le Focus est ta sélection manuelle. Les rendez-vous Scheduled sont affichés séparément, par date et heure.',button('＋ Sélectionner des tickets','picker','','primary'))+
  '<div id="focus-reminder" class="note warn hidden" style="margin-bottom:16px"><div class="inline"><span>Voilà deux heures que tu es sur la page Concentration. Pense à faire une pause si tu en as besoin.</span>'+button('Masquer','dismissReminder')+'</div></div>'+
  '<div class="toolbar">'+button('✎ Parking rapide','parkDialog')+button('＋ Nouveau ticket','create')+'</div>'+
- (pick?'<section class="panel focus-picker"><input id="picker-search" type="search" placeholder="Rechercher un ticket" value="'+attr(pickerSearch)+'" aria-label="Rechercher un ticket">'+(choices.length?choices.map(t=>button('<span>'+esc(t.name)+(M.scheduled(t)?' <small class="scheduled-badge">Scheduled</small>':'')+'</span><b>＋</b>','focus',tid(t)+' data-value="true"','choice write')).join(''):'<p class="meta">Aucun ticket correspondant.</p>')+button('Fermer la sélection','picker')+'</section>':'')+
+ (pick?'<section class="panel focus-picker"><input id="picker-search" type="search" placeholder="Rechercher un ticket" value="'+attr(pickerSearch)+'" aria-label="Rechercher un ticket">'+(choices.length?choices.map(t=>button('<span>'+esc(t.name)+(M.scheduled(t)?' <small class="scheduled-badge">Scheduled · '+esc(scheduleLabel(t))+'</small>':'')+'</span><b>＋</b>','focus',tid(t)+' data-value="true"','choice write')).join(''):'<p class="meta">Aucun ticket correspondant.</p>')+button('Fermer la sélection','picker')+'</section>':'')+
  '<section class="focus-section focus-manual"><div class="focus-section-head"><h2>◎ Focus · '+active.length+'</h2><span>Choisis manuellement</span></div><div class="grid">'+(active.length?active.map(t=>ticketCard(t,true)).join(''):empty('Aucun ticket en Focus','Sélectionne les tickets prioritaires pour les afficher ici.',button('Choisir des tickets','picker','','primary')))+
  privateState.focus.filter(id=>!ticket(id)).map(id=>'<div class="panel meta">Un ticket sélectionné a été supprimé. '+button('Retirer','focus','data-ticket="'+attr(id)+'" data-value="false"','write')+'</div>').join('')+'</div></section>'+
- '<section class="focus-section focus-scheduled"><div class="focus-section-head"><h2>◷ Scheduled · '+scheduled.length+'</h2><span>Statut personnalisé Scheduled · hors Focus</span></div><div class="grid">'+(scheduled.length?scheduled.map(t=>ticketCard(t,true)).join(''):empty('Aucun ticket Scheduled','Les tickets ouverts avec le statut personnalisé Scheduled apparaissent automatiquement ici.'))+'</div></section>';
+ '<section class="focus-section focus-scheduled"><div class="focus-section-head"><h2>◷ Scheduled · '+scheduled.length+'</h2><span>Rendez-vous planifiés · hors Focus</span></div><div class="grid">'+(scheduled.length?scheduled.map(t=>ticketCard(t,true)).join(''):empty('Aucun ticket Scheduled','Planifie un rendez-vous depuis un ticket pour le retrouver ici.'))+'</div></section>';
 }
 function ticketsView(){
  const query=search.trim().toLocaleLowerCase('fr');
- const rows=M.sortByAge(all().filter(t=>(filter==='all'||(filter==='open'?['active','ready','waiting'].includes(M.state(t)):filter==='active'?['active','ready'].includes(M.state(t)):M.state(t)===filter))&&[t.name,t.category,t.customStatus,t.waitingPerson,t.url,...M.items(t).map(i=>i.name)].join(' ').toLocaleLowerCase('fr').includes(query)),sort);
+ const rows=M.sortByAge(all().filter(t=>(filter==='all'||(filter==='open'?['active','ready','waiting','scheduled'].includes(M.state(t)):filter==='active'?['active','ready'].includes(M.state(t)):M.state(t)===filter))&&[t.name,t.category,t.customStatus,t.waitingPerson,t.url,...M.items(t).map(i=>i.name)].join(' ').toLocaleLowerCase('fr').includes(query)),sort);
  return head('Gestion des tickets','Tickets','Tes tickets To Do Quest, synchronisés en direct.','')+inlineCreate()+
- '<div class="toolbar"><input id="ticket-search" type="search" placeholder="Rechercher un ticket, une catégorie, une tâche…" value="'+attr(search)+'"><select id="ticket-filter">'+[['open','À traiter + En attente'],['active','À traiter'],['all','Tous'],['waiting','En attente'],['cooling','Cooling'],['done','Terminés']].map(([v,n])=>'<option value="'+v+'"'+selected(filter,v)+'>'+n+'</option>').join('')+'</select><select id="ticket-sort" aria-label="Ordre Salesforce"><option value="oldest"'+selected(sort,'oldest')+'>Plus anciens d’abord</option><option value="newest"'+selected(sort,'newest')+'>Plus récents d’abord</option></select><span class="subtle">'+rows.length+' résultat(s)</span></div><div class="ticket-list">'+(rows.length?rows.map(t=>ticketCard(t)).join(''):empty('Aucun ticket','Change les filtres ou crée un ticket.'))+'</div>';
+ '<div class="toolbar"><input id="ticket-search" type="search" placeholder="Rechercher un ticket, une catégorie, une tâche…" value="'+attr(search)+'"><select id="ticket-filter">'+[['open','À traiter + En attente + Scheduled'],['active','À traiter'],['all','Tous'],['waiting','En attente'],['scheduled','Scheduled'],['cooling','Cooling'],['done','Terminés']].map(([v,n])=>'<option value="'+v+'"'+selected(filter,v)+'>'+n+'</option>').join('')+'</select><select id="ticket-sort" aria-label="Ordre Salesforce"><option value="oldest"'+selected(sort,'oldest')+'>Plus anciens d’abord</option><option value="newest"'+selected(sort,'newest')+'>Plus récents d’abord</option></select><span class="subtle">'+rows.length+' résultat(s)</span></div><div class="ticket-list">'+(rows.length?rows.map(t=>ticketCard(t)).join(''):empty('Aucun ticket','Change les filtres ou crée un ticket.'))+'</div>';
 }
 function waitingView(){
- const cooling=all().filter(M.cooling).sort((a,b)=>a.coolingUntil.localeCompare(b.coolingUntil)),waiting=all().filter(M.waiting).sort((a,b)=>(a.followUpDate||'9999').localeCompare(b.followUpDate||'9999'));
- return head('Suivi','Attentes & cooling','Les tickets ne nécessitant pas d’action immédiate.')+'<h2>En attente · '+waiting.length+'</h2><div class="ticket-list">'+(waiting.length?waiting.map(t=>ticketCard(t)).join(''):empty('Aucun ticket en attente','Les tickets en attente apparaîtront ici.'))+'</div><h2>Cooling · '+cooling.length+'</h2><p class="meta">Clôture après sept jours si toutes les tâches sont terminées, lorsque l’une des applications est ouverte et connectée.</p><div class="ticket-list">'+(cooling.length?cooling.map(t=>ticketCard(t)).join(''):empty('Aucun cooling','Aucun ticket dans ce statut.'))+'</div>';
+ const scheduled=M.sortBySchedule(all().filter(M.scheduled)),cooling=all().filter(M.cooling).sort((a,b)=>a.coolingUntil.localeCompare(b.coolingUntil)),waiting=all().filter(M.waiting).sort((a,b)=>(a.followUpDate||'9999').localeCompare(b.followUpDate||'9999'));
+ return head('Suivi','Attentes, Scheduled & cooling','Les tickets en attente, planifiés ou en cooling.')+'<h2>Scheduled · '+scheduled.length+'</h2><div class="ticket-list">'+(scheduled.length?scheduled.map(t=>ticketCard(t)).join(''):empty('Aucun rendez-vous','Les tickets planifiés apparaîtront ici.'))+'</div>'+'<h2>En attente · '+waiting.length+'</h2><div class="ticket-list">'+(waiting.length?waiting.map(t=>ticketCard(t)).join(''):empty('Aucun ticket en attente','Les tickets en attente apparaîtront ici.'))+'</div><h2>Cooling · '+cooling.length+'</h2><p class="meta">Clôture après sept jours si toutes les tâches sont terminées, lorsque l’une des applications est ouverte et connectée.</p><div class="ticket-list">'+(cooling.length?cooling.map(t=>ticketCard(t)).join(''):empty('Aucun cooling','Aucun ticket dans ce statut.'))+'</div>';
 }
 function parkingView(){return head('Notes rapides','Parking mental','Dépose une idée sans perdre le fil de tes tickets.')+'<section class="panel"><form class="parking-form write" data-form="park"><input name="name" id="park-input" required maxlength="500" placeholder="À faire ou à garder en tête…"><button class="primary">Ajouter</button></form>'+
  (privateState.parking.length?privateState.parking.map(n=>'<div class="parking-row '+(n.done?'done':'')+'"><input class="write" type="checkbox" data-park-check="'+attr(n.id)+'"'+(n.done?' checked':'')+' aria-label="Marquer comme traitée"><span>'+esc(n.name)+'</span>'+button('×','parkRemove','data-id="'+attr(n.id)+'" aria-label="Supprimer la note"','icon write')+'</div>').join(''):'<p class="meta">Le parking est vide.</p>')+'</section>';}
@@ -244,6 +259,9 @@ document.addEventListener('click',async e=>{
  case 'resetMeta':if(t){metaDrafts.delete(t.id);render();}break;
  case 'cancelItem':if(item){itemEditors.delete(itemKey(t,item));render();}break;
  case 'focus':await act({kind:'focus',ticket:b.dataset.ticket,value:b.dataset.value==='true'},true,b.dataset.value==='true'?'Ajouté au focus':'Retiré du focus');break;
+ case 'schedule':if(t&&!t.done){if(scheduleDrafts.has(t.id))scheduleDrafts.delete(t.id);else {const at=M.validSchedule(t.scheduledAt)?t.scheduledAt:'';scheduleDrafts.set(t.id,{date:at?at.slice(0,10):M.day(),time:at?at.slice(11,16):'',base:{scheduledAt:t.scheduledAt||'',state:M.state(t)}});}render();}break;
+ case 'cancelSchedule':if(t){scheduleDrafts.delete(t.id);render();}break;
+ case 'unschedule':if(t&&confirm('Retirer le rendez-vous Scheduled de ce ticket ?')){if(await act({kind:'unschedule',ticket:t.id,base:{scheduledAt:t.scheduledAt||'',state:M.state(t)}})){scheduleDrafts.delete(t.id);reconcileScheduleMeta(t);render();}}break;
  case 'waiting':await act({kind:'waiting',ticket:t.id,value:b.dataset.value==='true'});break;
  case 'cooling':case 'extend':case 'reopen':if(t)await act({kind:a,ticket:t.id});break;
  case 'finish':if(t){if(!M.items(t).length)finishWithoutTasks(t);else await act({kind:a,ticket:t.id});}break;
@@ -260,6 +278,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('submit',async e=>{
  const f=e.target;if(!f.matches('[data-form]'))return;e.preventDefault();const data=Object.fromEntries(new FormData(f)),type=f.dataset.form;
  if(type==='add'){const id=f.dataset.ticket;if(await act({kind:'add',ticket:id,id:M.id(),name:data.name,points:data.points})){drafts.delete(id);render();}}
+ else if(type==='schedule'){const t=ticket(f.dataset.ticket),draft=t&&scheduleDrafts.get(t.id);if(!draft)return;if(await act({kind:'schedule',ticket:t.id,at:data.date+'T'+data.time,base:draft.base})){scheduleDrafts.delete(t.id);reconcileScheduleMeta(t);render();}}
  else if(type==='ticketMeta'){const t=ticket(f.dataset.ticket);if(!t)return;const draft=metaDrafts.get(t.id);if(await act({kind:'ticketMeta',ticket:t.id,data,base:draft?.base||M.clone(t)})){metaDrafts.delete(t.id);render();}}
  else if(type==='editItem'){const t=ticket(f.dataset.ticket),i=t&&M.items(t).find(x=>x.id===f.dataset.item);if(!i)return;const key=itemKey(t,i),editor=itemEditors.get(key);if(!editor)return;if(await act({kind:'editItem',ticket:t.id,item:i.id,data,base:editor.base})){itemEditors.delete(key);render();}}
  else if(type==='create'){if(await act({kind:'create',data:{...data,id:M.id()}})){createDraft={};advancedCreate=false;const extra=$('#create-extra');if(extra)extra.open=false;filter='open';search='';render();$('#create-form')?.elements.namedItem('name')?.focus();}}
@@ -271,6 +290,7 @@ document.addEventListener('submit',async e=>{
 });
 document.addEventListener('input',e=>{
  const el=e.target;if(el.id==='ticket-search'){search=el.value;render();return;}if(el.id==='picker-search'){pickerSearch=el.value;render();return;}
+ const schedule=el.closest('form[data-form="schedule"]');if(schedule){const draft=scheduleDrafts.get(schedule.dataset.ticket);if(draft)Object.assign(draft,Object.fromEntries(new FormData(schedule)));}
  const config=el.closest('form[data-form="category"],form[data-form="renameCategory"],form[data-form="addLevel"]');if(config){const data=Object.fromEntries(new FormData(config));if(el.name==='pointMode'&&data.pointValue===(data.pointMode==='multiply'?'0':'1')){const v=config.elements.namedItem('pointValue');v.value=data.pointMode==='multiply'?'1':'0';data.pointValue=v.value;}settingsDrafts.set(settingsKey(config),data);}
  const create=el.closest('#create-form');if(create)createDraft=Object.fromEntries(new FormData(create));
  const meta=el.closest('form[data-form="ticketMeta"]');if(meta){const t=ticket(meta.dataset.ticket);if(t){const old=metaDrafts.get(t.id);metaDrafts.set(t.id,{base:old?.base||M.clone(t),data:Object.fromEntries(new FormData(meta))});meta.querySelector('.meta-reset')?.classList.remove('hidden');}}

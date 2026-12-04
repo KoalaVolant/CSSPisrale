@@ -109,21 +109,29 @@ button.ticket-toggle{display:flex;align-items:center;gap:9px;border:0;background
 .focus-scheduled .focus-section-head{background:#283e55;border-color:#86add2}
 }
 
-/* V6 — indicateur d'action contrasté, visible sur toute la largeur du ticket. */
-.card.compact-card{border-left-width:7px}
-.card.compact-card.active.has-actions{border-left-color:#b42331;background:#fff0f1}
-.card.compact-card.ready.no-actions{border-left-color:#187247;background:#eaf8ee}
-.action-banner{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;border-radius:4px;padding:5px 9px;margin:0 0 7px;color:#fff;line-height:1.2}
-.action-banner strong{font-size:.87rem;font-weight:850;letter-spacing:.045em}
-.action-banner span{font-size:.76rem;font-weight:650}
-.action-required{background:#a51d31}
-.action-clear{background:#14633a}
-.action-closed{background:#4b5c62}
+
+/* V7 — indication compacte, assez contrastée pour distinguer les tickets d'un coup d'œil. */
+.card.compact-card.active.has-actions{border-left:4px solid #bd3547;background:#fff7f7}
+.card.compact-card.ready.no-actions{border-left:4px solid #23804d;background:#f4faf5}
+.card.compact-card.waiting,.card.compact-card.cooling,.card.compact-card.done{border-left-width:4px}
+.compact-meta .action-badge{display:inline-flex;align-items:center;gap:4px;border:1px solid;border-radius:5px;padding:2px 6px;font-size:.73rem;font-weight:750;line-height:1.35;white-space:nowrap}
+.compact-meta .action-required{background:#fce5e7;color:#9b2435;border-color:#e4a6ae}
+.compact-meta .action-clear{background:#e2f2e7;color:#246843;border-color:#acd3b9}
 @media(prefers-color-scheme:dark){
-.card.compact-card.active.has-actions{border-left-color:#ed6877;background:#43252c}
-.card.compact-card.ready.no-actions{border-left-color:#64c68c;background:#203d2c}
-.action-required{background:#a51d31}
-.action-clear{background:#14633a}
-.action-closed{background:#485e67}
+.card.compact-card.active.has-actions{border-left-color:#e77b88;background:#34262c}
+.card.compact-card.ready.no-actions{border-left-color:#65bd87;background:#24372c}
+.compact-meta .action-required{background:#542e38;color:#ffc0c7;border-color:#a15767}
+.compact-meta .action-clear{background:#284737;color:#b1e6c6;border-color:#4f8966}
 }
-@media(max-width:620px){.action-banner{gap:4px 8px;padding:5px 7px}.action-banner strong{font-size:.82rem}.action-banner span{font-size:.72rem}}
+
+/* V8 : conserver les fonds pastel et les badges compacts, même pour Scheduled. */
+.card.compact-card.scheduled.has-actions{border-left:4px solid #bd3547;background:#fff7f7}
+.card.compact-card.scheduled.no-actions{border-left:4px solid #23804d;background:#f4faf5}
+.compact-meta .badge.scheduled{background:#e0eafa;color:#315d99}
+.schedule-button{color:var(--accent)}
+.schedule-form{display:grid;grid-template-columns: minmax(120px,1fr) minmax(95px,.7fr) auto;align-items:end;gap:8px;margin:8px 4px 2px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-width:740px}
+.schedule-form .field{font-size:.77rem;gap:4px}
+.schedule-form input{padding:6px;min-height:32px;font-size:.85rem}
+.schedule-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+@media(max-width:620px){.schedule-form{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.schedule-controls{grid-column:1/-1;justify-content:flex-end}}
+@media(prefers-color-scheme:dark){.card.compact-card.scheduled.has-actions{border-left-color:#e77b88;background:#34262c}.card.compact-card.scheduled.no-actions{border-left-color:#65bd87;background:#24372c}.compact-meta .badge.scheduled{background:#283e55;color:#c1ddff}}
