@@ -65,6 +65,7 @@ const app = createApp({
       if(!src.dashboardRoutinesV63){if(!data.dashboardWidgets.includes('routines'))data.dashboardWidgets.splice(Math.max(0,data.dashboardWidgets.indexOf('habits')+1),0,'routines');}data.dashboardRoutinesV63=true;
       data.groceryBudget=Number.isFinite(Number(src.groceryBudget))?Number(src.groceryBudget):0;
       data.eveningNotes = typeof src.eveningNotes === 'string' ? src.eveningNotes : '';
+      data.lowEnergyDays = Array.isArray(src.lowEnergyDays) ? src.lowEnergyDays.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)) : [];
       data.budgetCategories = Array.isArray(src.budgetCategories) ? [...new Set([...src.budgetCategories, ...[...(src.budgetEntries||[]),...(src.budgetRecurring||[]),...(src.budgetSwile||[])].map(x=>x.category)].filter(x=>typeof x==='string'&&x.trim()))] : [...new Set([...defaultData().budgetCategories, ...[...(src.budgetEntries||[]),...(src.budgetRecurring||[]),...(src.budgetSwile||[])].map(x=>x.category)].filter(x=>typeof x==='string'&&x.trim()))];
       data.budgetEntries = Array.isArray(src.budgetEntries) ? src.budgetEntries : [];
       data.budgetRecurring = Array.isArray(src.budgetRecurring) ? src.budgetRecurring : [];
@@ -440,6 +441,7 @@ const app = createApp({
     }
     function recordGoodBadAction(a){
       if(!a||a.archived)return;
+      if(a.kind==='bad'&&lowEnergyToday.value){notify('Journée difficile : les malus sont en pause aujourd’hui.');return;}
       const maxToday=Math.max(0,actionRound((Number(a.dailyCap)||0)-actionSpentToday(a)));
       const amount=actionNextPoints(a);
       data.goodBadEvents.push({id:uid(),actionId:a.id,name:a.name,kind:a.kind,date:today.value,at:new Date().toISOString(),points:a.kind==='bad'?-amount:amount});
@@ -1852,9 +1854,25 @@ const app = createApp({
     }
     const dayDiff = (a,b) => Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/86400000);
     const monday = date => {const d=new Date(date+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);};
+    /* V91 : journée difficile. Malus en pause ce jour-là, et un jour difficile ne casse pas une série quotidienne. */
+    const lowEnergyToday = computed(() => (data.lowEnergyDays||[]).includes(today.value));
+    function isLowEnergyDay(date){return (data.lowEnergyDays||[]).includes(date);}
+    function gapIsLowEnergy(from,to){for(let i=1;i<dayDiff(from,to);i++){const d=new Date(from+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+i);if(!isLowEnergyDay(d.toISOString().slice(0,10)))return false;}return true;}
+    function toggleLowEnergy(){
+      if(!Array.isArray(data.lowEnergyDays))data.lowEnergyDays=[];
+      if(lowEnergyToday.value){data.lowEnergyDays=data.lowEnergyDays.filter(d=>d!==today.value);notify('Journée normale');}
+      else {data.lowEnergyDays.push(today.value);notify('Journée difficile : 3 choses max, malus en pause, séries protégées 💛');}
+    }
+    const lowEnergyItems = computed(() => {
+      const items=[];
+      for(const t of todayTasks.value){if(items.length>=3)break;if(t.status!=='done')items.push({kind:'task',id:t.id,title:t.title,ref:t});}
+      for(const h of dashboardHabits.value){if(items.length>=3)break;if(!h.malus&&!habitDoneToday(h))items.push({kind:'habit',id:h.id,title:h.title,ref:h});}
+      return items;
+    });
     function habitPenaltiesToday(h) {return (h.penalties||[]).filter(x=>x.date===today.value).length;}
     function penalizeHabit(h) {
       if(!h.malus || habitIsFinished(h) || (h.startDate||h.createdAt||today.value)>today.value)return;
+      if(lowEnergyToday.value){notify('Journée difficile : les malus sont en pause aujourd’hui.');return;}
       const points=Math.max(0,Number(h.basePoints)||0);
       if(!points)return notify('Définis un malus supérieur à zéro');
       if(!Array.isArray(h.penalties))h.penalties=[];
@@ -1871,7 +1889,7 @@ const app = createApp({
       return dates.map(date=>{
         // Une série quotidienne est rompue si un jour manque. Les autres fréquences
         // comptent les réalisations consécutives du planning, sans jour obligatoire entre deux.
-        if(h.frequency==='daily' && previous && dayDiff(previous,date)!==1)streak=0;
+        if(h.frequency==='daily' && previous && dayDiff(previous,date)!==1 && !gapIsLowEnergy(previous,date))streak=0;
         streak++;previous=date;
         const calculated=Math.max(0,Number(h.basePoints)||0)+Math.max(0,Number(h.comboPoints)||0)*(streak-1);
         const limit = h.maxPoints === undefined || h.maxPoints === null || h.maxPoints === '' ? Infinity : Math.max(0,Number(h.maxPoints)||0);
@@ -1891,7 +1909,7 @@ const app = createApp({
       for(let i=last?1:0;i<=Math.min(3650,dayDiff(from,today.value));i++){
         const d=new Date(from+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+i);
         const day=d.toISOString().slice(0,10);
-        if(day>=today.value||day<start||(h.postponed||[]).includes(day))continue;
+        if(day>=today.value||day<start||(h.postponed||[]).includes(day)||isLowEnergyDay(day))continue;
         const dow=d.getUTCDay();
         if(h.frequency==='daily'||h.frequency==='weekdays'&&(h.weekdays||[]).includes(dow)||h.frequency==='interval'&&dayDiff(start,day)%Math.max(1,h.every||2)===0)n++;
       }
@@ -3292,7 +3310,7 @@ const app = createApp({
 
 
     // Rendez-vous indépendants des tâches et des points.
-    const calMode=ref('month');
+    const calMode=ref(IS_MOBILE ? 'week' : 'month');
     const calAnchor=ref(todayStr().slice(0,7)+'-01');
     const apptForm=reactive({open:false,id:'',title:'',start:todayStr(),end:todayStr(),categoryId:'',details:'',linkedType:'',linkedId:'',newTask:'',newProject:'',reminders:[],repeat:'',repeatEnd:''});
     const apptCategoryName=ref(''); const apptCategoryColor=ref('#7c9bb8'); const draggedCategory=ref(''); const draggedAppointment=ref('');
@@ -3301,11 +3319,12 @@ const app = createApp({
     const calendarTitle=computed(()=>calMode.value==='month'?new Date(calAnchor.value+'T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}):'Semaine du '+formatDate(dateMonday(calAnchor.value)));
     const calendarDays=computed(()=>{const start=calMode.value==='month'?dateMonday(calAnchor.value.slice(0,7)+'-01'):dateMonday(calAnchor.value);const n=calMode.value==='month'?42:7;return Array.from({length:n},(_,i)=>dateAdd(start,i));});
     const appointmentsOn=date=>data.appointments.filter(a=>a.start<=date&&a.end>=date).sort((a,b)=>a.start.localeCompare(b.start)||a.title.localeCompare(b.title,'fr'));
-    const CAL_LAYERS_KEY='todoquest-calendar-layers-v1';
+    // Calques du calendrier : préférences locales, clé différente sur PC et sur mobile.
+    const CAL_LAYERS_KEY=IS_MOBILE?'tqm-calendar-layers-v5':'todoquest-calendar-layers-v1';
     let savedLayers={};try{savedLayers=JSON.parse(localStorage.getItem(CAL_LAYERS_KEY)||'{}')||{};}catch(e){}
-    const calendarLayers=reactive({appointments:savedLayers.appointments!==false,tasks:savedLayers.tasks!==false,milestones:savedLayers.milestones!==false});
+    const calendarLayers=reactive({appointments:savedLayers.appointments!==false,tasks:savedLayers.tasks!==false,deadlines:savedLayers.deadlines!==false,milestones:savedLayers.milestones!==false});
     watch(calendarLayers,()=>{try{localStorage.setItem(CAL_LAYERS_KEY,JSON.stringify(calendarLayers));}catch(e){}},{deep:true});
-    function calendarTasksOn(date){return calendarLayers.tasks ? data.tasks.filter(t=>t.status!=='done' && ((t.startDate&&t.startDate<=date&&taskDue(t)>=date) || taskDue(t)===date)) : [];}
+    function calendarTasksOn(date){if(IS_MOBILE)return data.tasks.filter(t=>t.status!=='done' && ((calendarLayers.tasks && t.startDate && t.startDate<=date && taskDue(t)>=date && taskDue(t)!==date) || (calendarLayers.deadlines && taskDue(t)===date)));return calendarLayers.tasks ? data.tasks.filter(t=>t.status!=='done' && ((t.startDate&&t.startDate<=date&&taskDue(t)>=date) || taskDue(t)===date)) : [];}
     function calendarMilestonesOn(date){return calendarLayers.milestones ? data.projectMilestones.filter(m=>m.due===date) : [];}
     function openCalendarTask(task){openTaskForm(task);}
     function openCalendarMilestone(m){const project=data.projects.find(p=>p.id===m.projectId);setTab('projects');if(project)nextTick(()=>document.querySelector('[data-project-id="'+project.id+'"]')?.scrollIntoView({block:'center'}));}
@@ -3315,7 +3334,7 @@ const app = createApp({
     const appointmentToday=computed(()=>appointmentsOn(today.value));
     const appointmentWeek=computed(()=>{const start=monday(today.value),end=dateAdd(start,6);return [...data.appointments].filter(a=>a.status!=='done'&&a.start<=end&&a.end>=start).sort((a,b)=>a.start.localeCompare(b.start));});
     const appointmentNext3=computed(()=>appointmentUpcoming.value.filter(a=>a.start>today.value).slice(0,3));
-    function moveCalendar(delta){if(calMode.value==='week')calAnchor.value=dateAdd(calAnchor.value,7*delta);else{let d=new Date(calAnchor.value+'T12:00:00');d.setDate(1);d.setMonth(d.getMonth()+delta);calAnchor.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';}}
+    function moveCalendar(delta){if(calMode.value==='day')calAnchor.value=dateAdd(calAnchor.value,delta);else if(calMode.value==='week')calAnchor.value=dateAdd(calAnchor.value,7*delta);else{let d=new Date(calAnchor.value+'T12:00:00');d.setDate(1);d.setMonth(d.getMonth()+delta);calAnchor.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';}}
     const weekDate=value=>new Date(value+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
     const reminderChoices=[{days:30,label:'30 jours avant'},{days:14,label:'14 jours avant'},{days:7,label:'7 jours avant'},{days:3,label:'3 jours avant'},{days:2,label:'2 jours avant'},{days:1,label:'La veille'},{days:0,label:'Le jour de fin'}];
     const linkedLabel=a=>a?.linkedType==='task'?(data.tasks.find(t=>t.id===a.linkedId)?.title||'Tâche supprimée'):a?.linkedType==='project'?(data.projects.find(p=>p.id===a.linkedId)?.name||'Projet supprimé'):'';
@@ -3487,6 +3506,15 @@ const app = createApp({
     const sportMinutes = ref(12); // durée visée de la séance longue
     const sportActualMinutes = ref(12); // durée réellement déclarée
     const sportLongExerciseCount = ref(8); // 4 à 10 exercices pour la séance 10-15 min
+    const sportFocusOpen = ref(false);
+    const sportFocusIndex = ref(0);
+    function startSportFocus(){
+      if(!sportDraft.value.length && !sportPick.value)return;
+      sportFocusIndex.value=0;
+      sportFocusOpen.value=true;
+    }
+    function closeSportFocus(){sportFocusOpen.value=false;}
+
     const sportPick = ref(null);
     const sportWalkSteps=ref('');
     const sportFeedback=reactive({effort:'ok',discomfort:false,liked:true});
@@ -3602,7 +3630,7 @@ const app = createApp({
       data.sportSessions.push({id:uid(),date:today.value,createdAt:new Date().toISOString(),kind,
         name:['mini','long','short'].includes(kind)?exercises.map(x=>x.name).join(', '):sportPick.value.name,
         exerciseIds:exercises.map(x=>x.id),steps:kind==='walk' && sportWalkSteps.value!==''?Number(sportWalkSteps.value):null,feedback:clone(sportFeedback),minutes:kind==='game'?Math.max(1,Number(sportPick.value.minutes)||15):kind==='walk'?Math.max(1,Number(sportPick.value.minutes)||20):['mini','long','short'].includes(plannedKind)?(kind==='long'?Math.max(1,Number(sportActualMinutes.value)||sportDraftDoneSeconds.value/60):Math.max(0.25,Math.round(sportDraftDoneSeconds.value/15)/4)):Math.max(1,Number(sportPick.value?.minutes)||1),points});
-      sportDraft.value=[];sportPick.value=null;Object.assign(sportFeedback,{effort:'ok',discomfort:false,liked:true});notify('Activité enregistrée : +'+points+' points');
+      sportDraft.value=[];sportPick.value=null;sportFocusOpen.value=false;sportFocusIndex.value=0;Object.assign(sportFeedback,{effort:'ok',discomfort:false,liked:true});notify('Activité enregistrée : +'+points+' points');
     }
     function deleteSportSession(x){if(confirm('Supprimer cette activité et ses points ?'))data.sportSessions=data.sportSessions.filter(y=>y.id!==x.id);}
     function addSportExercise(){const name=sportExerciseForm.name.trim();if(!name)return;data.sportExercises.push({...clone(sportExerciseForm),id:uid(),name,active:true});sportExerciseForm.name='';}
@@ -3933,9 +3961,46 @@ const app = createApp({
       for(const line of series){let group=[];for(const point of line.points){if(point)group.push(point.x+','+point.y);else if(group.length){line.segments.push(group.join(' '));group=[];}}if(group.length)line.segments.push(group.join(' '));}
       return {width,height,labels:list.map(x=>x.label),series};
     });
-    const dashboardNav=computed(()=>data.dashboardWidgets.filter(id=>dashboardShouldShow(id)).map(id=>dashboardCatalogue.find(x=>x.id===id)).filter(Boolean).map(x=>({id:x.id,name:x.name})));
+    const dashboardNav=computed(()=>data.dashboardWidgets.filter(id=>IS_MOBILE||dashboardShouldShow(id)).map(id=>dashboardCatalogue.find(x=>x.id===id)).filter(Boolean).map(x=>({id:x.id,name:x.name})));
     function jumpDashboard(id){nextTick(()=>document.getElementById('dashboard-'+id)?.scrollIntoView({behavior:'smooth',block:'start'}));}
     const goodHabitsHomeOpen = ref(true);
+    // V4 : vue mobile légère. Les objets source et règles de calcul restent inchangés.
+    const mobileTaskScope=ref('today');
+    const mobileTaskQuery=ref('');
+    const mobileTaskProject=ref('');
+    const mobileTaskCategory=ref('');
+    const mobileTaskSort=ref('due');
+    const mobileLastDone=ref('');
+    const mobileTasks=computed(()=>{
+      const q=mobileTaskQuery.value.trim().toLocaleLowerCase('fr');
+      return data.tasks.filter(t=>{
+        if(t.scope==='work'||t.status==='done')return false;
+        const due=taskDue(t);
+        const start=t.startDate||'';
+        const active=start&&start<=today.value&&(!due||due>=today.value);
+        const todayFlag=due===today.value||!!active;
+        if(mobileTaskScope.value==='today'&&!todayFlag)return false;
+        if(mobileTaskScope.value==='late'&&!(due&&due<today.value))return false;
+        if(mobileTaskScope.value==='upcoming'&&!(due&&due>today.value))return false;
+        if(mobileTaskProject.value&&t.projectId!==mobileTaskProject.value)return false;
+        if(mobileTaskCategory.value&&t.category!==mobileTaskCategory.value)return false;
+        if(q){const p=data.projects.find(x=>x.id===t.projectId);
+          if(![t.title,t.category,p?.name].some(x=>String(x||'').toLocaleLowerCase('fr').includes(q)))return false;}
+        return true;
+      }).sort((a,b)=>{
+        if(mobileTaskSort.value==='title')return (a.title||'').localeCompare(b.title||'','fr');
+        if(mobileTaskSort.value==='project')return (data.projects.find(p=>p.id===a.projectId)?.name||'').localeCompare(data.projects.find(p=>p.id===b.projectId)?.name||'','fr');
+        if(mobileTaskSort.value==='points')return (Number(b.points)||0)-(Number(a.points)||0);
+        return (taskDue(a)||'9999-12-31').localeCompare(taskDue(b)||'9999-12-31');
+      });
+    });
+    function mobilePostponeTask(t){
+      if(!t||t.status==='done')return;
+      // Décaler uniquement la date d'échéance ; les dates initiales restent dans le reste du système.
+      changeDue(t,dateAdd(today.value,1));
+      notify('Tâche reportée à demain');
+    }
+    const mobileCalendarDays=computed(()=>calMode.value==='day'?[calAnchor.value]:calendarDays.value);
     const badHabitsHomeOpen = ref(true);
     /* V88 : sélection journalière, sans copie ni modification des objets sources. */
     const dailyDate=ref(today.value), dailyPicker=ref(false), dailySearch=ref(''), dailyKind=ref('all');
@@ -4041,7 +4106,7 @@ const app = createApp({
       quickWord,quickWordPoints,addQuickWord,ticketTaskSuggestions,frequentTicketTasks,ticketQuickMode,ticketView,coolingTickets,displayedTickets,ticketInCooling,coolingDaysLeft,startCooling,reopenCooling,processCooling,ticketAgeHours,setTicketAgeHours,menuSimple,updateSimpleMeal,quickMealState,updateQuickMealActual,remindersOpen,reminderItems,dismissReminder,openReminder,
       routineDraft,saveRoutine,removeRoutine,routineProgress,routineHabits,routineStatsPeriod,routineStatsAnchor,routineStatsRange,routineStats,ingredientWeekDate,ingredientWeekStart,ingredientWeekEnd,ingredientWeekMeals,selectIngredientWeek,shiftIngredientWeek,groceryExcludedIds,groceryShoppingExists,leftoverDraft,addLeftover,consumeLeftover,planLeftover,removeLeftover,leftoverPlanDate,leftoverPlanKind,planLeftoverSelected,menuIngredientNeeds,addNeededIngredients,moodQuestionDraft,addMoodQuestion,removeMoodQuestion,moodCalendarMonth,moodCalendarDays,moodEntriesForDate,moodQuestionsAnswers,openMoodDay,workStatMonth,plannedPurchaseDraft,plannedPurchaseTotal,addPlannedPurchase,markPurchaseBought,removePlannedPurchase,workDetailed,workStatPeriod,dayView,dayOverview,dayMilestones,nextDeadlineDays,upcomingMilestones,openMilestoneItem,openDayItem,toggleHabitPause,setSubtaskPoints,openChooserChoice,
       wellnessTimeline,globalQuery,globalResults,openGlobalResult,chooserEnergy,chooserKind,chooserChoice,chooserPool,chooserFilteredPool,chooseQuickAction,chooserTime,chooserEffort,chooserOperator,chooserUnknown,chooserTaskDurationLabel,chooserTaskCategoryColor,chooserTaskProjectColor,chooserTaskInfo,chooseAction,dayTasks,dayHabits,contextPeriod,focusTask,startFocus,waitingPersonFilter,waitingPeople,workLoad,notificationItems,dismissNotification,automationRules,envelopeMonth,envelopeRows,envelopeKey,dashboardLive,addFormSubtask,removeFormSubtask,toggleTaskSubtask,
-      sportFeedback,sportMode,sportLevel,sportDraft,sportDraftKind,sportMinutes,sportActualMinutes,sportDraftTotalSeconds,sportDraftDoneSeconds,sportTimeLabel,sportPassages,setSportTargetMinutes,sportLongExerciseCount,sportPick,sportWalkSteps,sportProgress,sportHistory,sportPreferenceQuery,sportPreferenceExercises,setSportPreference,sportReminder,walkCycleStart,sportExerciseForm,sportLocationName,generateSport,replaceSportExercise,completeSport,deleteSportSession,addSportExercise,removeSportExercise,addSportLocation,removeSportLocation,weightForm,weightRecent,weightLatest,weightWeekly,saveWeight,deleteWeight,foodForm,foodReview,foodReviewKey,openFoodReview,addFoodContainer,foodContainerNew,saveFoodReview,foodSummary,foodWeekReviews,foodReminder,closeFoodReminder,reviewReminderMeal,cancelFoodReview,wellnessRange,wellnessGrouping,wellnessPeriodCharts,wellnessWeeks,wellnessTotals,wellnessFeelGroups,wellnessPct,wellnessMaxMinutes,wellnessMaxMeals,wellnessWeightChart,wellnessPaired,wellnessTrend,wellnessFoodCategories,wellnessContainers,wellnessSportTypes,
+      sportFocusOpen,sportFocusIndex,startSportFocus,closeSportFocus,sportFeedback,sportMode,sportLevel,sportDraft,sportDraftKind,sportMinutes,sportActualMinutes,sportDraftTotalSeconds,sportDraftDoneSeconds,sportTimeLabel,sportPassages,setSportTargetMinutes,sportLongExerciseCount,sportPick,sportWalkSteps,sportProgress,sportHistory,sportPreferenceQuery,sportPreferenceExercises,setSportPreference,sportReminder,walkCycleStart,sportExerciseForm,sportLocationName,generateSport,replaceSportExercise,completeSport,deleteSportSession,addSportExercise,removeSportExercise,addSportLocation,removeSportLocation,weightForm,weightRecent,weightLatest,weightWeekly,saveWeight,deleteWeight,foodForm,foodReview,foodReviewKey,openFoodReview,addFoodContainer,foodContainerNew,saveFoodReview,foodSummary,foodWeekReviews,foodReminder,closeFoodReminder,reviewReminderMeal,cancelFoodReview,wellnessRange,wellnessGrouping,wellnessPeriodCharts,wellnessWeeks,wellnessTotals,wellnessFeelGroups,wellnessPct,wellnessMaxMinutes,wellnessMaxMeals,wellnessWeightChart,wellnessPaired,wellnessTrend,wellnessFoodCategories,wellnessContainers,wellnessSportTypes,
       projectAlterFilter,alterForm,alterTab,alterAssignment,alterActivityDraft,addAlterActivity,removeAlterActivity,alterDayFor,currentAlter,saveAlter,editAlter,removeAlter,assignAlterDay,alterWeekDays,alterReviewQuestions,alterReviewConfigOpen,newAlterReviewQuestion,addAlterReviewQuestion,removeAlterReviewQuestion,moveAlterReviewQuestion,alterReviewForm,uniqueAlterReviews,editAlterReview,dismissAlterReview,saveAlterReview,pendingAlterReview,openPendingAlterReview,moodForm,newMoodType,moodChartDays,moodChart,moodTypeFor,moodEntryTypes,moodTone,moodTypeValue,normalizeMoodOrder,draggedMood,dropMoodType,saveMoodType,removeMoodType,saveMood,editMoodEntry,removeMoodEntry,moodPromptOpen,moodPromptDate,openMoodPrompt,dismissMoodPrompt,nowMinute,dashboardNav,jumpDashboard,dashboardNewNoteType,appointmentWeek,
       ingredientOwnedFilter,pantryExpiring,pantryOverdue,calMode,calAnchor,calendarTitle,calendarDays,appointmentsOn,calendarLayers,calendarTasksOn,calendarMilestonesOn,openCalendarTask,openCalendarMilestone,categoryFor,appointmentUpcoming,appointmentToday,appointmentNext3,weekDate,linkedLabel,reminderChoices,toggleReminder,createLinkedTask,createLinkedProject,pendingDeadlineAlert,acknowledgeDeadlineAlert,moveCalendar,openAppointment,apptForm,saveAppointment,deleteAppointment,apptCategoryName,apptCategoryColor,draggedCategory,draggedAppointment,addAppointmentCategory,renameAppointmentCategory,deleteAppointmentCategory,dropAppointmentCategory,dropAppointment,pendingAppointment,postponeDate,confirmAppointment,rescheduleAppointment,achievementForm,openAchievement,saveAchievement,removeAchievement,sortedHabits,
       ingredientEditId,ingredientEditName,startIngredientEdit,saveIngredientEdit,shoppingEditId,money,suggestedMealDraft,openSuggestedMeal,confirmSuggestedMeal,ticketItemBlocker,validateTicketDependency,groceryExpected,groceryPaid,dashboardCatalogue,dashboardEdit,dashboardDisplayModes,dashboardWidgetMode,dashboardShouldShow,dashboardEssentialSummary,widgetVisible,setWidgetVisible,moveDashboardWidget,dashboardSorted,dashboardDragged,dropDashboardWidget,depPicker,dependencyMatches,dependencyChoices,setTaskDependency,blockingTask,plannerDate,plannerCandidates,plannedTasks,plannedMinutes,availableDishes,suggestionMode,suggestionLeftovers,suggestMeal,groceryTotal,groceryRemaining,successProgress,v29Date,
@@ -4066,6 +4131,7 @@ const app = createApp({
       earned, balance, challengeTotal, nextReward, favoriteReward, rewardRemaining, formatPoints, toggleRewardFavorite, depositReward, depositRandomReward, randomRewardCategory, randomRewardExcludeFavorite, randomRewardEligible, withdrawReward, gratitudeTotal, savedTotal, gratitudeDraft, gratitudeMoment, todayGratitude, sortedGratitude, saveGratitude, deleteGratitude, workCategories, newWorkCategory, addWorkCategory, deleteWorkCategory, addWorkDifficulty, deleteWorkDifficulty, addWorkUrgency, deleteWorkUrgency, moveWorkLevel, moveTicketType, balanceForm, openBalanceForm, applyBalance, resetBalance,
       rewardFilters, visibleRewards, groupedRewards, visibleInventory, unusedInventory, usedInventory, rewardClaimCount, setInventoryUsed,
       // filtres
+      lowEnergyToday, toggleLowEnergy, lowEnergyItems,
       filters, resetFilters, activeFilterCount, taskDue, todayTasks, upcomingTasks, undatedTasks, allTasks, workTasks, doneTasks, doneWorkTasks, copyForm, copyText, copyTaskTitles,
       // tâches
       quickForm, openQuickForm, toggleQuickForm, addQuickRow, removeQuickRow, applyQuickDue, saveQuick, pastePreview, savePaste,
@@ -4083,6 +4149,7 @@ const app = createApp({
       invForm, startEditInv, saveInv, deleteInv, refundInv,
       // données
       v80Period,v80Stats,v80Audit,v80RunAudit,v80DownloadReport,
+      mobileTaskScope,mobileTaskQuery,mobileTaskProject,mobileTaskCategory,mobileTaskSort,mobileLastDone,mobileTasks,mobilePostponeTask,mobileCalendarDays,
       exportData, importData, resetAll,
       CHALLENGE_KINDS, challengeForm, openChallengeForm,newChallengeFromHabit, saveChallenge, deleteChallenge, toggleChallenge, hideChallengeHome, currentChallenges, challengeHistory, challengeProgress,
       habitForm, habitWeekdays,addHabitProgressionStep,removeHabitProgressionStep,activateHabitProgression,habitProgressionCompleted,openHabitForm, saveHabit, dashboardHabits, habitIsFinished, markHabitFinished, habitDue, habitDoneToday, completeHabit, postponeHabit, completeHabitPast, postponeLateHabit, undoHabitPast, habitPeriodStats, undoHabit, deleteHabit, habitCount, habitAwards, habitLateDays, habitQuantity, setHabitQuantity, habitTotal, habitPenaltiesToday, penalizeHabit, undoHabitPenalty,

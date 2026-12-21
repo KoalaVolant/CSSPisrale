@@ -1,10 +1,10 @@
-/* Todo Quest Mobile V90: versioned shell, network first, offline fallback. */
-const CACHE = 'tqm-shell-v90-daily-filter';
-const ASSETS = ['./','./index.html','./daily-list.css','./mobile.css','./nonsticky-v9-5.css',
-  './js/01-core.js','./js/02-catalogue.js','./js/03-storage.js',
-  './js/04-task-components.js','./js/05-application.js',
-  './style.css','./stylekoala.css','./styletest.css',
-  './firebase-config.js','./sport-catalog-v67.js','./sync-merge-v72.js',
+/* Todo Quest Mobile V91 (code JS partagé avec le PC): versioned shell, network first, offline fallback. */
+const CACHE = 'tqm-shell-v91-shared';
+const ASSETS = ['./','./index.html','./mobile.css','./nonsticky-v9-5.css','./styletest.css',
+  '../daily-list.css','../style.css','../stylekoala.css',
+  '../js/01-core.js','../js/02-catalogue.js','../js/03-storage.js',
+  '../js/04-task-components.js','../js/05-application.js',
+  '../firebase-config.js','../sport-catalog-v67.js','../sync-merge-v72.js',
   './manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS))

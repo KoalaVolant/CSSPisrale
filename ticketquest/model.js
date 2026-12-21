@@ -140,13 +140,17 @@ function apply(d,op,now=iso()){
  default:throw Error('Action inconnue.');
  }return patch;
 }
-function ownState(d){return {focus:[...new Set(arr(d?.focus).filter(x=>typeof x==='string'))],parking:arr(d?.parking).filter(x=>x&&typeof x.id==='string'),defaultPoints:Number.isFinite(d?.defaultPoints)&&d.defaultPoints>=0?d.defaultPoints:10};}
+function ownState(d){return {focus:[...new Set(arr(d?.focus).filter(x=>typeof x==='string'))],parking:arr(d?.parking).filter(x=>x&&typeof x.id==='string'),defaultPoints:Number.isFinite(d?.defaultPoints)&&d.defaultPoints>=0?d.defaultPoints:10,resume:d?.resume&&typeof d.resume==='object'&&!Array.isArray(d.resume)?d.resume:{},templates:arr(d?.templates).filter(x=>x&&typeof x.id==='string')};}
 function applyOwn(d,op){const s=clone(ownState(d));switch(op.kind){
  case 'focus':s.focus=op.value?[...new Set([...s.focus,op.ticket])]:s.focus.filter(x=>x!==op.ticket);break;
  case 'park':{const n=name(op.name,500);requireValid(n,'Écris une note.');if(!s.parking.some(x=>x.id===op.id))s.parking.push({id:op.id,name:n,done:false,createdAt:iso()});break;}
  case 'parkDone':{const item=s.parking.find(x=>x.id===op.id);requireValid(item,'Note introuvable.');item.done=!!op.value;break;}
  case 'parkRemove':s.parking=s.parking.filter(x=>x.id!==op.id);break;
  case 'defaultPoints':s.defaultPoints=points(op.value);break;
+ // V9 : note « où j'en suis » par ticket (vide = effacée) et modèles de réponses client.
+ case 'resume':{const n=name(op.text,1000);if(n)s.resume[op.ticket]={text:n,at:iso()};else delete s.resume[op.ticket];break;}
+ case 'tplSave':{const title=name(op.title,120),body=String(op.body??'').trim().slice(0,5000);requireValid(title&&body,'Titre et texte obligatoires.');const old=s.templates.find(x=>x.id===op.id);if(old)Object.assign(old,{title,body});else s.templates.push({id:op.id||id(),title,body});break;}
+ case 'tplRemove':s.templates=s.templates.filter(x=>x.id!==op.id);break;
  default:throw Error('Action inconnue.');
  }return s;}
 function stats(d,from='',to='9999-12-31'){let actions=0,earned=0,closed=0;const byType=Object.create(null),byCategory=Object.create(null),typeNames=new Map(levels(d,'workTicketTypes').map(x=>[x.id,x.name]));for(const t of tickets(d)){

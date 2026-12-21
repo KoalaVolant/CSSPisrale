@@ -9,7 +9,7 @@ for(const platform of ['.','mobile']){
  const window={TODO_SPORT_V67:[],TODO_QUEST_MOBILE:platform==='mobile',location:{protocol:'http:',origin:'http://local'}};
  const ctx={Vue,window,document:{getElementById:()=>null,querySelector:()=>null,addEventListener(){}},navigator:{onLine:true},console,localStorage:{getItem:k=>writes[k]||null,setItem:(k,v)=>{writes[k]=v}},setTimeout,clearTimeout,setInterval(){},structuredClone,confirm:()=>true,prompt:()=>null,Date,Math,Blob,URL};
  vm.createContext(ctx);
- const folder=path.join(root,platform,'js');
+ const folder=path.join(root,'js');
  for(const name of ['01-core.js','02-catalogue.js','03-storage.js','04-task-components.js','05-application.js'])vm.runInContext(fs.readFileSync(path.join(folder,name),'utf8'),ctx,{filename:name});
  assert(api,'vue setup returned');
  // Verifie migration de la vraie sauvegarde utilisateur sans alteration des objets historiques.

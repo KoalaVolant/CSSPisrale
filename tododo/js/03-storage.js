@@ -64,6 +64,7 @@ function defaultData() {
     foodReminderShown: {},
     groceryBudget: 0, // budget facultatif de courses
     eveningNotes: '', // ancien champ conservé pour migration
+    lowEnergyDays: [], // V91 : journées difficiles (malus en pause, séries conservées)
     budgetCategories: ['Alimentation','Essence','Loisirs','Logement','Abonnements','Impôts','Santé','Transport','Salaire','Autres'],
     ingredients: [], // {id,name,owned}
     dishes: [], // {id,name,ingredientIds}
@@ -152,6 +153,7 @@ function loadData() {
     if (!Array.isArray(d.usualLists)) d.usualLists = [];
     if (!Array.isArray(d.taskListTemplates)) d.taskListTemplates = [];
     d.eveningNotes = typeof d.eveningNotes === 'string' ? d.eveningNotes : '';
+    d.lowEnergyDays = Array.isArray(d.lowEnergyDays) ? d.lowEnergyDays.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)) : []; // V91
     if (!Array.isArray(d.budgetCategories)) d.budgetCategories = defaultData().budgetCategories;
     d.budgetCategories = [...new Set([...d.budgetCategories, ...[...(d.budgetEntries||[]),...(d.budgetRecurring||[]),...(d.budgetSwile||[])].map(x=>x.category)].filter(x=>typeof x==='string'&&x.trim()))];
     if (!d.weeklyMenus || typeof d.weeklyMenus !== 'object' || Array.isArray(d.weeklyMenus)) d.weeklyMenus = {};
@@ -238,7 +240,7 @@ function loadData() {
 }
 
 function loadUi() {
-  const defaults = { filtersOpen: false, tab: 'home', projectSort: 'manual', collapsedProjects: [], dashboardMode: 'essential', dashboardModes: {} };
+  const defaults = { filtersOpen: false, tab: IS_MOBILE ? 'shopping' : 'home', projectSort: 'manual', collapsedProjects: [], dashboardMode: 'essential', dashboardModes: {} };
   try {
     const ui = Object.assign(defaults, JSON.parse(localStorage.getItem(UI_KEY) || '{}'));
     if (!TABS.some(t => t.id === ui.tab)) ui.tab = 'home';   // onglet inconnu -> accueil

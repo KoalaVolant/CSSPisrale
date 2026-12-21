@@ -10,12 +10,12 @@
 <meta content="TQ Mobile" name="apple-mobile-web-app-title"/>
 <link href="manifest.webmanifest" rel="manifest"/>
 <link href="icon-192.png" rel="apple-touch-icon"/>
-<title>Todo Quest · Mobile v90 test</title>
-<link href="./style.css?build=90-test" rel="stylesheet"/>
-<link href="./stylekoala.css?build=90-test" rel="stylesheet"/>
-<link href="./styletest.css?build=90-test" rel="stylesheet"/>
-<link href="mobile.css?build=90-test" rel="stylesheet"/>
-<link href="nonsticky-v9-5.css?build=90-test" rel="stylesheet"/>
+<title>Todo Quest · Mobile v91</title>
+<link href="../style.css?build=91" rel="stylesheet"/>
+<link href="../stylekoala.css?build=91" rel="stylesheet"/>
+<link href="./styletest.css?build=91" rel="stylesheet"/>
+<link href="mobile.css?build=91" rel="stylesheet"/>
+<link href="nonsticky-v9-5.css?build=91" rel="stylesheet"/>
 <style id="tq-v84-changes">.tq-quick-word,.tq-menu-mode{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin:12px 0;border:1px solid #cbd5e1;border-radius:10px}.tq-quick-word input{min-width:240px;max-width:100%;padding:8px}.ticket-age input{width:85px}.tq-simple-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.tq-simple-day{padding:12px;border:1px solid #cbd5e1;border-radius:10px;display:flex;flex-direction:column;gap:10px}.tq-simple-day label{display:flex;flex-direction:column;gap:4px}.tq-simple-day input{padding:8px;width:100%;box-sizing:border-box}.tq-simple-menu{padding:12px 0}@media(max-width:600px){.tq-simple-grid{grid-template-columns:1fr}.tq-simple-day{padding:10px}.tq-simple-day input{font-size:16px}.tq-quick-word input{min-width:0;width:100%}.tq-simple-menu .menu-heading{display:flex;flex-wrap:wrap;gap:8px}}
 /* V87 : navigation accessible et formulaires adaptatifs */
 .tq-v87-actions{display:grid;gap:14px;max-width:100%;min-width:0}
@@ -57,7 +57,7 @@
 .tq-v86-day progress{width:100%}.tq-v86-history{padding-left:20px;max-height:275px;overflow:auto}
 .tq-v86-help{font-size:.85em;opacity:.8}.view-task-templates{padding:15px}.view-task-templates h3{margin-top:0}
 @media(max-width:580px){.tq-v86-day{grid-template-columns:75px 1fr 48px}}
-</style><link rel="stylesheet" href="./daily-list.css?build=90-test">
+</style><link rel="stylesheet" href="../daily-list.css?build=91">
 <style id="tq-v89-actions-css">
 .tq-v89-dashboard-actions{min-width:0;display:grid;gap:10px}.tq-v89-actions-header,.tq-v89-actions-total{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}.tq-v89-actions-header h2{margin:0;flex:1}.tq-v89-actions-total span{font-weight:700}.tq-v89-actions-total small{opacity:.8}.tq-v89-actions-group{min-width:0}.tq-v89-actions-group h3{margin:6px 0 10px;font-size:1rem}.tq-v89-action-row{display:flex;gap:5px;margin:5px 0;min-width:0}.tq-v89-action-row button{min-height:44px}.tq-v89-action-row .tq-v89-record{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:8px 10px}.tq-v89-record span{display:grid;gap:2px;min-width:0;white-space:normal;overflow-wrap:anywhere}.tq-v89-record small{font-weight:400;opacity:.75}.tq-v89-record b{white-space:nowrap}.tq-v89-action-row>button:last-child{flex:0 0 44px}
 </style>
@@ -65,7 +65,7 @@
 <body>
 <div id="app" v-cloak="">
 <header class="tqm-header">
-<div class="tqm-brandline"><div><div class="tqm-brand">Todo Quest <span>Mobile</span><small class="tqm-version-tag" title="Version installée : Mobile v90 test">v90 test</small></div><div :class="'sync-'+syncState" class="tqm-status"><span class="tqm-dot"></span>{{syncLabel}}</div></div><div class="tqm-balance">{{balance}} <small>pts</small></div></div>
+<div class="tqm-brandline"><div><div class="tqm-brand">Todo Quest <span>Mobile</span><small class="tqm-version-tag" title="Version installée : Mobile v91">v91</small></div><div :class="'sync-'+syncState" class="tqm-status"><span class="tqm-dot"></span>{{syncLabel}}</div></div><div class="tqm-balance">{{balance}} <small>pts</small></div></div>
 <div class="tqm-auth"><button class="tqm-install" hidden="" id="tqm-install" type="button">Installer</button><template v-if="firebaseReady"><button @click="signIn" type="button" v-if="!user">Se connecter avec Google</button><template v-else=""><span class="tqm-email">{{user.email}}</span><button @click="signOut" type="button">Quitter</button></template></template><a href="../index.html">Version complète ↗</a></div>
 </header>
 
@@ -536,6 +536,15 @@
 <div class="modal-backdrop" v-if="false && pendingAppointment"><section aria-modal="true" class="modal form-panel" role="dialog"><h2>Rendez-vous à confirmer</h2><p>As-tu effectué « {{pendingAppointment.title}} » ({{formatDate(pendingAppointment.start)}} au {{formatDate(pendingAppointment.end)}}) ?</p><button @click="confirmAppointment(pendingAppointment,true)" v-if="pendingAppointment.status==='pending'">Oui, effectué</button><button @click="confirmAppointment(pendingAppointment,false)" v-if="pendingAppointment.status==='pending'">Non, reporter</button><div v-if="pendingAppointment.status==='postpone'"><label>Nouvelle date <input :min="today" type="date" v-model="postponeDate"/></label><button @click="rescheduleAppointment(pendingAppointment)">Confirmer le report</button><button @click="confirmAppointment(pendingAppointment,true)">Finalement effectué</button></div></section></div>
 <!-- ============ ACCUEIL : prochaine récompense + Aujourd'hui / À venir ============ -->
 <section class="view view-home" v-if="view === 'home'">
+<div class="tq91-low-toggle"><button type="button" :class="{on:lowEnergyToday}" :aria-pressed="lowEnergyToday" @click="toggleLowEnergy">🔋 Journée difficile{{ lowEnergyToday ? ' : activée' : ' ?' }}</button></div>
+<section class="tq91-low" v-if="lowEnergyToday" aria-label="Journée difficile">
+<h2>💛 Aujourd’hui, juste ça</h2>
+<p class="hint">Malus en pause, séries protégées. Le reste peut attendre.</p>
+<ul><li v-for="item in lowEnergyItems" :key="item.kind+item.id"><span>{{ item.kind==='habit' ? '🔁' : '✅' }} {{ item.title }}</span>
+<button type="button" v-if="item.kind==='task'" @click="changeStatus(item.ref,'done')">Fait</button><button type="button" v-else @click="completeHabit(item.ref)">Fait</button></li></ul>
+<p class="hint" v-if="!lowEnergyItems.length">Rien de prévu. Repos 🌙</p>
+</section>
+<template v-if="!lowEnergyToday">
 <div class="tq-v87-shortcuts" aria-label="Accès rapide"><button type="button" @click="setTab('daily-list')">☑ Ma liste du jour</button><button type="button" @click="setTab('actions');editGoodBadAction(null,'good')">✅ Bonne action</button><button type="button" @click="setTab('actions');editGoodBadAction(null,'bad')">❌ Mauvaise action</button><button type="button" @click="setTab('actions')">📈 Suivi des actions</button><button type="button" @click="setTab('task-templates')">📋 Modèles de tâches</button></div>
 <section class="v59-hub"><h2>🎲 Une idée pour maintenant</h2><p class="hint">Une proposition tirée de tes tâches, habitudes, activités ou du sport. Aucun temps à renseigner.</p>
 <div class="v59-actions"><button @click="chooseAction">🎲 Je ne sais pas quoi faire</button><button @click="setTab('calendar');dayView='day'">📅 Ma journée</button></div>
@@ -620,6 +629,7 @@
 </div>
 </section>
 </div>
+</template>
 </section>
 <!-- ============ TOUTES LES TÂCHES (en cours) ============ -->
     <!-- V88 : Ma liste du jour -->
@@ -1826,6 +1836,7 @@
 <!-- En mode compact (onglet Terminés) on s'arrête ici -->
 <template v-if="!compact">
 <button :disabled="!!blockedBy" :title="blockedBy ? `Bloquée par ${blockedBy.title}` : `Terminer la tâche`" @click.stop="$emit('status',task,'done')" class="task-finish-button" type="button">✓ Terminé</button>
+<button type="button" class="task-finish-button tq91-micro" v-if="task.status!=='done' &amp;&amp; !task.malus &amp;&amp; task.scope!=='work'" title="Découper pour moi : noter la toute première micro-étape" @click.stop="addMicroStep">🪄 1re étape</button>
 <span class="tq-blocked" v-if="blockedBy">🔒 Après : {{blockedBy.title}}</span>
 <!-- Points : + (bonus) ou − (malus), puis le nombre -->
 <label :class="{ 'tag-malus': task.malus }" class="tag tag-points" v-if="!(task.subtasks &amp;&amp; task.subtasks.length)">
@@ -1890,15 +1901,15 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="./firebase-config.js?build=90-test"></script>
-<script src="./sport-catalog-v67.js?build=90-test"></script>
+<script src="../firebase-config.js?build=91"></script>
+<script src="../sport-catalog-v67.js?build=91"></script>
 <script>window.TODO_QUEST_MOBILE = true;</script>
-<script src="./sync-merge-v72.js?build=90-test"></script>
-<script src="./js/01-core.js?build=90-test"></script>
-<script src="./js/02-catalogue.js?build=90-test"></script>
-<script src="./js/03-storage.js?build=90-test"></script>
-<script src="./js/04-task-components.js?build=90-test"></script>
-<script src="./js/05-application.js?build=90-test"></script>
+<script src="../sync-merge-v72.js?build=91"></script>
+<script src="../js/01-core.js?build=91"></script>
+<script src="../js/02-catalogue.js?build=91"></script>
+<script src="../js/03-storage.js?build=91"></script>
+<script src="../js/04-task-components.js?build=91"></script>
+<script src="../js/05-application.js?build=91"></script>
 <script>
   // Diagnostic visible si l'application Vue ne s'est pas initialisee.
   window.addEventListener('load', function () {

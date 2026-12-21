@@ -135,3 +135,12 @@ button.ticket-toggle{display:flex;align-items:center;gap:9px;border:0;background
 .schedule-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 @media(max-width:620px){.schedule-form{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.schedule-controls{grid-column:1/-1;justify-content:flex-end}}
 @media(prefers-color-scheme:dark){.card.compact-card.scheduled.has-actions{border-left-color:#e77b88;background:#34262c}.card.compact-card.scheduled.no-actions{border-left-color:#65bd87;background:#24372c}.compact-meta .badge.scheduled{background:#283e55;color:#c1ddff}}
+/* V9 : note de reprise et modèles de réponses */
+.resume-form{display:grid;gap:6px;margin:8px 0;padding:10px;border-left:4px solid #f59e0b;background:rgba(245,158,11,.08);border-radius:8px}
+.resume-form textarea,.tpl-form textarea{width:100%;font:inherit;padding:8px;border-radius:8px}
+.resume-form button{justify-self:start}
+.resume-badge{font-size:.9em}
+.tpl{border-top:1px solid rgba(127,127,127,.25);padding:10px 0}.tpl:first-child{border-top:0}
+.tpl header{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.tpl pre{white-space:pre-wrap;font:inherit;margin:6px 0 0;opacity:.85;max-height:12em;overflow:auto}
+.tpl-form{display:grid;gap:8px}.row-actions{display:flex;gap:8px}

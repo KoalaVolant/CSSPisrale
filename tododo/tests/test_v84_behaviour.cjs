@@ -12,7 +12,7 @@ for(const platform of ['.','mobile']){
   const ctx={window,Vue,document:{getElementById(){return null},querySelector(){return null},addEventListener(){}},navigator:{onLine:true},localStorage:{getItem:key=>writes[key]||null,setItem:(key,v)=>{writes[key]=v}},console,setInterval:f=>{intervalCalls.push(f)},setTimeout,clearTimeout,URL,Blob,Date,Math,structuredClone,confirm:()=>true,prompt:()=>null};
   vm.createContext(ctx);
   const base=path.join(root,platform);
-  for(const f of ['01-core.js','02-catalogue.js','03-storage.js','04-task-components.js','05-application.js'])vm.runInContext(fs.readFileSync(path.join(base,'js',f),'utf8'),ctx,{filename:f,timeout:30000});
+  for(const f of ['01-core.js','02-catalogue.js','03-storage.js','04-task-components.js','05-application.js'])vm.runInContext(fs.readFileSync(path.join(root,'js',f),'utf8'),ctx,{filename:f,timeout:30000});
   assert(api,'Vue setup returned '+platform);
   const txt=(v)=>JSON.parse(JSON.stringify(v));
   // Ticket creation respects quick inputs and historical Salesforce age.

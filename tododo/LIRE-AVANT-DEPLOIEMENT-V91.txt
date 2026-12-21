@@ -1,0 +1,36 @@
+TODO QUEST V91 — MÉNAGE, CODE PC/MOBILE UNIQUE, NOUVELLE APPLI VACANCES
+
+AVANT : exporte une sauvegarde JSON depuis To Do Quest (et garde-la HORS du dépôt).
+
+1. Dans le dépôt GitHub, supprime les fichiers qui n'existent plus dans ce zip (voir liste plus bas),
+   puis copie le contenu du zip par-dessus (dossiers tododo/, ticketquest/, fitquest/, vacances/ et .gitignore).
+2. Commit / push. Ctrl+F5 sur PC. Sur téléphone, relance l'appli mobile (le cache passe en v91).
+3. Aucune modification Firebase : Vacances Quest utilise le même document users/{uid} que To Do Quest.
+
+Supprimés (inutilisés) : tododo/app.js, legacy/, test/, .pytest_cache/, tests/historical/, anciens LIRE-*.txt,
+mobile/app.js, mobile/app-mobile.js, mobile/legacy/, et les copies mobile de js/, style.css, stylekoala.css,
+daily-list.css, firebase-config.js, sport-catalog-v67.js, sync-merge-v72.js (le mobile utilise désormais ceux du PC).
+Sauvegardes perso retirées : tododo/todo-quest-2026-11-10.json, tododo/test/todo-quest-2026-11-06 (1).json.
+ATTENTION : elles restent dans l'historique Git. Si le dépôt est public, il faut aussi purger l'historique
+(ou recréer le dépôt) pour qu'elles ne soient plus lisibles.
+
+PC/mobile : un seul jeu de fichiers JS (tododo/js/). Le mobile garde sa propre page index.html, mobile.css,
+nonsticky-v9-5.css et styletest.css (différent du PC). Les différences de comportement passent par IS_MOBILE.
+
+Vacances Quest : ouvre <ton-site>/vacances/. Même connexion Google. To-do simples par catégories, sport
+(Just Dance, balade, exercices), agenda, habitudes/routines, bonnes actions, récompenses (favorite, épargne).
+Les points gagnés sont les mêmes que dans To Do Quest (vérifié sur ta sauvegarde du 21/12 : 211 pts des deux côtés).
+
+NOUVEAUTÉS (2e livraison du 21/12)
+- To Do Quest : bouton « 🪄 1re étape » sur chaque tâche perso (ajoute une micro-étape, la valeur de la tâche ne change pas).
+  Bouton « 🔋 Journée difficile » en haut de l'Accueil : 3 choses max, malus en pause, séries quotidiennes protégées.
+  Nouveau champ lowEnergyDays dans le document (aucune règle Firebase à changer).
+- Ticket Quest V9 : note « 📍 Où j'en suis » dans chaque ticket ouvert, et page « Modèles de réponses » (copier en 1 clic).
+  Stocké dans ticketQuestUsers/{uid} (nouveaux champs resume et templates). Si ta règle Firestore ticketQuestUsers
+  limite les champs autorisés (keys().hasOnly), ajoute 'resume' et 'templates' à la liste.
+- Vacances Quest V2 : gratitude, notes au pif, livres (accueil), page RP, page Valise. Voir vacances/LIRE-VACANCES.txt
+  (une règle Firestore à ajouter pour Valise / RP / Livres).
+
+Tests (Node) : node tododo/tests/test_smoke.cjs ; node tododo/tests/test_v91_behaviour.cjs <sauvegarde.json> ; les tests v84-v87 prennent le chemin d'une sauvegarde en argument.
+Le test v87 échoue sur une vraie sauvegarde qui contient déjà des bonnes actions (il attend une liste vide) : c'était déjà le cas avant.
+Rendu navigateur testé pour Vacances Quest en mode démo ; To Do Quest PC et mobile affichés dans Chrome hors ligne (Vue réel, sans Firebase) avec ta sauvegarde.

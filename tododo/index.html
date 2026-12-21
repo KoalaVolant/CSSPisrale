@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Todo Quest · PC v90 test</title>
-  <link rel="stylesheet" href="style.css?build=90-test">
-  <link rel="stylesheet" href="stylekoala.css?build=90-test">
-  <link rel="stylesheet" href="styletest.css?build=90-test">
-  <link rel="stylesheet" href="dashboard-v77.css?build=90-test">
-  <link rel="stylesheet" href="maintenance-v80.css?build=90-test">
+  <title>Todo Quest · PC v91</title>
+  <link rel="stylesheet" href="style.css?build=91">
+  <link rel="stylesheet" href="stylekoala.css?build=91">
+  <link rel="stylesheet" href="styletest.css?build=91">
+  <link rel="stylesheet" href="dashboard-v77.css?build=91">
+  <link rel="stylesheet" href="maintenance-v80.css?build=91">
 <style id="tq-v84-changes">.tq-quick-word,.tq-menu-mode{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin:12px 0;border:1px solid #cbd5e1;border-radius:10px}.tq-quick-word input{min-width:240px;max-width:100%;padding:8px}.ticket-age input{width:85px}.tq-simple-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.tq-simple-day{padding:12px;border:1px solid #cbd5e1;border-radius:10px;display:flex;flex-direction:column;gap:10px}.tq-simple-day label{display:flex;flex-direction:column;gap:4px}.tq-simple-day input{padding:8px;width:100%;box-sizing:border-box}.tq-simple-menu{padding:12px 0}
 /* V87 : navigation accessible et formulaires adaptatifs */
 .tq-v87-actions{display:grid;gap:14px;max-width:100%;min-width:0}
@@ -50,7 +50,7 @@
 .tq-v86-day progress{width:100%}.tq-v86-history{padding-left:20px;max-height:275px;overflow:auto}
 .tq-v86-help{font-size:.85em;opacity:.8}.view-task-templates{padding:15px}.view-task-templates h3{margin-top:0}
 @media(max-width:580px){.tq-v86-day{grid-template-columns:75px 1fr 48px}}
-</style><link rel="stylesheet" href="./daily-list.css?build=90-test">
+</style><link rel="stylesheet" href="./daily-list.css?build=91">
 <style id="tq-v89-actions-css">
 .tq-v89-dashboard-actions{min-width:0;display:grid;gap:10px}.tq-v89-actions-header,.tq-v89-actions-total{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}.tq-v89-actions-header h2{margin:0;flex:1}.tq-v89-actions-total span{font-weight:700}.tq-v89-actions-total small{opacity:.8}.tq-v89-actions-group{min-width:0}.tq-v89-actions-group h3{margin:6px 0 10px;font-size:1rem}.tq-v89-action-row{display:flex;gap:5px;margin:5px 0;min-width:0}.tq-v89-action-row button{min-height:44px}.tq-v89-action-row .tq-v89-record{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:8px 10px}.tq-v89-record span{display:grid;gap:2px;min-width:0;white-space:normal;overflow-wrap:anywhere}.tq-v89-record small{font-weight:400;opacity:.75}.tq-v89-record b{white-space:nowrap}.tq-v89-action-row>button:last-child{flex:0 0 44px}
 </style>
@@ -63,7 +63,7 @@
   <header class="app-header tq69-header">
     <div class="tq69-topline">
       <div class="app-brand tq69-brand">
-        <h1 class="app-title">Todo Quest <small class="tq-version-tag" title="Version installée : PC v90 test">v90 <span>TEST</span></small></h1>
+        <h1 class="app-title">Todo Quest <small class="tq-version-tag" title="Version installée : PC v91">v91</small></h1>
         <div class="sync-box tq69-sync">
           <span class="sync-status" :class="'sync-' + syncState">{{ syncLabel }}</span>
           <template v-if="firebaseReady">
@@ -534,6 +534,15 @@
     <div class="modal-backdrop" v-if="false && pendingAppointment"><section class="modal form-panel" role="dialog" aria-modal="true"><h2>Rendez-vous à confirmer</h2><p>As-tu effectué « {{pendingAppointment.title}} » ({{formatDate(pendingAppointment.start)}} au {{formatDate(pendingAppointment.end)}}) ?</p><button v-if="pendingAppointment.status==='pending'" @click="confirmAppointment(pendingAppointment,true)">Oui, effectué</button><button v-if="pendingAppointment.status==='pending'" @click="confirmAppointment(pendingAppointment,false)">Non, reporter</button><div v-if="pendingAppointment.status==='postpone'"><label>Nouvelle date <input type="date" v-model="postponeDate" :min="today"></label><button @click="rescheduleAppointment(pendingAppointment)">Confirmer le report</button><button @click="confirmAppointment(pendingAppointment,true)">Finalement effectué</button></div></section></div>
     <!-- ============ ACCUEIL : prochaine récompense + Aujourd'hui / À venir ============ -->
     <section class="view view-home" v-if="view === 'home'">
+<div class="tq91-low-toggle"><button type="button" :class="{on:lowEnergyToday}" :aria-pressed="lowEnergyToday" @click="toggleLowEnergy">🔋 Journée difficile{{ lowEnergyToday ? ' : activée' : ' ?' }}</button></div>
+<section class="tq91-low" v-if="lowEnergyToday" aria-label="Journée difficile">
+<h2>💛 Aujourd’hui, juste ça</h2>
+<p class="hint">Malus en pause, séries protégées. Le reste peut attendre.</p>
+<ul><li v-for="item in lowEnergyItems" :key="item.kind+item.id"><span>{{ item.kind==='habit' ? '🔁' : '✅' }} {{ item.title }}</span>
+<button type="button" v-if="item.kind==='task'" @click="changeStatus(item.ref,'done')">Fait</button><button type="button" v-else @click="completeHabit(item.ref)">Fait</button></li></ul>
+<p class="hint" v-if="!lowEnergyItems.length">Rien de prévu. Repos 🌙</p>
+</section>
+<template v-if="!lowEnergyToday">
 <div class="tq-v87-shortcuts" aria-label="Accès rapide"><button type="button" @click="setTab('daily-list')">☑ Ma liste du jour</button><button type="button" @click="setTab('actions');editGoodBadAction(null,'good')">✅ Bonne action</button><button type="button" @click="setTab('actions');editGoodBadAction(null,'bad')">❌ Mauvaise action</button><button type="button" @click="setTab('actions')">📈 Suivi des actions</button><button type="button" @click="setTab('task-templates')">📋 Modèles de tâches</button></div>
       <div class="v74-dashboard-head">
         <div><h2>Ma journee</h2><p>Une vue legere ou tous tes blocs, au choix.</p></div>
@@ -693,7 +702,8 @@
 </div>
 </template>
       </div>
-    </section>
+    </template>
+</section>
 
     <!-- ============ TOUTES LES TÂCHES (en cours) ============ -->
         <!-- V88 : Ma liste du jour -->
@@ -1921,6 +1931,7 @@
 
           <button type="button" class="task-finish-button" :disabled="!!blockedBy" :title="blockedBy ? `Bloquée par ${blockedBy.title}` : `Terminer la tâche`" @click.stop="$emit('status',task,'done')">✓ Terminé</button>
 
+          <button type="button" class="task-finish-button tq91-micro" v-if="task.status!=='done' && !task.malus && task.scope!=='work'" title="Découper pour moi : noter la toute première micro-étape" @click.stop="addMicroStep">🪄 1re étape</button>
           <span class="tq-blocked" v-if="blockedBy">🔒 Après : {{blockedBy.title}}</span>
           <!-- Points : + (bonus) ou − (malus), puis le nombre -->
           <label v-if="!(task.subtasks && task.subtasks.length)" class="tag tag-points" :class="{ 'tag-malus': task.malus }">
@@ -2006,15 +2017,15 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?build=90-test"></script>
-<script src="sport-catalog-v67.js?build=90-test"></script>
-<script src="./sync-merge-v72.js?build=90-test"></script>
-<script src="./js/01-core.js?build=90-test"></script>
-<script src="./js/02-catalogue.js?build=90-test"></script>
-<script src="./js/03-storage.js?build=90-test"></script>
-<script src="./js/04-task-components.js?build=90-test"></script>
-<script src="./maintenance-v80.js?build=90-test"></script>
-<script src="./js/05-application.js?build=90-test"></script>
+<script src="firebase-config.js?build=91"></script>
+<script src="sport-catalog-v67.js?build=91"></script>
+<script src="./sync-merge-v72.js?build=91"></script>
+<script src="./js/01-core.js?build=91"></script>
+<script src="./js/02-catalogue.js?build=91"></script>
+<script src="./js/03-storage.js?build=91"></script>
+<script src="./js/04-task-components.js?build=91"></script>
+<script src="./maintenance-v80.js?build=91"></script>
+<script src="./js/05-application.js?build=91"></script>
 <script>
   // Diagnostic visible si l'application Vue ne s'est pas initialisee.
   window.addEventListener('load', function () {

@@ -1,0 +1,19 @@
+VACANCES QUEST V2
+
+Adresse : <ton-site>/vacances/ (même connexion Google que To Do Quest).
+
+Points, to-do, habitudes, bonnes actions, sport, agenda, gratitude, notes au pif et récompenses
+sont enregistrés dans To Do Quest (document users/{uid}) : rien à configurer.
+
+Valise, RP et livres sont rangés à part pour que To Do Quest ne les efface jamais.
+UNE fois, dans la console Firebase → Firestore Database → Règles : fais une copie des règles,
+puis colle UNIQUEMENT ce bloc à côté de match /users/{uid} (dans match /databases/{database}/documents) :
+
+    match /vacancesQuestUsers/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['packing','rp','books','categories','updatedAt']);
+      allow delete: if false;
+    }
+
+Publie. Sans cette règle, l'appli marche mais affiche un message jaune sur Valise, RP et Livres.

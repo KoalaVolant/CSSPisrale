@@ -8,13 +8,13 @@ for(const location of ['.','mobile']){
  const Vue={createApp:opts=>({config:{},component(){return this},mount(){api=opts.setup();return this}}),reactive:x=>x,ref:x=>({value:x}),computed:fn=>({get value(){return fn()}}),watch(){},nextTick:f=>{if(f)pending.push(f);return Promise.resolve()},provide(){}};
  const ctx={Vue,window:{TODO_SPORT_V67:[],TODO_QUEST_MOBILE:location==='mobile',location:{protocol:'http:',origin:'http://local'}},document:{getElementById:()=>null,querySelector:()=>null,addEventListener(){}},navigator:{onLine:true},console,localStorage:{getItem:k=>writes[k]||null,setItem:(k,v)=>writes[k]=v},setTimeout,clearTimeout,setInterval(){},structuredClone,confirm:()=>true,prompt:()=>null,Date,Math,Blob,URL};
  vm.createContext(ctx);
- const directory=path.join(root,location,'js');
+ const directory=path.join(root,'js');
  for(const n of ['01-core.js','02-catalogue.js','03-storage.js','04-task-components.js','05-application.js'])vm.runInContext(fs.readFileSync(path.join(directory,n),'utf8'),ctx,{filename:n});
  assert(api);
  const html=fs.readFileSync(path.join(root,location,'index.html'),'utf8');
  assert(html.includes("view === 'actions'"),'Actions screen');
  assert(html.includes("view === 'habits'"),'Original habits screen');
- assert(html.includes('v87 test')||html.includes('v87 <span>TEST</span>'),'Version V87');
+ assert(/v(8[7-9]|9[0-9])\b/.test(html),'Version V87 or newer');
  assert(html.includes('processScheduledTaskTemplates')===false,'No extraneous script in HTML');
  assert.equal(JSON.stringify(api.data.habits),JSON.stringify(snapshot.habits),'Habits untouched during migration');
  assert.equal(api.data.tasks.length,snapshot.tasks.length,'All tasks retained');

@@ -6,7 +6,7 @@ const attr=esc, fmt=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).
 const dateLabel=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—';
 const disabled=condition=>condition?' disabled':'', selected=(v,w)=>v===w?' selected':'';
 const fields=(list,value,empty='Aucun')=>'<option value="">'+esc(empty)+'</option>'+list.map(x=>'<option value="'+attr(x.id)+'"'+selected(value,x.id)+'>'+esc(x.name)+'</option>').join('');
-const pages=['focus','tickets','waiting','parking','stats','settings'];
+const pages=['focus','tickets','waiting','parking','replies','stats','settings'];
 let page='focus',focusSince=0,reminderDismissed=false,db,auth,user=null,profileRef,ownRef,unsubs=[],revision=0,shared=null,privateState=null,ready=false,busy=false,problem='',demo=false;
 let search='',filter='open',pick=false,pickerSearch='',period='all',toastTimer,drag=null,renderPending=false;
 const drafts=new Map(),expanded=new Set(),metaDrafts=new Map(),itemEditors=new Map(),scheduleDrafts=new Map();
@@ -55,7 +55,7 @@ async function mutate(op,own=false){
     const latest=snap.exists?snap.data():{};
     if(own){const value=M.applyOwn(latest,op);tx.set(ref,value,{merge:true});return value;}
     const patch=M.apply(latest,op);
-    if(Object.keys(patch).length)tx.update(ref,{...patch,_by:'ticketquest-v8',_savedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    if(Object.keys(patch).length)tx.update(ref,{...patch,_by:'ticketquest-v9',_savedAt:firebase.firestore.FieldValue.serverTimestamp()});
     return patch;
    });
    // Ne jamais réécrire en local un instantané obsolète ; les listeners reçoivent la version serveur.
@@ -123,13 +123,14 @@ function ticketCard(t,focus=false){
  (focus?'<div class="compact-title">': '<button type="button" class="ticket-toggle compact-title" data-action="expand" '+tid(t)+' aria-expanded="'+open+'"><span class="chevron">'+(open?'▾':'▸')+'</span><span class="title-content">')+
  '<strong>'+esc(t.name)+'</strong><span class="compact-meta">'+actionBadge+'<span class="badge ' +state+'">État : '+M.labels[state]+'</span>'+
  (age!==null?'<span class="age" data-age-ticket="'+attr(t.id)+'" title="Ancienneté Salesforce">'+fmt(age)+' h</span>':'')+
- tags+(M.scheduled(t)?'<span class="scheduled-badge" title="Heure de Paris">◷ '+esc(scheduleLabel(t))+'</span>':'')+'</span>'+
+ tags+(privateState.resume?.[t.id]&&!t.done?'<span class="resume-badge" title="Note de reprise">📍</span>':'')+(M.scheduled(t)?'<span class="scheduled-badge" title="Heure de Paris">◷ '+esc(scheduleLabel(t))+'</span>':'')+'</span>'+
  (focus?'</div>':'</span></button>')+
  '<div class="compact-actions"><span class="earn"><b>+'+fmt(earned)+'</b> pts</span>'+
  (url?'<a class="sf-link" href="'+attr(url)+'" target="_blank" rel="noopener noreferrer" title="Ouvrir Salesforce">↗ SF</a>':'')+
  (!t.done?button(M.scheduled(t)?'RDV':'Planifier','schedule',tid(t)+' title="Planifier ou modifier un rendez-vous"','icon write schedule-button'):'')+
  button(focused(t)?'− Focus':'+ Focus','focus',tid(t)+' data-value="'+!focused(t)+'"','icon write')+finish+'</div></div>'+scheduleForm(t)+quickMeta(t)+
  (open?'<div class="compact-body">'+
+ resumeForm(t)+
  (M.waiting(t)?'<div class="note warn">En attente'+(t.waitingPerson?' : '+esc(t.waitingPerson):'')+(t.followUpDate?' · Relance le '+dateLabel(t.followUpDate):'')+'</div>':'')+
  (M.cooling(t)?'<div class="note">Cooling jusqu’au '+dateLabel(t.coolingUntil)+(M.pending(t)?' · actions inachevées : clôture bloquée':'')+'</div>':'')+
  (!focus&&t.due?'<div class="meta">Échéance : '+dateLabel(t.due)+'</div>':'')+
@@ -164,6 +165,14 @@ function ticketsView(){
 function waitingView(){
  const scheduled=M.sortBySchedule(all().filter(M.scheduled)),cooling=all().filter(M.cooling).sort((a,b)=>a.coolingUntil.localeCompare(b.coolingUntil)),waiting=all().filter(M.waiting).sort((a,b)=>(a.followUpDate||'9999').localeCompare(b.followUpDate||'9999'));
  return head('Suivi','Attentes, Scheduled & cooling','Les tickets en attente, planifiés ou en cooling.')+'<h2>Scheduled · '+scheduled.length+'</h2><div class="ticket-list">'+(scheduled.length?scheduled.map(t=>ticketCard(t)).join(''):empty('Aucun rendez-vous','Les tickets planifiés apparaîtront ici.'))+'</div>'+'<h2>En attente · '+waiting.length+'</h2><div class="ticket-list">'+(waiting.length?waiting.map(t=>ticketCard(t)).join(''):empty('Aucun ticket en attente','Les tickets en attente apparaîtront ici.'))+'</div><h2>Cooling · '+cooling.length+'</h2><p class="meta">Clôture après sept jours si toutes les tâches sont terminées, lorsque l’une des applications est ouverte et connectée.</p><div class="ticket-list">'+(cooling.length?cooling.map(t=>ticketCard(t)).join(''):empty('Aucun cooling','Aucun ticket dans ce statut.'))+'</div>';
+}
+function resumeForm(t){const r=privateState.resume?.[t.id];return '<form class="resume-form write" data-form="resume" '+tid(t)+'><label for="resume-'+attr(t.id)+'">📍 Où j’en suis'+(r?' <small class="meta">('+esc(new Date(r.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}))+')</small>':'')+'</label><textarea data-keep id="resume-'+attr(t.id)+'" name="text" maxlength="1000" rows="2" placeholder="Ex. attente retour client sur le point 2, relancer avec le modèle « Relance »">'+esc(r?.text||'')+'</textarea><button class="secondary">Enregistrer la note</button></form>';}
+let tplEdit=null;
+function repliesView(){
+ const list=[...privateState.templates].sort((a,b)=>a.title.localeCompare(b.title,'fr')),e=tplEdit&&tplEdit!=='new'?list.find(x=>x.id===tplEdit):null;
+ return head('Rédaction','Modèles de réponses','Tes réponses client prêtes à copier, à adapter avant envoi.',button('＋ Nouveau modèle','tplNew','','primary write'))+
+ (tplEdit?'<section class="panel"><form class="write tpl-form" data-form="tpl" data-id="'+attr(e?.id||'')+'">'+field('Titre','title',e?.title||'','text','required maxlength="120" data-keep id="tpl-title"')+'<label>Texte<textarea data-keep id="tpl-body" name="body" required maxlength="5000" rows="8">'+esc(e?.body||'')+'</textarea></label><div class="row-actions"><button class="primary">Enregistrer</button>'+button('Annuler','tplCancel')+'</div></form></section>':'')+
+ '<section class="panel">'+(list.length?list.map(x=>'<article class="tpl"><header><strong>'+esc(x.title)+'</strong><span>'+button('Copier','tplCopy','data-id="'+attr(x.id)+'"','primary compact-action')+button('Modifier','tplEdit','data-id="'+attr(x.id)+'"','write')+button('×','tplRemove','data-id="'+attr(x.id)+'" aria-label="Supprimer le modèle"','icon write')+'</span></header><pre>'+esc(x.body)+'</pre></article>').join(''):'<p class="meta">Aucun modèle. Crée ta première réponse type (accusé de réception, relance, clôture…).</p>')+'</section>';
 }
 function parkingView(){return head('Notes rapides','Parking mental','Dépose une idée sans perdre le fil de tes tickets.')+'<section class="panel"><form class="parking-form write" data-form="park"><input name="name" id="park-input" required maxlength="500" placeholder="À faire ou à garder en tête…"><button class="primary">Ajouter</button></form>'+
  (privateState.parking.length?privateState.parking.map(n=>'<div class="parking-row '+(n.done?'done':'')+'"><input class="write" type="checkbox" data-park-check="'+attr(n.id)+'"'+(n.done?' checked':'')+' aria-label="Marquer comme traitée"><span>'+esc(n.name)+'</span>'+button('×','parkRemove','data-id="'+attr(n.id)+'" aria-label="Supprimer la note"','icon write')+'</div>').join(''):'<p class="meta">Le parking est vide.</p>')+'</section>';}
@@ -206,7 +215,9 @@ function render(){
  if(!readyData()){
   main.innerHTML='<section class="welcome"><img src="icon.svg" alt=""><h1>Ticket Quest</h1><p>'+esc(problem|| (user?'Chargement de tes tickets…':'Connecte-toi avec le même compte Google que To Do Quest pour retrouver tes tickets et créditer tes points.'))+'</p>'+(!user?button('Connexion Google','login','','primary')+' '+button('Essayer avec des exemples','demo'):'<a href="../tododo/index.html">Ouvrir To Do Quest</a>')+'</section>';return;
  }
- main.innerHTML=({focus:focusView,tickets:ticketsView,waiting:waitingView,parking:parkingView,stats:statistics,settings})[page]();
+ const kept=new Map([...document.querySelectorAll('[data-keep][id]')].map(el=>[el.id,el.value]));
+ main.innerHTML=({focus:focusView,tickets:ticketsView,waiting:waitingView,parking:parkingView,replies:repliesView,stats:statistics,settings})[page]();
+ for(const [k,v] of kept){const el=document.getElementById(k);if(el)el.value=v;}
  if(parkText!==undefined&&$('#park-input'))$('#park-input').value=parkText;
  if(focusId){const el=document.getElementById(focusId);if(el){el.focus({preventScroll:true});if(typeof caret==='number'&&el.setSelectionRange)try{el.setSelectionRange(caret,caret);}catch{}}}
  if(editFocus){const form=Array.from(document.querySelectorAll('form[data-form="editItem"]')).find(f=>f.dataset.ticket===editFocus.ticket&&f.dataset.item===editFocus.item);const el=form?.elements.namedItem(editFocus.name);if(el){el.focus({preventScroll:true});if(typeof caret==='number'&&el.setSelectionRange)try{el.setSelectionRange(caret,caret);}catch{}}}
@@ -269,6 +280,11 @@ document.addEventListener('click',async e=>{
  case 'removeItem':if(item&&confirm('Supprimer cette tâche dans les deux applications ? Les points déjà gagnés restent conservés.')){if(await act({kind:a,ticket:t.id,item:item.id})){itemEditors.delete(itemKey(t,item));render();}}break;
  case 'parkDialog':openDialog('Parking rapide',field('Note','name','','text','required maxlength="500"'),data=>mutate({kind:'park',id:M.id(),name:data.name},true));break;
  case 'parkRemove':await act({kind:a,id:b.dataset.id},true);break;
+ case 'tplNew':tplEdit='new';render();break;
+ case 'tplEdit':tplEdit=b.dataset.id;render();break;
+ case 'tplCancel':tplEdit=null;render();break;
+ case 'tplRemove':if(confirm('Supprimer ce modèle ?'))await act({kind:a,id:b.dataset.id},true,'Modèle supprimé');break;
+ case 'tplCopy':{const x=privateState.templates.find(y=>y.id===b.dataset.id);if(x)navigator.clipboard?.writeText(x.body).then(()=>toast('Copié, colle-le dans Salesforce'),()=>toast('Copie impossible : sélectionne le texte.'));break;}
  case 'renameCategory':categoryEdit=b.dataset.oldName;render();break;
  case 'cancelCategory':settingsDrafts.delete(JSON.stringify(['renameCategory','',b.dataset.oldName]));categoryEdit=null;render();break;
  case 'deleteCategory':{const oldName=b.dataset.oldName;if(confirm('Supprimer la catégorie « '+oldName+' » ? Elle sera retirée des tickets et tâches professionnelles associés, sans les supprimer.')){if(await act({kind:'deleteCategory',oldName})){if(categoryEdit===oldName)categoryEdit=null;settingsDrafts.delete(JSON.stringify(['renameCategory','',oldName]));if(createDraft.category===oldName)createDraft.category='';render();}}break;}
@@ -282,6 +298,8 @@ document.addEventListener('submit',async e=>{
  else if(type==='ticketMeta'){const t=ticket(f.dataset.ticket);if(!t)return;const draft=metaDrafts.get(t.id);if(await act({kind:'ticketMeta',ticket:t.id,data,base:draft?.base||M.clone(t)})){metaDrafts.delete(t.id);render();}}
  else if(type==='editItem'){const t=ticket(f.dataset.ticket),i=t&&M.items(t).find(x=>x.id===f.dataset.item);if(!i)return;const key=itemKey(t,i),editor=itemEditors.get(key);if(!editor)return;if(await act({kind:'editItem',ticket:t.id,item:i.id,data,base:editor.base})){itemEditors.delete(key);render();}}
  else if(type==='create'){if(await act({kind:'create',data:{...data,id:M.id()}})){createDraft={};advancedCreate=false;const extra=$('#create-extra');if(extra)extra.open=false;filter='open';search='';render();$('#create-form')?.elements.namedItem('name')?.focus();}}
+ else if(type==='resume')await act({kind:'resume',ticket:f.dataset.ticket,text:data.text},true,data.text.trim()?'Note de reprise enregistrée':'Note de reprise effacée');
+ else if(type==='tpl'){if(await act({kind:'tplSave',id:f.dataset.id||M.id(),title:data.title,body:data.body},true,'Modèle enregistré')){tplEdit=null;render();}}
  else if(type==='park'){if(await act({kind:'park',id:M.id(),name:data.name},true)){if($('#park-input'))$('#park-input').value='';}}
  else if(type==='defaultPoints')await act({kind:'defaultPoints',value:data.points},true);
  else if(type==='category'){if(await act({kind:'addCategory',name:data.name})){settingsDrafts.delete(settingsKey(f));render();}}

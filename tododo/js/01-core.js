@@ -20,7 +20,8 @@ function ensureSportV67(exercises) {
 }
 
 const STORAGE_KEY = 'todo-quest-v65-test-isolated';
-const UI_KEY = 'todo-quest-ui-v63-test';   // préférences d'affichage (propres à chaque appareil)
+const IS_MOBILE = !!(typeof window!=='undefined' && window.TODO_QUEST_MOBILE); // V91 : un seul code PC + mobile
+const UI_KEY = IS_MOBILE ? 'todo-quest-ui-mobile-v1' : 'todo-quest-ui-v63-test';   // préférences d'affichage (propres à chaque appareil)
 
 const STATUSES = [
   { value: 'todo',   label: 'Pas commencé' },
@@ -91,7 +92,7 @@ const TABS = [
   { id: 'rewards',    label: 'Récompenses' },
   { id: 'inventory',  label: 'Inventaire' },
   { id: 'activities', label: 'Idées d’activités' },
-  { id: 'data',       label: 'Maintenance' },
+  { id: 'data',       label: IS_MOBILE ? 'Sauvegarde' : 'Maintenance' },
 ];
 
 const NAV_GROUPS = [

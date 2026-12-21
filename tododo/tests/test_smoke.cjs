@@ -14,7 +14,7 @@ for(const [dir,old] of [['.','app.js'],['mobile','app-mobile.js']]){
  ctx.window.window=ctx.window;
  vm.createContext(ctx);
  for(const file of ['01-core.js','02-catalogue.js','03-storage.js','04-task-components.js','05-application.js']){
-   const code=fs.readFileSync(path.join(base,'js',file),'utf8');
+   const code=fs.readFileSync(path.join(root,'js',file),'utf8');
    vm.runInContext(code,ctx,{filename:file,timeout:30000});
  }
  assert.equal(mounted,1,`${dir} app mount`); assert.equal(registered,1,`${dir} component`);
