@@ -71,14 +71,14 @@ const TABS = [
   { id: 'task-templates', label: 'Modèles de tâches' },
   { id: 'work',       label: 'Travail' },
   { id: 'usual-lists', label: 'Listes habituelles' },
-  { id: 'menu', label: 'Repas' },
+  { id: 'menu', label: 'Repas & courses' },
   { id: 'sport', label: 'Sport' },
   { id: 'wellness-report', label: 'Bilan global' },
   { id: 'shopping', label: 'Courses' },
   { id: 'achievements', label: 'Succès & objectifs' },
   { id: 'trash', label: 'Corbeille' },
   { id: 'gratitude',  label: 'Gratitude' },
-  { id: 'random-notes', label: 'Notes au pif' },
+  { id: 'random-notes', label: 'Notes' },
   { id: 'evening', label: 'Textes' },
   { id: 'habits',     label: 'Habitudes' },
   { id: 'actions',    label: 'Bonnes & mauvaises actions' },
@@ -96,9 +96,8 @@ const TABS = [
 ];
 
 const NAV_GROUPS = [
-  { title: '', ids: ['home','all','habits','sport','menu','shopping'] },
-  { title: 'Notes', ids: ['random-notes','evening','usual-lists'] },
-  { title: 'Plus', more: true, ids: ['calendar','rewards','inventory','budget','mood','alters','gratitude','actions','daily-list','projects','work','task-templates','done','statistics','activities','wellness-report'] },
+  { title: '', ids: ['home','all','habits','sport','menu','random-notes'] },
+  { title: 'Plus', more: true, ids: ['calendar','rewards','budget','mood','alters','work','gratitude','actions','daily-list','projects','task-templates','done','statistics','activities','wellness-report','shopping','evening','usual-lists','inventory'] },
   { title: 'Configuration', more: true, ids: ['categories','levels','trash','data'] },
 ].map(group => ({ ...group, tabs: group.ids.map(id => TABS.find(t => t.id === id)).filter(Boolean) }));
 
@@ -115,7 +114,8 @@ const VIEW_META = {
   categories:{icon:'🏷️',color:'#64748b'}, levels:{icon:'⚡',color:'#64748b'}, trash:{icon:'🗑️',color:'#64748b'}, data:{icon:'⚙️',color:'#64748b'},
   achievements:{icon:'🏆',color:'#64748b'}, challenges:{icon:'🎯',color:'#64748b'},
 };
-const viewMetaOf = id => VIEW_META[id] || {icon:'•',color:'#1f4d43'};
+const VIEW_SUBTITLES = {"home": "", "budget": "Ce qu’il te reste ce mois = ce que tu touches − charges fixes − ce que tu as dépensé.", "random-notes": "Un bloc sous l’autre : idées, textes, listes.", "evening": "Un bloc sous l’autre : idées, textes, listes.", "usual-lists": "Un bloc sous l’autre : idées, textes, listes.", "menu": "Tes consignes en haut, puis la semaine.", "shopping": "Deux réglages : ce que tu affiches, et comment c’est rangé.", "rewards": "Chaque catégorie a sa couleur. Épargne, achète quand la barre est pleine.", "inventory": "Chaque catégorie a sa couleur. Épargne, achète quand la barre est pleine.", "mood": "Une fois par jour : un bonhomme et tes cuillères.", "calendar": "Vue mois. Chaque rendez-vous prend la couleur de sa catégorie.", "sport": "La saisie rapide et le poids. Pour une vraie séance, ouvre Fit Quest.", "alters": "Chaque jour a son alter. Un bilan rapide : des cases et un mot.", "habits": "Coche, reporte, et le reste est dans ⋯.", "all": ""};
+const viewMetaOf = id => ({...(VIEW_META[id] || {icon:'•',color:'#1f4d43'}), sub: VIEW_SUBTITLES[id] || ''});
 
 const clone = o => JSON.parse(JSON.stringify(o));
 // Catégories multiples réservées aux tâches Travail. Le champ historique

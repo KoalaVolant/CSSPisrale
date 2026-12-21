@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Todo Quest · PC v92</title>
-  <link rel="stylesheet" href="style.css?build=92">
-  <link rel="stylesheet" href="stylekoala.css?build=92">
-  <link rel="stylesheet" href="styletest.css?build=92">
-  <link rel="stylesheet" href="dashboard-v77.css?build=92">
-  <link rel="stylesheet" href="maintenance-v80.css?build=92">
+  <title>Todo Quest · PC v93</title>
+  <link rel="stylesheet" href="style.css?build=93">
+  <link rel="stylesheet" href="stylekoala.css?build=93">
+  <link rel="stylesheet" href="styletest.css?build=93">
+  <link rel="stylesheet" href="dashboard-v77.css?build=93">
+  <link rel="stylesheet" href="maintenance-v80.css?build=93">
 <style id="tq-v84-changes">.tq-quick-word,.tq-menu-mode{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin:12px 0;border:1px solid #cbd5e1;border-radius:10px}.tq-quick-word input{min-width:240px;max-width:100%;padding:8px}.ticket-age input{width:85px}.tq-simple-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.tq-simple-day{padding:12px;border:1px solid #cbd5e1;border-radius:10px;display:flex;flex-direction:column;gap:10px}.tq-simple-day label{display:flex;flex-direction:column;gap:4px}.tq-simple-day input{padding:8px;width:100%;box-sizing:border-box}.tq-simple-menu{padding:12px 0}
 /* V87 : navigation accessible et formulaires adaptatifs */
 .tq-v87-actions{display:grid;gap:14px;max-width:100%;min-width:0}
@@ -50,11 +50,11 @@
 .tq-v86-day progress{width:100%}.tq-v86-history{padding-left:20px;max-height:275px;overflow:auto}
 .tq-v86-help{font-size:.85em;opacity:.8}.view-task-templates{padding:15px}.view-task-templates h3{margin-top:0}
 @media(max-width:580px){.tq-v86-day{grid-template-columns:75px 1fr 48px}}
-</style><link rel="stylesheet" href="./daily-list.css?build=92">
+</style><link rel="stylesheet" href="./daily-list.css?build=93">
 <style id="tq-v89-actions-css">
 .tq-v89-dashboard-actions{min-width:0;display:grid;gap:10px}.tq-v89-actions-header,.tq-v89-actions-total{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}.tq-v89-actions-header h2{margin:0;flex:1}.tq-v89-actions-total span{font-weight:700}.tq-v89-actions-total small{opacity:.8}.tq-v89-actions-group{min-width:0}.tq-v89-actions-group h3{margin:6px 0 10px;font-size:1rem}.tq-v89-action-row{display:flex;gap:5px;margin:5px 0;min-width:0}.tq-v89-action-row button{min-height:44px}.tq-v89-action-row .tq-v89-record{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:8px 10px}.tq-v89-record span{display:grid;gap:2px;min-width:0;white-space:normal;overflow-wrap:anywhere}.tq-v89-record small{font-weight:400;opacity:.75}.tq-v89-record b{white-space:nowrap}.tq-v89-action-row>button:last-child{flex:0 0 44px}
 </style>
-<link rel="stylesheet" href="refonte-v92.css?build=92">
+<link rel="stylesheet" href="refonte-v92.css?build=93">
 </head>
 <body>
 
@@ -64,7 +64,7 @@
   <header class="app-header tq69-header">
     <div class="tq69-topline">
       <div class="app-brand tq69-brand">
-        <h1 class="app-title">Todo Quest <small class="tq-version-tag" title="Version installée : PC v92">v92</small></h1>
+        <h1 class="app-title">Todo Quest <small class="tq-version-tag" title="Version installée : PC v93">v93</small></h1>
         <div class="sync-box tq69-sync">
           <span class="sync-status" :class="'sync-' + syncState">{{ syncLabel }}</span>
           <template v-if="firebaseReady">
@@ -81,19 +81,11 @@
         <div class="points-box"><div class="tq69-points-number"><span class="points-badge" title="Solde de points">{{ balance }}</span><span class="points-label"> pts</span></div><div v-if="currentAlter" class="alter-day-badge" :style="{'border-color':currentAlter.color,'color':currentAlter.color}">C’est la journée de {{currentAlter.name}}</div></div>
       </div>
     </div>
-    <div class="tq69-rewardsline">
-      <div class="tq69-surprise">
-        <strong class="tq69-section-title">🎲 Récompense surprise</strong>
-        <label class="v67-random-option">Catégorie <select v-model="randomRewardCategory"><option value="">Toutes</option><option v-for="c in data.rewardCategories" :key="c.name" :value="c.name">{{c.name}}</option></select></label>
-        <label class="v67-random-option"><input type="checkbox" v-model="randomRewardExcludeFavorite"> Exclure la favorite</label>
-        <button type="button" class="random-reward-save" @click="depositRandomReward" :disabled="balance<=0 || !data.rewards.some(randomRewardEligible)">Épargner au hasard</button>
-      </div>
-      <div class="favorite-reward tq69-favorite" v-if="favoriteReward">
-        <strong>★ Récompense favorite : {{ favoriteReward.name }}</strong>
-        <span>{{ formatPoints(favoriteReward.saved) }} / {{ formatPoints(favoriteReward.cost) }} pts réservés · {{ formatPoints(rewardRemaining(favoriteReward)) }} pts restants</span>
-        <div class="tq-reward-progress"><progress :value="Number(favoriteReward.saved)||0" :max="Math.max(1,Number(favoriteReward.cost)||1)"></progress><small>{{Math.min(100,Math.round((Number(favoriteReward.saved)||0)/Math.max(1,Number(favoriteReward.cost)||1)*100))}} %</small></div>
-        <button type="button" @click="depositReward(favoriteReward)">Épargner des points</button>
-      </div>
+    <div class="tq93-fav">
+      <div class="tq93-fav-info" v-if="favoriteReward"><span>Favorite : {{ favoriteReward.name }} · {{ formatPoints(favoriteReward.saved) }} / {{ formatPoints(favoriteReward.cost) }}</span><span class="tq93-fav-bar"><i :style="{width:Math.min(100,Math.round((Number(favoriteReward.saved)||0)/Math.max(1,Number(favoriteReward.cost)||1)*100))+'%'}"></i></span></div>
+      <button type="button" class="tq93-fav-info tq93-fav-empty" v-else @click="setTab('rewards')">☆ Choisis une récompense favorite</button>
+      <form class="tq93-save" @submit.prevent="headerDeposit"><input type="number" min="0.01" step="0.01" v-model="headerSaveAmount" placeholder="pts" aria-label="Points à épargner sur la favorite"><button type="submit">🐷 Épargner</button></form>
+      <button type="button" class="tq93-surprise" @click="depositRandomReward" :disabled="balance<=0 || !data.rewards.some(randomRewardEligible)" title="Épargner sur une récompense au hasard">🎲</button>
     </div>
   </header>
 
@@ -151,7 +143,7 @@
 
       <!-- En-tête de page : titre + boutons d'action -->
       <div class="page-header">
-        <h2 class="page-title"><span class="tq92-banner-ic" aria-hidden="true">{{ viewMetaOf(view).icon }}</span>{{ pageTitle }}</h2>
+        <h2 class="page-title"><span class="tq92-banner-ic" aria-hidden="true">{{ viewMetaOf(view).icon }}</span><span class="tq93-titles"><span>{{ pageTitle }}</span><small v-if="viewMetaOf(view).sub">{{ viewMetaOf(view).sub }}</small></span></h2>
         <div class="page-actions">
           <template v-if="view === 'home' || view === 'all' || view === 'done' || view === 'work'">
             <button type="button" class="btn-add" v-if="view !== 'done' && view !== 'work'" @click="toggleTaskForm">＋ Ajouter une tâche</button>
@@ -181,7 +173,252 @@
       </div>
 
       <!-- Tri / filtre des tâches (Accueil, Toutes les tâches, Terminés) -->
-      <section class="filters" v-if="ui.filtersOpen && (view === 'home' || view === 'all' || view === 'done' || view === 'work')">
+      <!-- ===== V93 : pages refaites d'après les maquettes ===== -->
+<section class="tq93 tq93-home" v-if="view==='home'">
+  <div class="q-welcome" v-if="showWelcomeBack"><div><h3>Bon retour !</h3><p>{{ welcomeBackDays }} jours sans passer. {{ overdueTasks.length ? overdueTasks.length+' tâches en retard, tes' : 'Tes' }} séries sont gardées.</p></div><div class="q-actions"><button type="button" class="q-btn q-warn" v-if="overdueTasks.length" @click="postponeOverdueToWeekend">Tout reporter à ce week-end</button><button type="button" class="q-btn q-ghost-warn" @click="dismissWelcomeBack">Plus tard</button></div></div>
+  <div class="q-grid2">
+    <div class="q-card"><h3>Humeur du jour</h3>
+      <div class="q-pills"><button type="button" v-for="f in MOOD_FACES" :key="f.v" :class="{on:todayMoodEntry && Number(todayMoodEntry.score)===f.v}" @click="quickMoodSet('score',f.v)">{{ f.l }}</button></div>
+      <div class="q-spoons"><span>Cuillères</span><button type="button" v-for="i in 5" :key="i" :class="{on:todayMoodEntry && todayMoodEntry.energy!=='' && todayMoodEntry.energy!=null && Number(todayMoodEntry.energy)>=i-1}" :aria-label="MOOD_ENERGY[i-1]" :title="MOOD_ENERGY[i-1]" @click="quickMoodSet('energy',i-1)"></button></div>
+      <div class="q-soft"><p>Peu de cuillères ? Passe en journée difficile.</p><button type="button" class="q-btn q-ghost-warn" @click="toggleLowEnergy">{{ lowEnergyToday ? 'Journée difficile : activée' : 'Journée difficile' }}</button></div>
+    </div>
+    <div class="q-card"><h3>{{ monthMoney.income>0 ? 'Il reste ce mois' : 'Dépensé ce mois' }}</h3>
+      <p class="q-big" v-if="monthMoney.income>0">{{ euro(monthMoney.left) }} <small>sur {{ euro(monthMoney.income) }}</small></p>
+      <p class="q-big" v-else>{{ euro(monthMoney.spent) }} <small>+ {{ euro(monthMoney.fixed) }} de charges fixes</small></p>
+      <div class="q-bar" v-if="monthMoney.income>0"><i :style="{width:Math.max(0,Math.min(100,monthMoney.left/monthMoney.income*100))+'%'}"></i></div>
+      <form class="q-form2" @submit.prevent="addSpend93"><label>J’ai dépensé <input v-model="spend93.amount" inputmode="decimal" placeholder="12,90"></label><label>Pour quoi <input v-model="spend93.label" placeholder="Courses"></label><button class="q-btn" type="submit">Ajouter</button></form>
+    </div>
+  </div>
+  <div class="q-card"><div class="q-head"><h3>Habitudes du jour</h3><small>{{ homeHabits.filter(h=>habitDoneToday(h)).length }} / {{ homeHabits.length }} faites</small></div>
+    <div class="q-cols3"><label class="q-check" v-for="h in homeHabits" :key="h.id"><input type="checkbox" :checked="habitDoneToday(h)" @change="toggleHomeHabit(h)"> <span>{{ h.title }}<small v-if="habitQuantity(h)"> {{ habitQuantity(h).done }}/{{ habitQuantity(h).max }}</small></span></label></div>
+    <div class="q-line" v-if="data.goodBadActions.some(a=>!a.archived)"><strong>Actions</strong><button type="button" v-for="a in data.goodBadActions.filter(a=>!a.archived)" :key="a.id" class="q-act" :class="a.kind==='bad'?'bad':'good'" @click="recordGoodBadAction(a)">{{ a.kind==='bad' ? '−' : '+' }}{{ formatPoints(actionNextPoints(a)) }} · {{ a.name }}</button><small>Les points montent à chaque répétition du jour</small></div>
+    <p class="q-malus" v-if="data.habits.some(h=>h.malus && !habitIsFinished(h))">Malus d’habitudes : <template v-for="(h,i) in data.habits.filter(h=>h.malus && !habitIsFinished(h))" :key="h.id"><button type="button" class="q-link" @click="penalizeHabit(h)">{{ h.title }}</button><span v-if="i < data.habits.filter(h=>h.malus && !habitIsFinished(h)).length-1"> · </span></template></p>
+  </div>
+  <div class="q-grid2">
+    <div class="q-card"><div class="q-head"><h3>Tâches du jour</h3><button type="button" class="q-link" @click="setTab('all')">Toutes</button></div>
+      <label class="q-check q-row" v-for="t in homeTasks.slice(0,6)" :key="t.id"><input type="checkbox" :checked="t.status==='done'" @change="toggleHomeTask(t)"> <span class="q-grow">{{ t.title }}</span><small>{{ t.category || '' }} · +{{ formatPoints(taskValue(t)) }}</small></label>
+      <p class="q-muted" v-if="!homeTasks.length">Rien de prévu aujourd’hui.</p>
+      <p class="q-muted" v-if="homeTasks.length>6">+ {{ homeTasks.length-6 }} autres dans Tâches</p>
+    </div>
+    <div class="q-card"><h3>Notes au pif</h3><form class="q-stack" @submit.prevent="addRandomNote()"><input v-model="randomNoteDraft" placeholder="Une idée à poser là…"><button class="q-btn" type="submit">Noter</button></form></div>
+  </div>
+  <button type="button" class="q-legacy-btn" @click="showLegacy=!showLegacy">{{ showLegacy ? 'Masquer' : 'Voir' }} le tableau de bord complet (ancienne vue)</button>
+</section>
+
+<section class="tq93 tq93-budget" v-if="view==='budget'">
+  <div class="q-seg"><button type="button" v-for="t in [{id:'month',l:'Ce mois'},{id:'fixed',l:'Charges fixes'},{id:'history',l:'Historique'},{id:'more',l:'Swile, espèces…'}]" :key="t.id" :class="{on:budget93Tab===t.id}" @click="budget93Tab=t.id; showLegacy = t.id==='more'">{{ t.l }}</button></div>
+  <div class="q-grid2" v-if="budget93Tab==='month'">
+    <div class="q-card"><h3>Ce mois</h3>
+      <p class="q-big" v-if="monthMoney.income>0">{{ euro(monthMoney.left) }} <small>restants sur {{ euro(monthMoney.income) }}</small></p>
+      <p class="q-big" v-else>{{ euro(monthMoney.spent+monthMoney.fixed) }} <small>sortis ce mois</small></p>
+      <div class="q-bar" v-if="monthMoney.income>0"><i :style="{width:Math.max(0,Math.min(100,monthMoney.left/monthMoney.income*100))+'%'}"></i></div>
+      <div class="q-kv"><span>Revenus du mois</span><span>{{ monthMoney.income>0 ? euro(monthMoney.income) : 'aucun noté' }}</span></div>
+      <div class="q-kv"><span>Charges fixes</span><button type="button" class="q-link" @click="budget93Tab='fixed'">{{ euro(monthMoney.fixed) }}</button></div>
+      <div class="q-kv"><span>Déjà dépensé</span><span>{{ euro(monthMoney.spent) }}</span></div>
+      <form class="q-form3" @submit.prevent="addSpend93"><label>J’ai dépensé <input v-model="spend93.amount" inputmode="decimal" placeholder="€"></label><label>Pour quoi <input v-model="spend93.label" placeholder="Courses"></label><label>Payé avec <select v-model="spend93.via"><option>Carte</option><option>Swile</option><option>Espèces</option></select></label><button class="q-btn" type="submit">−</button></form>
+    </div>
+    <div class="q-card"><h3>Dépenses de {{ new Date(today+'T12:00:00').toLocaleDateString('fr-FR',{month:'long'}) }}</h3>
+      <div class="q-kv" v-for="e in monthMoney.spentList.slice(0,30)" :key="e.id"><span>{{ e.label }}<small>{{ shortDate(e.date) }} · {{ e.via }}</small></span><span>{{ euro(Math.abs(e.amount)) }}</span></div>
+      <p class="q-muted" v-if="!monthMoney.spentList.length">Aucune dépense notée ce mois.</p>
+    </div>
+  </div>
+  <div class="q-card" v-if="budget93Tab==='fixed'"><h3>{{ monthMoney.fixedList.length }} charges · {{ euro(monthMoney.fixed) }} par mois</h3>
+    <details class="q-fold" v-for="g in fixedGroups" :key="g.name" open><summary>{{ g.name }} · {{ euro(g.total) }}</summary><div class="q-kv" v-for="r in g.items" :key="r.id"><span>{{ r.label }}<small v-if="r.end">jusqu’à {{ r.end }}</small></span><span>{{ euro(Math.abs(r.amount)) }}</span></div></details>
+    <form class="q-form3" @submit.prevent="addFixed93"><label>Nouvelle charge <input v-model="fixed93.label"></label><label>€ / mois <input v-model="fixed93.amount" inputmode="decimal"></label><label>Catégorie <select v-model="fixed93.category"><option v-for="c in data.budgetCategories" :key="c" :value="c">{{ c }}</option></select></label><button class="q-btn" type="submit">+</button></form>
+    <p class="q-muted">Pour mettre une charge en pause ou lui donner une date de fin : onglet « Swile, espèces… » puis Charges récurrentes.</p>
+  </div>
+  <div class="q-card" v-if="budget93Tab==='history'"><h3>6 derniers mois</h3>
+    <details class="q-fold" v-for="m in budgetHistory" :key="m.month"><summary>{{ new Date(m.month+'-15T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}) }} · {{ euro(m.spent) }} dépensés + {{ euro(m.fixed) }} fixes</summary><div class="q-kv" v-for="e in m.spentList" :key="e.id"><span>{{ e.label }}<small>{{ shortDate(e.date) }} · {{ e.via }}</small></span><span>{{ euro(Math.abs(e.amount)) }}</span></div></details>
+  </div>
+</section>
+
+<section class="tq93 tq93-notes" v-if="view==='random-notes' || view==='evening' || view==='usual-lists'">
+  <div class="q-card"><h3>Notes au pif</h3>
+    <form class="q-form3" @submit.prevent="addRandomNote()"><label class="q-grow">Une idée <input v-model="randomNoteDraft"></label><label>Type <select v-model="randomNoteNewType"><option value="">Sans type</option><option v-for="t in data.randomNoteTypes" :key="t" :value="t">{{ t }}</option></select></label><button class="q-btn" type="submit">Noter</button></form>
+    <div class="q-pills"><button type="button" :class="{on:notesTypeFilter==='*'}" @click="notesTypeFilter='*'">Toutes · {{ notes93.length }}</button><button type="button" v-for="(n,t) in notesTypeCounts" :key="t" :class="{on:notesTypeFilter===t}" @click="notesTypeFilter=t">{{ t || 'Sans type' }} · {{ n }}</button></div>
+    <div class="q-cols2"><div class="q-note" v-for="n in notes93Visible" :key="n.id"><div class="q-grow"><span>{{ n.title && n.title!==n.content ? n.title+' : ' : '' }}{{ n.content }}</span><small>{{ n.type || 'Sans type' }}</small></div><button type="button" class="q-link" @click="randomNoteToTask(n)">→ tâche</button> · <button type="button" class="q-link" @click="toggleRandomNoteArchive(n)">archiver</button></div></div>
+    <p class="q-muted" v-if="!notes93Visible.length">Aucune note.</p>
+  </div>
+  <div class="q-card" id="tq93-texts"><h3>Textes</h3>
+    <div class="q-split">
+      <div class="q-side"><button type="button" v-for="n in texts93" :key="n.id" :class="{on:textCurrent && textCurrent.id===n.id}" @click="textSel=n.id; textEdit=false">{{ n.title || 'Sans titre' }}</button><button type="button" class="q-side-muted" @click="textShowArchived=!textShowArchived; textSel=''">{{ textShowArchived ? '← Textes actifs' : '🗄 Archivés · '+data.textareas.filter(n=>n.archived).length }}</button><button type="button" class="q-btn q-outline" @click="newText93">+ Texte</button></div>
+      <div class="q-main" v-if="textCurrent">
+        <input class="q-title-input" v-model="textCurrent.title" placeholder="Titre">
+        <div class="q-pills"><button type="button" :class="{on:!textEdit}" @click="textEdit=false">👁 Lire</button><button type="button" :class="{on:textEdit}" @click="textEdit=true">✏️ Modifier</button></div>
+        <textarea v-if="textEdit" class="q-textarea" v-model="textCurrent.content" placeholder="# Titre&#10;- une ligne&#10;**gras**"></textarea>
+        <div v-else class="q-md" v-html="renderEveningMarkdown(textCurrent.content) || '<p>Texte vide</p>'"></div>
+        <small class="q-muted">Markdown : **gras**, *italique*, - listes, # titres.</small>
+        <div class="q-actions"><button type="button" class="q-btn q-outline" @click="textToUsualList(textCurrent)">☑ Transformer en liste</button><button type="button" class="q-btn q-outline" @click="toggleNoteArchive(textCurrent)">{{ textCurrent.archived ? 'Restaurer' : 'Archiver' }}</button><button type="button" class="q-btn q-outline q-danger" @click="removeTextarea(textCurrent)">Supprimer</button></div>
+      </div>
+      <p class="q-muted" v-else>Aucun texte ici.</p>
+    </div>
+  </div>
+  <div class="q-card" id="tq93-lists"><h3>Listes habituelles</h3>
+    <div class="q-split">
+      <div class="q-side"><button type="button" v-for="l in lists93" :key="l.id" :class="{on:listCurrent && listCurrent.id===l.id}" @click="listSel=l.id">{{ l.title || 'Sans titre' }} · {{ l.items.filter(x=>!x.heading).length }}</button><button type="button" class="q-side-muted" @click="listShowArchived=!listShowArchived; listSel=''">{{ listShowArchived ? '← Listes actives' : '🗄 Archivées · '+data.usualLists.filter(l=>l.archived).length }}</button><button type="button" class="q-btn q-outline" @click="newList93">+ Liste</button></div>
+      <div class="q-main" v-if="listCurrent">
+        <p class="q-muted" v-if="listCurrent.info">{{ listCurrent.info }}</p>
+        <div class="q-li" v-for="item in listCurrent.items" :key="item.id" :class="{head:item.heading}" @dragover.prevent @drop="dropUsualItem($event,listCurrent,item)">
+          <span class="q-grip" draggable="true" @dragstart="startUsualDrag($event,listCurrent,item)" @dragend="usualDragged=null" title="Glisser pour changer l’ordre">⠿</span>
+          <input v-if="!item.heading" type="checkbox" :checked="item.done" @change="toggleUsualItem(item)">
+          <input v-if="item._editing" class="q-inline" v-model="item.name" @keyup.enter="item._editing=false" @blur="item._editing=false">
+          <span v-else class="q-grow" :class="{done:item.done}" @click="item._editing=true">{{ item.name || 'Sans titre' }}</span>
+          <button type="button" class="q-x" @click="deleteUsualItem(listCurrent,item)" aria-label="Supprimer">×</button>
+        </div>
+        <form class="q-form3" @submit.prevent="addListItem93"><label class="q-grow">Ajouter un élément <input v-model="listNewItem"></label><button class="q-btn" type="submit">+</button></form>
+        <div class="q-actions"><button type="button" class="q-btn q-outline" @click="resetUsualList(listCurrent)">Tout décocher</button><button type="button" class="q-btn q-outline" @click="renameList93">Renommer la liste</button><button type="button" class="q-btn q-outline" @click="addUsualHeading(listCurrent)">+ Titre de section</button><button type="button" class="q-btn q-outline" @click="toggleUsualListArchive(listCurrent)">🗄 {{ listCurrent.archived ? 'Restaurer' : 'Archiver la liste' }}</button><button type="button" class="q-btn q-outline q-danger" @click="removeUsualList(listCurrent)">Supprimer</button></div>
+        <small class="q-muted">Clic sur un élément = il devient un champ à modifier. Glisse ⠿ pour changer l’ordre. × pour supprimer.</small>
+      </div>
+      <p class="q-muted" v-else>Aucune liste ici.</p>
+    </div>
+  </div>
+  <button type="button" class="q-legacy-btn" @click="showLegacy=!showLegacy">{{ showLegacy ? 'Masquer' : 'Voir' }} les réglages avancés (types de notes, favoris, recherche)</button>
+</section>
+
+<section class="tq93 tq93-menu" v-if="view==='menu'">
+  <div class="q-card"><h3>📝 Mes consignes du moment</h3><textarea class="q-textarea" v-model="data.menuRules" placeholder="Ex. 1 plat sans pâtes"></textarea><small class="q-muted">Modifiable à tout moment.</small></div>
+  <div class="q-seg"><button type="button" :class="{on:menuTab==='planning'}" @click="menuTab='planning'">Semaine</button><button type="button" :class="{on:menuTab==='dishes'}" @click="menuTab='dishes'">Mes plats · {{ data.dishes.length }}</button><button type="button" :class="{on:menuTab==='ingredients'}" @click="menuTab='ingredients'">Ingrédients · {{ data.ingredients.length }}</button><button type="button" @click="setTab('shopping')">🛒 Courses · {{ data.shoppingItems.filter(i=>!i.checked).length }}</button></div>
+  <div class="q-card" v-if="menuTab==='planning'">
+    <div class="q-head"><button type="button" class="q-btn q-outline" @click="menuWeekOffset--">←</button><strong>Semaine du {{ formatDate(menuWeekStart) }}</strong><button type="button" class="q-btn q-outline" @click="menuWeekOffset=0">Cette semaine</button><button type="button" class="q-btn q-outline" @click="menuWeekOffset++">→</button></div>
+    <div class="q-meal" v-for="day in menuWeekDays" :key="day.date" :class="{now:day.date===today}">
+      <strong>{{ day.label.slice(0,3) }} {{ shortDate(day.date) }}</strong>
+      <label v-for="kind in ['lunch','dinner']" :key="kind"><small>{{ kind==='lunch' ? '☀️ Midi' : '🌙 Soir' }}</small><input :value="mealSlot(day.date,kind).name || dishName(mealSlot(day.date,kind).dishId)" placeholder="—" list="tq93-dishes" @change="updateSimpleMeal(day.date,kind,$event.target.value)"></label>
+    </div>
+    <datalist id="tq93-dishes"><option v-for="d in data.dishes" :key="d.id" :value="d.name"></option></datalist>
+    <div class="q-actions"><button type="button" class="q-btn q-outline" @click="fillMealGaps">Compléter les trous au hasard</button><button type="button" class="q-btn q-outline" @click="addNeededIngredients">Ajouter les ingrédients aux courses</button></div>
+  </div>
+  <div class="q-grid2 q-top" v-if="menuTab==='dishes'">
+    <div class="q-card q-sticky"><h3>+ Nouveau plat <small>reste collé en haut</small></h3>
+      <div class="q-form2"><label>Nom <input v-model="dishDraft.name" placeholder="Ex. Gratin de poireaux"></label><label>Catégorie <select :value="dishDraft.categories[0]||''" @change="dishDraft.categories=$event.target.value?[$event.target.value]:[]"><option value="" :selected="!dishDraft.categories[0]">Sans catégorie</option><option v-for="c in dishCategoryList.filter(c=>c!=='Sans catégorie')" :key="c" :value="c">{{ c }}</option></select></label><label>Temps <select v-model="dishDraft.time"><option value="">—</option><option v-for="v in data.dishTimes" :key="v" :value="v">{{ v }}</option></select></label><label>Difficulté <select v-model="dishDraft.difficulty"><option value="">—</option><option v-for="v in data.dishDifficulties" :key="v" :value="v">{{ v }}</option></select></label></div>
+      <small class="q-muted">Ingrédients : tape pour chercher, clique pour ajouter. S’il n’existe pas, « + Créer » l’ajoute.</small>
+      <input v-model="dishIngSearch" placeholder="poireau…" @keyup.enter="createIngredientFromSearch">
+      <div class="q-pills"><button type="button" class="on" v-for="id in dishDraft.ingredientIds" :key="id" @click="dishDraft.ingredientIds=dishDraft.ingredientIds.filter(x=>x!==id)">{{ data.ingredients.find(i=>i.id===id)?.name }} ✓</button><button type="button" v-for="i in dishIngMatches" :key="i.id" @click="dishDraft.ingredientIds.push(i.id); dishIngSearch=''">{{ i.name }}</button><button type="button" v-if="dishIngSearch.trim()" @click="createIngredientFromSearch">+ Créer « {{ dishIngSearch.trim() }} »</button></div>
+      <button type="button" class="q-btn" @click="addDish">Créer</button>
+    </div>
+    <div class="q-card"><h3>Mes plats</h3>
+      <details class="q-fold" v-for="g in dishGroups93" :key="g.name" :open="dishGroups93.length<4"><summary>{{ g.name }} <small>{{ g.items.length }} plats</small></summary>
+        <div class="q-dish" v-for="d in g.items" :key="d.id">
+          <template v-if="dishSel===d.id"><input v-model="d.name"><div class="q-form2"><label>Temps <select v-model="d.time"><option value="">—</option><option v-for="v in data.dishTimes" :key="v" :value="v">{{ v }}</option></select></label><label>Difficulté <select v-model="d.difficulty"><option value="">—</option><option v-for="v in data.dishDifficulties" :key="v" :value="v">{{ v }}</option></select></label></div><div class="q-pills"><button type="button" class="on" v-for="i in dishIngredients(d)" :key="i.id" @click="toggleDishIngredient(d,i.id)">{{ i.name }} ×</button></div><input v-model="dishEditSearch" placeholder="Ajouter un ingrédient…"><div class="q-pills" v-if="dishEditSearch.trim()"><button type="button" v-for="i in data.ingredients.filter(i=>!(d.ingredientIds||[]).includes(i.id)&&i.name.toLocaleLowerCase().includes(dishEditSearch.toLocaleLowerCase())).slice(0,8)" :key="i.id" @click="toggleDishIngredient(d,i.id)">+ {{ i.name }}</button></div><div class="q-actions"><button type="button" class="q-btn" @click="dishSel=''; dishEditSearch=''">Enregistrer</button><button type="button" class="q-btn q-outline q-danger" @click="removeDish(d)">Supprimer</button></div></template>
+          <template v-else><div class="q-grow"><span>{{ d.favorite ? '★ ' : '' }}{{ d.name }} <button type="button" class="q-link" @click="dishSel=d.id" aria-label="Modifier">✏️</button></span><small>{{ [d.time,d.difficulty].filter(Boolean).join(' · ') }}</small></div><small class="q-right">{{ dishIngredients(d).map(i=>i.name).join(', ') }}</small></template>
+        </div>
+      </details>
+    </div>
+  </div>
+  <div class="q-grid2 q-top" v-if="menuTab==='ingredients'">
+    <div class="q-card"><h3>Ingrédients <small>coché = je l’ai à la maison</small></h3>
+      <details class="q-fold" v-for="g in ingGroups93" :key="g.name"><summary>{{ g.name }} <small>{{ g.items.length }}</small></summary>
+        <label class="q-check q-row" v-for="i in g.items" :key="i.id"><input type="checkbox" :checked="i.owned" @change="setIngredientOwned(i,$event.target.checked)"> <span class="q-grow">{{ i.name }}</span><small>{{ i.location }}</small><button type="button" class="q-link" @click.prevent="addIngredientToShopping(i)" title="Ajouter aux courses">🛒</button></label>
+      </details>
+    </div>
+    <div class="q-card q-sticky"><h3>+ Nouvel ingrédient</h3>
+      <div class="q-form2"><label>Nom <input v-model="ingredientDraft" placeholder="Ex. Poireaux" @keyup.enter="addIngredient"></label><label>Rayon <select v-model="ingredientCategoryDraft"><option v-for="c in ingredientCategoryList" :key="c" :value="c">{{ c }}</option></select></label><label>Où à la maison <select v-model="ingredientLocationDraft"><option value="">—</option><option v-for="l in data.ingredientLocations" :key="l" :value="l">{{ l }}</option></select></label></div>
+      <button type="button" class="q-btn" @click="addIngredient">Créer</button>
+      <small class="q-muted">Il est aussi créé tout seul quand tu l’ajoutes depuis un plat.</small>
+    </div>
+  </div>
+  <button type="button" class="q-legacy-btn" @click="showLegacy=!showLegacy">⚙️ {{ showLegacy ? 'Masquer' : 'Catégories, temps, difficultés, rayons, endroits et outils avancés' }}</button>
+</section>
+
+<section class="tq93 tq93-shopping" v-if="view==='shopping'">
+  <div class="q-card"><form class="q-form3" @submit.prevent="shoppingAddMode='free'; addShoppingItem()"><label class="q-grow">Ajouter <input v-model="shoppingDraft" placeholder="Ex. lait" list="tq93-ing"></label><label>Rayon <select v-model="shoppingCategoryDraft"><option v-for="c in ingredientCategoryList" :key="c" :value="c">{{ c }}</option></select></label><label>Magasin <input v-model="shoppingStoreDraft" list="shopping-stores" placeholder="Lidl"></label><label>Prix estimé <input type="number" min="0" step="0.01" v-model.number="shoppingEstimatedDraft" placeholder="€"></label><button class="q-btn" type="submit">+</button></form><datalist id="tq93-ing"><option v-for="i in data.ingredients" :key="i.id" :value="i.name"></option></datalist></div>
+  <div class="q-card q-filterbar"><span>Afficher</span><div class="q-pills"><button type="button" v-for="o in [{id:'todo',l:'À prendre'},{id:'cart',l:'Dans le panier'},{id:'all',l:'Tout'}]" :key="o.id" :class="{on:shoppingView===o.id}" @click="shoppingView=o.id">{{ o.l }}<template v-if="o.id!=='all'"> · {{ data.shoppingItems.filter(i=>o.id==='cart'?i.checked:!i.checked).length }}</template></button></div><span>Ranger par</span><div class="q-pills"><button type="button" v-for="o in [{id:'store',l:'Magasin'},{id:'category',l:'Catégorie'},{id:'price',l:'Prix'}]" :key="o.id" :class="{on:shoppingGroupBy===o.id}" @click="shoppingGroupBy=o.id">{{ o.l }}</button></div></div>
+  <div class="q-card">
+    <details class="q-fold" v-for="g in groupedShopping" :key="g.name" open><summary>{{ g.name }} <small>· ~{{ euro(shoppingGroupTotal(g)) }}</small></summary>
+      <label class="q-check q-row" v-for="item in g.items" :key="item.id"><input type="checkbox" :checked="item.checked" @change="checkShoppingItem(item)"> <span class="q-grow" :class="{done:item.checked}">{{ item.name }}<small v-if="item.quantity"> · {{ item.quantity }}</small></span><small>{{ shoppingGroupBy==='store' ? (item.category || 'Sans catégorie') : (item.store || 'Sans magasin') }} · ~{{ euro(item.estimatedPrice) }}</small><button type="button" class="q-x" @click.prevent="removeShoppingItem(item)" aria-label="Retirer">×</button></label>
+    </details>
+    <p class="q-muted" v-if="!groupedShopping.length">{{ data.shoppingItems.length ? 'Rien dans cette vue.' : 'La liste est vide.' }}</p>
+  </div>
+  <div class="q-card"><div class="q-kv"><span>Total estimé</span><span>~{{ euro(groceryExpected) }}</span></div><div class="q-kv"><span>Budget courses</span><span>reste {{ euro(groceryRemaining) }} sur <input class="q-mini" type="number" min="0" v-model.number="data.groceryBudget"> €</span></div><button type="button" class="q-btn" :disabled="!data.shoppingItems.some(i=>i.checked)" @click="finishShopping">Terminer les courses</button></div>
+  <div class="modal-backdrop" v-if="shoppingPriceItem"><div class="modal form-panel" role="dialog" aria-modal="true"><h2>Prix définitif : {{ shoppingPriceItem.name }}</h2><label>Montant payé (€)<input type="number" min="0" step="0.01" v-model.number="shoppingPriceInput" @keyup.enter="confirmShoppingPrice"></label><div class="form-actions"><button type="button" @click="confirmShoppingPrice">Valider l'achat</button><button type="button" @click="shoppingPriceItem=null">Annuler</button></div></div></div>
+  <button type="button" class="q-legacy-btn" @click="showLegacy=!showLegacy">{{ showLegacy ? 'Masquer' : 'Voir' }} les outils avancés (prix définitifs, quantités, recherche)</button>
+</section>
+
+<section class="tq93 tq93-rewards" v-if="view==='rewards' || view==='inventory'">
+  <div class="q-solde"><div><small>Solde</small><strong>{{ formatPoints(balance) }} pts</strong></div><div><small>Épargné au total</small><strong>{{ formatPoints(data.rewards.reduce((s,r)=>s+(Number(r.saved)||0),0)) }} pts</strong></div><button type="button" class="q-btn q-light" @click="openRewardForm()">+ Récompense</button></div>
+  <div class="q-pills q-catpills"><button type="button" :class="{on:rewardCat93==='*'}" @click="rewardCat93='*'">Toutes · {{ data.rewards.length }}</button><button type="button" v-for="c in rewardCatNames" :key="c" :style="{'--rc':rewardCatColor(c)}" class="q-cat" :class="{on:rewardCat93===c}" @click="rewardCat93=c">{{ rewardIcon(c) }} {{ c }} · {{ data.rewards.filter(r=>r.category===c).length }}</button></div>
+  <div class="q-rewards">
+    <article class="q-reward" v-for="r in rewards93" :key="r.id" :style="{'--rc':rewardCatColor(r.category)}" :class="{fav:r.favorite}">
+      <span class="q-fav-tag" v-if="r.favorite">★ Favorite</span>
+      <div class="q-rhead"><span class="q-ricon">{{ rewardIcon(r.category) }}</span><div><strong>{{ r.name }}</strong><small>{{ r.category || 'Sans catégorie' }}</small></div></div>
+      <div class="q-rbar"><i :style="{width:rewardPct(r)+'%'}"></i></div>
+      <div class="q-kv"><b>{{ formatPoints(r.saved) }} / {{ formatPoints(r.cost) }} pts</b><span>{{ rewardPct(r) }} %</span></div>
+      <label class="q-check" v-for="c in (r.conditions||[])" :key="c.id"><input type="checkbox" v-model="c.done"> <span>{{ c.text }}</span></label>
+      <div class="q-actions"><button type="button" class="q-btn q-outline" @click="depositReward(r)">🐷 Épargner</button><button type="button" class="q-btn q-outline" @click="toggleRewardFavorite(r)" :aria-label="r.favorite?'Retirer la favorite':'Mettre en favorite'">{{ r.favorite ? '★' : '☆' }}</button><button type="button" class="q-btn q-outline" @click="openRewardForm(r)" aria-label="Modifier">✏️</button><button type="button" class="q-btn" v-if="canClaimReward(r)" @click="claimReward(r)">Obtenir</button></div>
+    </article>
+  </div>
+  <div class="q-card q-inv"><h3>🎒 À utiliser</h3>
+    <div class="q-invrow" v-for="item in unusedInventory" :key="item.id"><span class="q-ricon">{{ rewardIcon(item.category) }}</span><div class="q-grow"><strong>{{ item.name }}</strong><small>achetée le {{ formatDate(item.date) }} · {{ item.cost }} pts</small></div><button type="button" class="q-btn" @click="setInventoryUsed(item,true)">Utiliser</button></div>
+    <p class="q-muted" v-if="!unusedInventory.length">Rien à utiliser pour l’instant.</p>
+  </div>
+  <details class="q-card q-fold"><summary>Déjà utilisées · {{ usedInventory.length }}</summary><div class="q-invrow used" v-for="item in usedInventory" :key="item.id"><span class="q-ricon">{{ rewardIcon(item.category) }}</span><div class="q-grow"><strong>{{ item.name }}</strong><small>utilisée le {{ formatDate(item.usedAt||item.date) }}</small></div><button type="button" class="q-link" @click="setInventoryUsed(item,false)">remettre</button></div></details>
+  <button type="button" class="q-legacy-btn" @click="showLegacy=!showLegacy">{{ showLegacy ? 'Masquer' : 'Voir' }} les outils avancés (catégories, solde, remboursement)</button>
+</section>
+
+<section class="tq93 tq93-mood" v-if="view==='mood'">
+  <div class="q-grid2 q-top">
+    <form class="q-card" @submit.prevent="saveMood"><h3>Mon humeur</h3>
+      <div class="q-line"><span>Pour le</span><div class="q-pills"><button type="button" :class="{on:moodForm.date===today}" @click="pickMoodDay(today)">Aujourd’hui</button><button type="button" :class="{on:moodForm.date===dateAdd(today,-1)}" @click="pickMoodDay(dateAdd(today,-1))">Hier</button><label class="q-datepill">📅 <input type="date" :max="today" :value="moodForm.date" @change="pickMoodDay($event.target.value)"></label></div></div>
+      <div class="q-faces"><button type="button" v-for="f in MOOD_FACES" :key="f.v" :class="{on:Number(moodForm.score)===f.v}" @click="moodForm.score=f.v"><span v-html="moodFaceSvg(f.v,36)"></span>{{ f.l }}</button></div>
+      <h4>Énergie (cuillères)</h4>
+      <div class="q-pills"><button type="button" v-for="(l,i) in MOOD_ENERGY" :key="i" :class="{on:String(moodForm.energy)===String(i)}" @click="moodForm.energy=i">{{ l }}</button></div>
+      <details class="q-fold" v-if="data.moodTypes.length"><summary>Humeurs précises (facultatif)</summary><div class="q-pills"><label v-for="t in data.moodTypes" :key="t.id" class="q-chipcheck" :style="{'--c':t.color}" :class="{on:moodForm.moodIds.includes(t.id)}"><input type="checkbox" :value="t.id" v-model="moodForm.moodIds">{{ t.name }}</label></div></details>
+      <label>Un mot (facultatif) <input v-model="moodForm.note"></label>
+      <button type="submit" class="q-btn">{{ moodForm.id ? 'Mettre à jour' : 'Enregistrer' }}</button>
+    </form>
+    <div class="q-card"><div class="q-head"><button type="button" class="q-link" @click="moveMoodMonth(-1)">←</button><h3>{{ moodMonthDays.title }}</h3><button type="button" class="q-link" @click="moveMoodMonth(1)">→</button></div>
+      <div class="q-moodcal"><span class="wd" v-for="(d,i) in ['L','M','M','J','V','S','D']" :key="'w'+i">{{ d }}</span><template v-for="(date,i) in moodMonthDays.cells" :key="i"><span v-if="!date"></span><button v-else type="button" :class="{low:moodDayEnergy(date)!==null && moodDayEnergy(date)<=1, sel:moodForm.date===date, future:date>today}" @click="pickMoodDay(date)"><small>{{ Number(date.slice(8)) }}</small><span v-if="moodDayScore(date)!==null" v-html="moodFaceSvg(moodDayScore(date),26)"></span><span v-else class="empty"></span></button></template></div>
+      <small class="q-muted">Contour noir = « plus du tout » ou « presque plus » de cuillères. Clic sur un jour vide (pointillés) = le remplir après coup.</small>
+    </div>
+  </div>
+  <button type="button" class="q-legacy-btn" @click="showLegacy=!showLegacy">{{ showLegacy ? 'Masquer' : 'Voir' }} le journal détaillé, les questions et le graphique</button>
+</section>
+
+<section class="tq93 tq93-agenda" v-if="view==='calendar'">
+  <div class="q-card"><form class="q-form3" @submit.prevent="addQuickAppointment"><label class="q-grow">Quoi <input v-model="quickAppt.title" placeholder="Ex. Soirée JDR"></label><label>Quand <input type="date" v-model="quickAppt.date"></label><label>Catégorie <select v-model="quickAppt.categoryId"><option value="">Sans catégorie</option><option v-for="c in data.appointmentCategories" :key="c.id" :value="c.id">{{ c.name }}</option></select></label><button class="q-btn" type="submit">Ajouter</button></form></div>
+  <div class="q-card">
+    <div class="q-head"><div class="q-pills"><span class="q-tag" v-for="c in data.appointmentCategories" :key="c.id" :style="{background:c.color}">{{ c.name }}</span></div><button type="button" class="q-btn q-outline" @click="addApptCategory93">+ Catégorie</button></div>
+    <div class="q-head"><button type="button" class="q-btn q-outline" @click="moveAgendaMonth(-1)">←</button><h3>{{ agendaGrid.title }}</h3><button type="button" class="q-btn q-outline" @click="agendaMonth93=''">Aujourd’hui</button><button type="button" class="q-btn q-outline" @click="moveAgendaMonth(1)">→</button></div>
+    <div class="q-cal"><span class="wd" v-for="d in ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim']" :key="d">{{ d }}</span><template v-for="(date,i) in agendaGrid.cells" :key="i"><span v-if="!date"></span><div v-else class="q-calday" :class="{now:date===today}" :style="alterDayFor(date)?{'--al':alterDayFor(date).color}:{}" @click.self="quickAppt.date=date"><small @click="quickAppt.date=date">{{ Number(date.slice(8)) }}</small><button type="button" class="q-ev" v-for="a in apptsOnDay(date)" :key="a.id" :style="{background:apptColor(a)}" @click="openAppointment(a)">{{ a.title }}</button></div></template></div>
+    <small class="q-muted">Clic sur un jour = il devient la date du formulaire. Clic sur un rendez-vous = le modifier. Le liseré coloré = l’alter du jour.</small>
+  </div>
+  <button type="button" class="q-legacy-btn" @click="showLegacy=!showLegacy">{{ showLegacy ? 'Masquer' : 'Voir' }} « Ma journée », la semaine et les réglages avancés</button>
+</section>
+
+<section class="tq93 tq93-sport" v-if="view==='sport'">
+  <a class="q-fit" :href="fitQuestUrl" target="_blank" rel="noopener"><span>🏋️</span><div><strong>Ouvrir Fit Quest</strong><small>Programmes, séances détaillées, exercices. S’ouvre dans un nouvel onglet, mêmes points.</small></div><b>→</b></a>
+  <div class="q-grid2 q-top">
+    <form class="q-card" @submit.prevent="logSport93"><h3>Noter une activité</h3><div class="q-pills"><button type="button" v-for="s in SPORT93" :key="s.k" :class="{on:sport93.kind===s.k}" @click="sport93.kind=s.k">{{ s.l }}</button></div><div class="q-form3"><label class="q-grow">Durée (min) <input type="number" min="1" v-model.number="sport93.minutes"></label><button class="q-btn" type="submit">Valider</button></div><small class="q-muted">Cette semaine : {{ sportWeek93.n }} séance(s) · +{{ formatPoints(sportWeek93.pts) }} pts</small></form>
+    <div class="q-card"><h3>Poids</h3><p class="q-big">{{ weightLatest ?? '—' }} kg <small v-if="data.weightSettings && data.weightSettings.target">objectif {{ data.weightSettings.target }} kg</small></p>
+      <svg v-if="weightSpark" viewBox="0 0 400 100" class="q-spark" preserveAspectRatio="none"><polyline :points="weightSpark.pts" fill="none" stroke="#1f4d43" stroke-width="3"/><line x1="0" x2="400" :y1="weightSpark.ty" :y2="weightSpark.ty" stroke="#84cc16" stroke-dasharray="6 6" stroke-width="2"/></svg>
+      <form class="q-form3" @submit.prevent="weightForm.date=today; saveWeight()"><label class="q-grow">Nouvelle pesée <input type="number" step="0.1" min="20" max="300" v-model.number="weightForm.weight" placeholder="kg"></label><button class="q-btn" type="submit">Noter</button></form>
+      <small class="q-muted">Dernières : <template v-for="(w,i) in weightRecent.slice(0,4)" :key="w.id">{{ shortDate(w.date) }} {{ w.weight }} kg<template v-if="i<Math.min(3,weightRecent.length-1)"> · </template></template></small>
+    </div>
+  </div>
+  <button type="button" class="q-legacy-btn" @click="showLegacy=!showLegacy">{{ showLegacy ? 'Masquer' : 'Voir' }} le générateur de séances et l’historique</button>
+</section>
+
+<section class="tq93 tq93-alters" v-if="view==='alters'">
+  <div class="q-grid2 q-top">
+    <form class="q-card" @submit.prevent="saveAlterReview(); prepAlterReview(alterReviewForm.date)"><h3>Bilan · {{ formatLongDate(alterReviewForm.date || dateAdd(today,-1)) }}</h3>
+      <div class="q-line"><span>Journée de</span><select :value="alterReviewForm.alterId" @change="setReviewAlter($event.target.value)"><option value="">—</option><option v-for="a in data.alters" :key="a.id" :value="a.id">{{ a.name }}</option></select><label class="q-datepill">📅 <input type="date" :max="dateAdd(today,-1)" :value="alterReviewForm.date" @change="prepAlterReview($event.target.value)"></label></div>
+      <label class="q-check q-row" v-for="[k,label] in alterReviewQuestions" :key="k"><input type="checkbox" :checked="alterReviewForm[k]===true" @change="alterReviewForm[k]=$event.target.checked"> <span>{{ label }}</span></label>
+      <textarea class="q-textarea" v-model="alterReviewForm.notes" placeholder="Un mot sur la journée…"></textarea>
+      <button type="submit" class="q-btn q-wide">Enregistrer le bilan</button>
+      <small class="q-muted">Le bilan se fait le lendemain (règle de l’appli).</small>
+    </form>
+    <div class="q-card"><h3>Semaine</h3>
+      <div class="q-week"><div v-for="d in alterWeekDays" :key="d.date"><small>{{ new Date(d.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short'}) }}</small><span :style="{background:d.alter?.color||'#eef2f0'}"></span><small>{{ d.alter?.name || '—' }}</small></div></div>
+      <div class="q-pills"><span class="q-tag" v-for="a in data.alters" :key="a.id" :style="{background:a.color}">{{ a.name }}</span></div>
+    </div>
+  </div>
+  <div class="q-card q-half"><h3>Derniers bilans</h3>
+    <div class="q-kv" v-for="r in lastAlterReviews" :key="r.id||r.date" @click="prepAlterReview(r.date)" style="cursor:pointer"><span>{{ shortDate(r.date) }} · <span class="q-tag" :style="{background:alterColor(r.alterId)}">{{ r.name || '—' }}</span><small v-if="r.notes">{{ r.notes }}</small></span><span>{{ alterReviewScore(r) }} ✓</span></div>
+    <small class="q-muted">Clic sur un jour = voir et modifier son bilan.</small>
+  </div>
+  <button type="button" class="q-legacy-btn" @click="showLegacy=!showLegacy">{{ showLegacy ? 'Masquer' : 'Voir' }} les réglages des alters (jours, questions, activités)</button>
+</section>
+
+<section class="filters" v-if="ui.filtersOpen && (view === 'home' || view === 'all' || view === 'done' || view === 'work')" :class="{'tq93-legacy-hidden':!showLegacy}">
         <div class="filters-row">
           <div class="suggest-box"><input type="search" @focus="taskSuggestFocused=true" @blur="taskSuggestFocused=false" v-model="filters.search" placeholder="Rechercher…" autocomplete="off"><div class="suggest-options" v-if="taskSuggestFocused && taskSuggestions.length"><button type="button" v-for="task in taskSuggestions" :key="task.id" @mousedown.prevent="filters.search=task.title;taskSuggestFocused=false">{{task.title}}</button></div></div>
 
@@ -473,7 +710,7 @@
     </div>
 
 
-    <section class="view alters-view" v-if="view==='alters'">
+    <section class="view alters-view" v-if="view==='alters'" :class="{'tq93-legacy-hidden':!showLegacy}">
       <h2>Alters</h2><div class="subtabs"><button :class="{active:alterTab==='planning'}" @click="alterTab='planning'">Liste et calendrier</button><button :class="{active:alterTab==='history'}" @click="alterTab='history'">Bilans des journées</button><button :class="{active:alterTab==='activities'}" @click="alterTab='activities'">Idées d’activités</button></div>
       <template v-if="alterTab==='planning'"><form class="tq-panel" @submit.prevent="saveAlter"><h3>{{alterForm.id?'Modifier':'Ajouter'}} un alter</h3><label>Nom <input v-model="alterForm.name" required></label><label>Couleur <input type="color" v-model="alterForm.color"></label><button type="submit">Enregistrer</button><button v-if="alterForm.id" type="button" @click="alterForm.id='';alterForm.name=''">Annuler</button></form>
         <div v-for="a in data.alters" :key="a.id" class="tq-entry"><span class="alter-dot" :style="{background:a.color}"></span><strong>{{a.name}}</strong><button @click="editAlter(a)">Modifier</button><button @click="removeAlter(a)">Supprimer</button></div>
@@ -491,7 +728,7 @@
     </section>
     <div class="modal-backdrop" v-if="alterReviewForm.open"><section class="modal form-panel" role="dialog" aria-modal="true"><h2>Bilan de la journée de {{alterReviewForm.name}}</h2><p>{{weekDate(alterReviewForm.date)}}</p><div v-for="q in alterReviewQuestions" :key="q[0]" class="alter-review-question"><strong>{{q[1]}}</strong><select v-model="alterReviewForm[q[0]]"><option :value="null">Non renseigné</option><option :value="true">Oui</option><option :value="false">Non</option></select></div><label>Note facultative <textarea v-model="alterReviewForm.notes"></textarea></label><div class="form-actions"><button type="button" @click="saveAlterReview">Enregistrer le bilan</button><button type="button" @click="dismissAlterReview">Fermer sans enregistrer</button></div></section></div>
     
-    <section class="view mood-view" v-if="view==='mood'"><form class="tq-panel tq92-quickmood" @submit.prevent="saveMood"><h3>⚡ Relevé rapide</h3>
+    <section class="view mood-view" v-if="view==='mood'" :class="{'tq93-legacy-hidden':!showLegacy}"><form class="tq-panel tq92-quickmood" @submit.prevent="saveMood"><h3>⚡ Relevé rapide</h3>
 <div class="tq92-seg"><button type="button" :class="{active:moodForm.date===today}" @click="setMoodDateOffset(0)">Aujourd’hui</button><button type="button" :class="{active:moodForm.date===dateAdd(today,-1)}" @click="setMoodDateOffset(-1)">Hier</button><label class="tq92-seg-label">Autre jour <input type="date" v-model="moodForm.date"></label></div>
 <p class="tq92-q">Énergie (cuillères)</p><div class="tq92-energy"><button type="button" v-for="(lbl,i) in MOOD_ENERGY" :key="i" :class="{active:String(moodForm.energy)===String(i)}" @click="moodForm.energy=i">{{ '🥄'.repeat(i) || '∅' }}<span>{{ lbl }}</span></button></div>
 <p class="tq92-q">Humeur</p><div class="tq92-moodchips"><label v-for="t in data.moodTypes" :key="t.id" :style="{'--c':t.color}" :class="{on:moodForm.moodIds.includes(t.id)}"><input type="checkbox" :value="t.id" v-model="moodForm.moodIds">{{ t.name }}</label></div>
@@ -505,7 +742,7 @@
       <div class="tq-panel"><h3>Historique</h3><article v-for="e in [...data.moodEntries].sort((a,b)=>b.date.localeCompare(a.date))" :key="e.id" class="tq-entry"><strong>{{weekDate(e.date)}}</strong><span :style="{color:e.moodColor}">{{e.moodName||'Sans humeur'}}</span><strong>{{e.score}} / 5 · Tonalité {{moodTone(e).toFixed(1)}}</strong><span>{{e.note}}</span><button @click="editMoodEntry(e)">Modifier</button><button @click="removeMoodEntry(e)">Supprimer</button></article></div>
     </section>
     <div class="modal-backdrop" v-if="false && moodPromptOpen && !alterReviewForm.open && !pendingAppointment && !apptForm.open"><section class="modal form-panel" role="dialog" aria-modal="true"><h2 v-if="moodPromptDate===today">{{String(data.moodReminderHour).padStart(2,'0')}} h · Humeur du jour</h2><h2 v-else>Humeur de la veille oubliée</h2><p v-if="moodPromptDate===today">Tu peux renseigner ton humeur et une note aujourd'hui.</p><p v-else>Le bilan du {{formatDate(moodPromptDate)}} n'a pas été renseigné. Tu peux le compléter maintenant.</p><button @click="openMoodPrompt">Ouvrir le journal</button><button @click="dismissMoodPrompt">Plus tard</button></section></div>
-    <section class="view calendar-view" v-if="view==='calendar'">
+    <section class="view calendar-view" v-if="view==='calendar'" :class="{'tq93-legacy-hidden':!showLegacy}">
       <div class="v60-tabs"><button @click="dayView='calendar'" :class="{active:dayView==='calendar'}">Calendrier</button><button @click="dayView='day'" :class="{active:dayView==='day'}">📅 Ma journée</button></div>
       <section v-if="dayView==='day'" class="v60-day v59-hub"><h3>Ma journée · {{formatDate(today)}}</h3>
         <details open class="v62-day-section"><summary>🔔 Débuts, échéances et jalons ({{dayMilestones.length}})</summary>
@@ -531,7 +768,7 @@
     <div class="modal-backdrop" v-if="false && pendingDeadlineAlert && !pendingAppointment && !apptForm.open"><section class="modal form-panel" role="dialog" aria-modal="true"><h2>⚠️ Attention, échéance proche</h2><p>Le rendez-vous « {{pendingDeadlineAlert.a.title}} » est lié à <strong>{{linkedLabel(pendingDeadlineAlert.a)}}</strong>.</p><p>Fin prévue : <strong>{{weekDate(pendingDeadlineAlert.a.end)}}</strong>. Rappel : {{pendingDeadlineAlert.days===0?'jour de fin':'J-'+pendingDeadlineAlert.days}}.</p><button type="button" @click="acknowledgeDeadlineAlert(pendingDeadlineAlert)">J’ai pris connaissance</button><button type="button" @click="openAppointment(pendingDeadlineAlert.a)">Voir le rendez-vous</button></section></div>
     <div class="modal-backdrop" v-if="false && pendingAppointment"><section class="modal form-panel" role="dialog" aria-modal="true"><h2>Rendez-vous à confirmer</h2><p>As-tu effectué « {{pendingAppointment.title}} » ({{formatDate(pendingAppointment.start)}} au {{formatDate(pendingAppointment.end)}}) ?</p><button v-if="pendingAppointment.status==='pending'" @click="confirmAppointment(pendingAppointment,true)">Oui, effectué</button><button v-if="pendingAppointment.status==='pending'" @click="confirmAppointment(pendingAppointment,false)">Non, reporter</button><div v-if="pendingAppointment.status==='postpone'"><label>Nouvelle date <input type="date" v-model="postponeDate" :min="today"></label><button @click="rescheduleAppointment(pendingAppointment)">Confirmer le report</button><button @click="confirmAppointment(pendingAppointment,true)">Finalement effectué</button></div></section></div>
     <!-- ============ ACCUEIL : prochaine récompense + Aujourd'hui / À venir ============ -->
-    <section class="view view-home" v-if="view === 'home'">
+    <section class="view view-home" v-if="view === 'home'" :class="{'tq93-legacy-hidden':!showLegacy}">
 <section class="tq92-welcome" v-if="showWelcomeBack"><div><strong>👋 Bon retour !</strong><p>Ça fait {{ welcomeBackDays }} jours. Les retards, ce n’est pas grave : choisis juste une chose pour aujourd’hui.</p></div><div class="tq92-welcome-actions"><button type="button" @click="setTab('habits')">Mes habitudes</button><button type="button" v-if="!lowEnergyToday" @click="toggleLowEnergy">🔋 Journée difficile</button><button type="button" class="tq92-ghost" @click="dismissWelcomeBack">Masquer</button></div></section>
 <section class="tq92-spend"><div><small>💸 Dépensé ce mois</small><strong>{{ money(spentThisMonth) }} €</strong></div><form @submit.prevent="addQuickSpend"><input v-model="quickSpend.label" placeholder="Quoi ?" aria-label="Libellé de la dépense"><input v-model="quickSpend.amount" inputmode="decimal" placeholder="€" aria-label="Montant" class="tq92-amount"><button type="submit">＋</button></form></section>
 
@@ -784,7 +1021,7 @@
       </div>
     </section>
 
-    <section class="view view-random-notes" v-if="view === 'random-notes'">
+    <section class="view view-random-notes" v-if="view === 'random-notes'" :class="{'tq93-legacy-hidden':!showLegacy}">
       <h3>Notes au pif</h3>
       <div class="random-note-create"><textarea v-model="randomNoteDraft" rows="2" placeholder="Une idée, un truc à noter…"></textarea><select v-model="randomNoteNewType" aria-label="Type de note"><option value="">Sans type</option><option v-for="type in data.randomNoteTypes" :key="type" :value="type">{{type}}</option></select><button type="button" @click="addRandomNote()">＋ Ajouter</button></div>
       <details class="config-fold random-note-config"><summary>⚙ Gérer les types de notes</summary>
@@ -806,7 +1043,7 @@
       </section>
       <p v-if="!randomNoteGroups.length">Aucune note dans cette sélection.</p>
     </section>
-    <section class="view view-evening" v-if="view === 'evening'">
+    <section class="view view-evening" v-if="view === 'evening'" :class="{'tq93-legacy-hidden':!showLegacy}">
       <p>Crée plusieurs notes Markdown indépendantes, avec un titre et une sauvegarde automatique.</p>
       <div class="textarea-layout"><nav class="textarea-toc" v-if="visibleNotes.length" aria-label="Sommaire des notes"><strong>Table des matières</strong><a v-for="(note,i) in visibleNotes" :key="note.id" :href="'#note-'+note.id">{{note.title || 'Sans titre'}}</a></nav><div class="textarea-content">
       <div class="evening-actions"><button type="button" @click="addTextarea">＋ Nouvelle textarea</button><button type="button" @click="showArchivedNotes=!showArchivedNotes">{{showArchivedNotes ? 'Voir les notes actives' : 'Archives ('+data.textareas.filter(n=>n.archived).length+')'}}</button></div>
@@ -818,7 +1055,7 @@
       </article>
       </div></div>
     </section>
-    <section class="view view-usual-lists" v-if="view === 'usual-lists'">
+    <section class="view view-usual-lists" v-if="view === 'usual-lists'" :class="{'tq93-legacy-hidden':!showLegacy}">
       <div class="usual-lists-head"><p>Listes réutilisables sans points. Les cases restent cochées jusqu'à leur réinitialisation.</p><button type="button" @click="addUsualList">＋ Nouvelle liste</button><button type="button" @click="showArchivedUsualLists=!showArchivedUsualLists">{{ showArchivedUsualLists ? "Voir les listes actives" : "Archives ("+data.usualLists.filter(l=>l.archived).length+")" }}</button></div>
       <article class="usual-list" v-for="(list,index) in data.usualLists.filter(l=>!!l.archived===showArchivedUsualLists)" :key="list.id">
         <div class="usual-list-head">
@@ -1261,7 +1498,7 @@
       </div>
     </section>
 
-    <section class="view view-sport v52-sport" v-if="view==='sport'">
+    <section class="view view-sport v52-sport" v-if="view==='sport'" :class="{'tq93-legacy-hidden':!showLegacy}">
 <section class="v52-card" style="max-width:680px;margin:12px auto;padding:24px"><h2>🏃 Sport Quest</h2><p>Le sport et le bien-être ont désormais leur propre application : séances guidées, objectifs, repas, hydratation et suivi du poids.</p><div style="display:flex;gap:12px;flex-wrap:wrap"><a class="tq-sportquest-link" href="/fitquest/index.html" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 18px;border-radius:10px;background:#c6f36e;color:#19251b;font-weight:800;text-decoration:none;max-width:100%;box-sizing:border-box">Ouvrir Sport Quest →</a> <a class="tq-sportquest-link" href="/fitquest/index.html?view=weight" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 18px;border-radius:10px;background:#c6f36e;color:#19251b;font-weight:800;text-decoration:none;max-width:100%;box-sizing:border-box">Suivi du poids</a></div><p class="hint" style="margin-top:16px">Tu peux reprendre les anciennes mesures et ton objectif de poids depuis Sport Quest. Les données et l’historique d’origine restent dans To Do Quest.</p></section>
 </section>
 
@@ -1322,7 +1559,7 @@
         <div class="v53-actions"><button type="button" @click="setTab('menu')">Voir le menu</button><button type="button" @click="setTab('sport')">Ouvrir Sport Quest</button></div>
       </section>
     </section>
-    <section class="view view-menu" v-if="view==='menu'">
+    <section class="view view-menu" v-if="view==='menu'" :class="{'tq93-legacy-hidden':!showLegacy}">
       <div class="subtabs"><button v-for="t in [{id:'planning',name:'Planning'},{id:'dishes',name:'Plats'},{id:'ingredients',name:'Ingrédients'}]" :key="t.id" type="button" :class="{active:menuTab===t.id}" @click="menuTab=t.id">{{ t.name }}</button></div>
       <template v-if="menuTab==='planning'">
       <div class="tq-menu-mode"><label><input type="checkbox" v-model="menuSimple"> Mode simplifié</label></div>
@@ -1393,12 +1630,12 @@
         </details></section>
       <div class="modal-backdrop" v-if="pendingMeal"><div class="modal meal-confirm" role="dialog" aria-modal="true"><h2>Ingrédients à vérifier</h2><p>Ces ingrédients sont marqués comme absents. Coche ceux que tu possèdes avant de confirmer.</p><label v-for="id in pendingMeal.missingIds" :key="id" class="inventory-check"><input type="checkbox" v-model="data.ingredients.find(i=>i.id===id).owned"> {{ data.ingredients.find(i=>i.id===id)?.name }}</label><p>Les ingrédients restant absents seront ajoutés à la liste de courses.</p><button type="button" @click="confirmDishMissing">Confirmer et placer le plat</button><button type="button" @click="pendingMeal=null">Annuler</button></div></div>
     </section>
-    <section class="view v62-meal-extras" v-if="view==='menu' && menuTab==='planning' && !menuSimple"><details class="v62-feature" open><summary>🍲 Restes disponibles ({{data.mealLeftovers.filter(x=>x.portions>0).length}})</summary><p>Portions suivies manuellement, date limite facultative. La conservation réelle dépend des aliments et des conditions de stockage.</p>
+    <section class="view v62-meal-extras" v-if="view==='menu' && menuTab==='planning' && !menuSimple" :class="{'tq93-legacy-hidden':!showLegacy}"><details class="v62-feature" open><summary>🍲 Restes disponibles ({{data.mealLeftovers.filter(x=>x.portions>0).length}})</summary><p>Portions suivies manuellement, date limite facultative. La conservation réelle dépend des aliments et des conditions de stockage.</p>
       <form @submit.prevent="addLeftover" class="v62-inline"><label>Plat existant <select v-model="leftoverDraft.dishId"><option value="">Saisie libre</option><option v-for="d in data.dishes" :key="d.id" :value="d.id">{{d.name}}</option></select></label><label>Nom si saisie libre <input v-model="leftoverDraft.name" placeholder="Nom du reste"></label><label>Portions <input type="number" min="1" step="1" v-model.number="leftoverDraft.portions"></label><label>Conservation <select v-model="leftoverDraft.storage"><option value="fridge">Réfrigérateur</option><option value="freezer">Congélateur</option><option value="other">Autre</option></select></label><label>Date limite (facultative) <input type="date" v-model="leftoverDraft.expiry"></label><button>Ajouter le reste</button></form>
       <div class="v65-leftover-planner"><label>Planifier un reste pour le <input type="date" v-model="leftoverPlanDate"></label><label>Repas <select v-model="leftoverPlanKind"><option value="lunch">Déjeuner</option><option value="dinner">Dîner</option></select></label></div>
       <article class="v60-item" v-for="x in data.mealLeftovers" :key="x.id"><strong>{{x.name}}</strong> · {{x.portions}} portion(s) <small>· {{x.storage==='fridge'?'Réfrigérateur':x.storage==='freezer'?'Congélateur':'Autre'}} · {{x.expiry?'Date indiquée : '+formatDate(x.expiry):'Sans date limite'}}</small><button :disabled="x.portions<1" @click="planLeftover(x,'lunch')">Prévoir aujourd'hui midi</button><button :disabled="x.portions<1" @click="planLeftoverSelected(x)">Prévoir à la date choisie</button><button :disabled="x.portions<1" @click="consumeLeftover(x)">− 1 portion consommée</button><button @click="removeLeftover(x)">Supprimer</button></article>
     </details></section>
-    <section class="view v62-meal-extras" v-if="view==='menu' && menuTab==='planning' && !menuSimple">
+    <section class="view v62-meal-extras" v-if="view==='menu' && menuTab==='planning' && !menuSimple" :class="{'tq93-legacy-hidden':!showLegacy}">
       <details class="v62-feature" open><summary>🛒 Courses selon les repas planifiés</summary>
         <p>Choisis la semaine à préparer. Les ingrédients concernent <strong>uniquement les plats du lundi au dimanche sélectionnés</strong>, même si cette semaine est dans le passé ou dans le futur.</p>
         <div class="v63-week-picker">
@@ -1426,11 +1663,11 @@
         <small>Les quantités en grammes ne sont pas calculées car les fiches plats ne les renseignent pas. Les articles déjà présents dans la liste sont conservés.</small>
       </details>
     </section>
-    <section class="view v29-view v65-suggestions" v-if="view==='menu' && menuTab==='planning' && !menuSimple"><h3>🍽️ Suggestions de menus</h3><p>Choisis un mode. Les ingrédients sont uniquement marqués présents ou absents, sans quantités.</p>
+    <section class="view v29-view v65-suggestions" v-if="view==='menu' && menuTab==='planning' && !menuSimple" :class="{'tq93-legacy-hidden':!showLegacy}"><h3>🍽️ Suggestions de menus</h3><p>Choisis un mode. Les ingrédients sont uniquement marqués présents ou absents, sans quantités.</p>
       <label>Mode de suggestions <select v-model="suggestionMode"><option value="available">Avec les ingrédients disponibles</option><option value="favorites">Mes plats favoris</option><option value="variety">Variété : pas prévu depuis 14 jours</option><option value="antiwaste">Anti-gaspillage : dates de stock à vérifier</option><option value="all">Tous les plats</option></select></label>
       <p v-if="suggestionMode==='antiwaste'">Les dates renseignées servent uniquement à suggérer une vérification. Elles ne garantissent pas qu'un ingrédient est consommable.</p><div class="dish-filters"><label>Catégorie de plat <select v-model="suggestDishCategory"><option value="">Toutes</option><option v-for="c in dishCategoryList" :key="c">{{c}}</option></select></label><label>Type d’aliment <select v-model="suggestFoodType"><option value="">Tous</option><option v-for="c in dishFoodTypes" :key="c">{{c}}</option></select></label><label>Par page <select v-model.number="suggestPageSize"><option :value="10">10</option><option :value="20">20</option><option :value="50">50</option></select></label></div><p>{{availableDishes.length}} plat(s) · Page {{Math.min(suggestPage,suggestedDishPages)}} / {{suggestedDishPages}}</p><div class="v29-suggestions"><article v-for="x in paginatedDishes" :key="x.dish.id"><strong>{{x.dish.name}}</strong><span>{{x.missing.length ? x.missing.length+' ingrédient(s) manquant(s) : '+x.missing.map(i=>i.name).join(', ') : '✓ Ingrédients marqués disponibles'}}</span><small v-if="x.atRisk.length">À vérifier : {{x.atRisk.map(i=>i.name).join(', ')}}</small><small v-if="x.lastUsed">Dernière fois au menu : {{formatDate(x.lastUsed)}}</small><button type="button" @click="openSuggestedMeal(x.dish)">Prévoir</button></article></div><div class="dish-pages"><button type="button" :disabled="suggestPage<=1" @click="suggestPage--">← Précédent</button><span>{{Math.min(suggestPage,suggestedDishPages)}} / {{suggestedDishPages}}</span><button type="button" :disabled="suggestPage>=suggestedDishPages" @click="suggestPage++">Suivant →</button></div></section>
     <div class="modal-backdrop" v-if="suggestedMealDraft.open"><div class="modal form-panel" role="dialog" aria-modal="true"><h2>Prévoir {{ suggestedMealDraft.name }}</h2><label>Jour <input type="date" v-model="suggestedMealDraft.date"></label><label>Repas <select v-model="suggestedMealDraft.kind"><option value="lunch">Déjeuner</option><option value="dinner">Dîner</option></select></label><div class="form-actions"><button type="button" @click="confirmSuggestedMeal">Prévoir ce plat</button><button type="button" @click="suggestedMealDraft.open=false">Annuler</button></div></div></div>
-    <section class="view view-shopping" v-if="view==='shopping'"><h2>Liste de courses</h2><p>Ajoute un ingrédient du catalogue ou un article libre. Les catégories peuvent être réordonnées par glisser-déposer.</p>
+    <section class="view view-shopping" v-if="view==='shopping'" :class="{'tq93-legacy-hidden':!showLegacy}"><h2>Liste de courses</h2><p>Ajoute un ingrédient du catalogue ou un article libre. Les catégories peuvent être réordonnées par glisser-déposer.</p>
       <div class="catalogue-form shopping-add-form">
         <label>Type d'ajout <select v-model="shoppingAddMode"><option value="free">Article libre</option><option value="ingredient">Ingrédients</option></select></label>
         <input v-if="shoppingAddMode==='free'" v-model="shoppingDraft" placeholder="Nom de l'article libre…" @keyup.enter="addShoppingItem">
@@ -1626,7 +1863,7 @@
     </section>
 
     <!-- ============ RÉCOMPENSES ============ -->
-    <section class="view view-rewards" v-if="view === 'rewards'">
+    <section class="view view-rewards" v-if="view === 'rewards'" :class="{'tq93-legacy-hidden':!showLegacy}">
       <p class="balance-line">Solde : <strong>{{ balance }} pts</strong>
         <small>(gagnés : {{ earned }} · dépensés : {{ data.spent }}<template v-if="data.adjust"> · ajustement manuel : {{ data.adjust > 0 ? '+' : '' }}{{ data.adjust }}</template>)</small></p>
 
@@ -1721,7 +1958,7 @@
     </section>
 
     <!-- ============ INVENTAIRE (récompenses gagnées) ============ -->
-    <section class="view view-inventory" v-if="view === 'inventory'">
+    <section class="view view-inventory" v-if="view === 'inventory'" :class="{'tq93-legacy-hidden':!showLegacy}">
       <div class="filters reward-filters">
         <select v-model="rewardFilters.category">
           <option value="">Toutes catégories</option>
@@ -1822,7 +2059,7 @@
     </section>
 
     <!-- ============ BUDGET ============ -->
-    <section class="view view-budget" v-if="view === 'budget'">
+    <section class="view view-budget" v-if="view === 'budget'" :class="{'tq93-legacy-hidden':!showLegacy}">
       <div class="budget-toolbar"><button type="button" @click="changeBudgetMonth(-1)" aria-label="Mois précédent">◀</button><strong>{{ budgetMonth }}</strong><button type="button" @click="changeBudgetMonth(1)" aria-label="Mois suivant">▶</button></div>
       <div class="budget-tabs"><button type="button" v-for="tab in [{id:'month',title:'Vue mensuelle'},{id:'recurring',title:'Charges récurrentes'},{id:'swile',title:'Swile'},{id:'cash',title:'Espèces'}]" :key="tab.id" :class="{active:budgetSection===tab.id}" @click="budgetSection=tab.id">{{ tab.title }}</button></div>
       <template v-if="budgetSection==='month'">
@@ -2094,15 +2331,15 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?build=92"></script>
-<script src="sport-catalog-v67.js?build=92"></script>
-<script src="./sync-merge-v72.js?build=92"></script>
-<script src="./js/01-core.js?build=92"></script>
-<script src="./js/02-catalogue.js?build=92"></script>
-<script src="./js/03-storage.js?build=92"></script>
-<script src="./js/04-task-components.js?build=92"></script>
-<script src="./maintenance-v80.js?build=92"></script>
-<script src="./js/05-application.js?build=92"></script>
+<script src="firebase-config.js?build=93"></script>
+<script src="sport-catalog-v67.js?build=93"></script>
+<script src="./sync-merge-v72.js?build=93"></script>
+<script src="./js/01-core.js?build=93"></script>
+<script src="./js/02-catalogue.js?build=93"></script>
+<script src="./js/03-storage.js?build=93"></script>
+<script src="./js/04-task-components.js?build=93"></script>
+<script src="./maintenance-v80.js?build=93"></script>
+<script src="./js/05-application.js?build=93"></script>
 <script>
   // Diagnostic visible si l'application Vue ne s'est pas initialisee.
   window.addEventListener('load', function () {

@@ -266,7 +266,7 @@ const app = createApp({
 
     // Onglet ouvert : mémorisé avec les autres préférences
     const view = computed({ get: () => ui.tab, set: v => { ui.tab = v; } });
-    function setTab(id) { view.value = id; nextTick(() => window.scrollTo({top:0,left:0,behavior:'instant'})); }
+    function setTab(id) { view.value = id; tq93OnTab(id); nextTick(() => window.scrollTo({top:0,left:0,behavior:'instant'})); }
     const pageTitle = computed(() => view.value === 'home' ? 'Tableau de bord' : (TABS.find(t => t.id === view.value) || {}).label);
     const today = ref(todayStr());
     setInterval(() => { today.value = todayStr(); }, 60 * 1000);
@@ -3487,7 +3487,7 @@ const app = createApp({
       alterReviewForm.open=false;
     }
     const moodForm=reactive({id:'',date:todayStr(),moodIds:[],note:'',score:0,energy:''});
-    const MOOD_ENERGY=['Plus du tout','Peu','Moyen','Bien','Plein'];
+    const MOOD_ENERGY=['Plus du tout','Presque plus','Un peu','Ça va','Plein'];
     function moodDayScore(date){const l=data.moodEntries.filter(e=>e.date===date);if(!l.length)return null;return l.reduce((s,e)=>s+Number(e.score||0),0)/l.length;}
     function moodDayEnergy(date){const l=data.moodEntries.filter(e=>e.date===date&&e.energy!==''&&e.energy!=null);return l.length?Math.min(...l.map(e=>Number(e.energy))):null;}
     function moodFaceSvg(score,size){
@@ -3505,8 +3505,109 @@ const app = createApp({
     const quickSpend=reactive({label:'',amount:''});
     const spentThisMonth=computed(()=>{const m=today.value.slice(0,7);return (data.budgetEntries||[]).filter(e=>String(e.date||'').startsWith(m)&&Number(e.amount)<0).reduce((s,e)=>s-Number(e.amount),0);});
     function addQuickSpend(){const n=Math.abs(Number(String(quickSpend.amount).replace(',','.')));if(!quickSpend.label.trim()||!Number.isFinite(n)||!n)return;const cats=data.budgetCategories||[];const cat=cats.find(c=>/divers|autre/i.test(c))||cats[0]||'Divers';data.budgetEntries.push({id:uid(),date:today.value,label:quickSpend.label.trim(),amount:-n,category:cat});quickSpend.label='';quickSpend.amount='';notify('Dépense ajoutée au budget');}
-    const quickAppt=reactive({title:'',date:''});
-    function addQuickAppointment(){const t=quickAppt.title.trim();if(!t)return;openAppointment(null,quickAppt.date||today.value);apptForm.title=t;if(apptForm.title&&apptForm.start){saveAppointment();}quickAppt.title='';}
+    const quickAppt=reactive({title:'',date:'',categoryId:''});
+    function addQuickAppointment(){const t=quickAppt.title.trim();if(!t)return;openAppointment(null,quickAppt.date||today.value);apptForm.title=t;if(quickAppt.categoryId)apptForm.categoryId=quickAppt.categoryId;if(apptForm.title&&apptForm.start){saveAppointment();}quickAppt.title='';}
+    // ===== V93 : pages refaites d'après les maquettes =====
+    const showLegacy=ref(false);
+    function tq93OnTab(id){showLegacy.value=false;if(id==='alters')prepAlterReview();}
+    function depositAmount(reward,amount){
+      if(!reward){notify('Choisis d’abord une récompense favorite (☆)');return false;}
+      const maxCents=Math.min(pointsCents(balance.value),pointsCents(rewardRemaining(reward)));
+      const c=Math.round(Number(String(amount??'').replace(',','.'))*100);
+      if(!Number.isFinite(c)||c<=0){notify('Indique un nombre de points');return false;}
+      if(c>maxCents){notify('Maximum '+formatPoints(maxCents/100)+' pts');return false;}
+      reward.saved=(pointsCents(reward.saved)+c)/100;notify(formatPoints(c/100)+' pts réservés pour '+reward.name);return true;
+    }
+    const headerSaveAmount=ref('');
+    function headerDeposit(){if(depositAmount(favoriteReward.value,headerSaveAmount.value))headerSaveAmount.value='';}
+    const euro=v=>(Number(v)||0).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+    const shortDate=d=>d?String(d).slice(8,10)+'/'+String(d).slice(5,7):'';
+    // Budget
+    const budget93Tab=ref('month');
+    function monthMoneyFor(m){
+      const inM=x=>String(x.date||'').startsWith(m);
+      const entries=(data.budgetEntries||[]).filter(inM);
+      const income=entries.filter(e=>Number(e.amount)>0).reduce((s,e)=>s+Number(e.amount),0);
+      const fixedList=(data.budgetRecurring||[]).filter(r=>r.active!==false&&r.start<=m&&(!r.end||r.end>=m));
+      const fixed=fixedList.reduce((s,r)=>s+Math.abs(Number(r.amount)||0),0);
+      const spentList=[...entries.filter(e=>Number(e.amount)<0).map(e=>({...e,via:'Carte'})),...(data.budgetSwile||[]).filter(inM).map(e=>({...e,via:'Swile'})),...(data.cashEntries||[]).filter(inM).filter(e=>Number(e.amount)<0).map(e=>({...e,via:'Espèces'}))].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+      const spent=spentList.reduce((s,e)=>s+Math.abs(Number(e.amount)||0),0);
+      return {month:m,income,fixed,fixedList,spent,spentList,left:income-fixed-spent};
+    }
+    const monthMoney=computed(()=>monthMoneyFor(today.value.slice(0,7)));
+    const fixedGroups=computed(()=>{const m=monthMoney.value;const names=[...new Set(m.fixedList.map(r=>r.category||'Sans catégorie'))];return names.map(name=>{const items=m.fixedList.filter(r=>(r.category||'Sans catégorie')===name);return {name,items,total:items.reduce((s,r)=>s+Math.abs(Number(r.amount)||0),0)};});});
+    const budgetHistory=computed(()=>{const out=[];const d=new Date(today.value.slice(0,7)+'-15T12:00:00');for(let i=0;i<6;i++){const m=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');out.push(monthMoneyFor(m));d.setMonth(d.getMonth()-1);}return out;});
+    const spend93=reactive({amount:'',label:'',via:'Carte'});
+    function addSpend93(){const n=Math.abs(Number(String(spend93.amount).replace(',','.')));if(!Number.isFinite(n)||!n){notify('Indique un montant');return;}const label=spend93.label.trim()||'Dépense';const cats=data.budgetCategories||[];const cat=cats.find(c=>/divers|autre/i.test(c))||cats[0]||'Divers';const e={id:uid(),date:today.value,label,amount:-n,category:cat};if(spend93.via==='Swile')data.budgetSwile.push(e);else if(spend93.via==='Espèces')data.cashEntries.push(e);else data.budgetEntries.push(e);spend93.amount='';spend93.label='';notify('Dépense ajoutée');}
+    const fixed93=reactive({label:'',amount:'',category:''});
+    function addFixed93(){const n=Math.abs(Number(String(fixed93.amount).replace(',','.')));if(!fixed93.label.trim()||!Number.isFinite(n)||!n){notify('Nom et montant obligatoires');return;}data.budgetRecurring.push({id:uid(),label:fixed93.label.trim(),amount:-n,category:fixed93.category||(data.budgetCategories||[])[0]||'Divers',start:today.value.slice(0,7),end:'',active:true});fixed93.label='';fixed93.amount='';notify('Charge fixe ajoutée');}
+    // Accueil
+    const overdueTasks=computed(()=>(data.tasks||[]).filter(t=>t.status!=='done'&&t.scope!=='work'&&t.due&&t.due<today.value));
+    function postponeOverdueToWeekend(){const list=overdueTasks.value;if(!list.length)return;const d=new Date(today.value+'T12:00:00');const add=(6-d.getDay()+7)%7||7;const sat=dateAdd(today.value,add);if(!confirm('Déplacer l’échéance de '+list.length+' tâche(s) en retard au samedi '+formatDate(sat)+' ?'))return;list.forEach(t=>{t.due=sat;if(t.startDate&&t.startDate>sat)t.startDate=sat;});dismissWelcomeBack();notify(list.length+' tâche(s) reportée(s) au '+formatDate(sat));}
+    const MOOD_FACES=[{v:-4,l:'Mal'},{v:-2,l:'Bof'},{v:0,l:'Ok'},{v:2,l:'Bien'},{v:4,l:'Top'}];
+    const todayMoodEntry=computed(()=>data.moodEntries.find(e=>e.date===today.value)||null);
+    function quickMoodSet(field,value,date){const d=date||today.value;let e=data.moodEntries.find(x=>x.date===d);if(!e){e={id:uid(),date:d,moodIds:[],moodId:'',moodName:'',moodColor:'#999',note:'',score:0,answers:{},energy:''};data.moodEntries.push(e);}e[field]=value;}
+    const homeHabits=computed(()=>sortedHabits.value.filter(h=>!h.malus&&!habitIsFinished(h)&&(habitDueOn(h,today.value)||habitDoneToday(h))));
+    const homeTasks=computed(()=>dayOverview.value.tasks||[]);
+    function toggleHomeTask(t){setStatus(t,t.status==='done'?'todo':'done');}
+    function toggleHomeHabit(h){if(habitDoneToday(h))undoHabit(h);else completeHabit(h);}
+    // Notes
+    const notesTypeFilter=ref('*');
+    const notes93=computed(()=>(data.randomNotes||[]).filter(n=>!n.archived));
+    const notesTypeCounts=computed(()=>{const m={};for(const n of notes93.value){const k=n.type||'';m[k]=(m[k]||0)+1;}return m;});
+    const notes93Visible=computed(()=>notes93.value.filter(n=>notesTypeFilter.value==='*'||(n.type||'')===notesTypeFilter.value));
+    const textSel=ref(''),textEdit=ref(false),textShowArchived=ref(false);
+    const texts93=computed(()=>(data.textareas||[]).filter(n=>!!n.archived===textShowArchived.value));
+    const textCurrent=computed(()=>(data.textareas||[]).find(n=>n.id===textSel.value)||texts93.value[0]||null);
+    function newText93(){addTextarea();const n=data.textareas[data.textareas.length-1];if(n){textSel.value=n.id;textEdit.value=true;textShowArchived.value=false;}}
+    const listSel=ref(''),listShowArchived=ref(false),listNewItem=ref('');
+    const lists93=computed(()=>(data.usualLists||[]).filter(l=>!!l.archived===listShowArchived.value));
+    const listCurrent=computed(()=>(data.usualLists||[]).find(l=>l.id===listSel.value)||lists93.value[0]||null);
+    function newList93(){addUsualList();const l=data.usualLists[data.usualLists.length-1];if(l){listSel.value=l.id;listShowArchived.value=false;}}
+    function addListItem93(){const l=listCurrent.value;const name=listNewItem.value.trim();if(!l||!name)return;l.items.push({id:uid(),name,done:false,doneAt:''});listNewItem.value='';}
+    function renameList93(){const l=listCurrent.value;if(!l)return;const n=prompt('Nom de la liste :',l.title||'');if(n&&n.trim())l.title=n.trim();}
+    // Repas
+    function fillMealGaps(){const dishes=data.dishes||[];if(!dishes.length){notify('Ajoute d’abord des plats');return;}let n=0;for(const day of menuWeekDays.value){for(const kind of ['lunch','dinner']){const s=mealSlot(day.date,kind);if(s.name||s.dishId)continue;const d=dishes[Math.floor(Math.random()*dishes.length)];setMeal(day.date,kind,'dishId',d.id);setMeal(day.date,kind,'name','');n++;}}notify(n?n+' repas proposés au hasard (modifiables)':'Aucun trou dans la semaine');}
+    const dishSel=ref(''),dishIngSearch=ref('');
+    const dishGroups93=computed(()=>dishCategoryList.value.map(name=>({name,items:(data.dishes||[]).filter(d=>dishCats(d).includes(name)).sort((a,b)=>a.name.localeCompare(b.name,'fr'))})).filter(g=>g.items.length));
+    const dishIngMatches=computed(()=>{const q=dishIngSearch.value.trim().toLocaleLowerCase();if(!q)return [];return data.ingredients.filter(i=>i.name.toLocaleLowerCase().includes(q)&&!dishDraft.ingredientIds.includes(i.id)).slice(0,8);});
+    function createIngredientFromSearch(){const name=dishIngSearch.value.trim();if(!name)return;let i=data.ingredients.find(x=>x.name.toLocaleLowerCase()===name.toLocaleLowerCase());if(!i){i={id:uid(),name,category:'Sans catégorie',owned:false,location:''};data.ingredients.push(i);}if(!dishDraft.ingredientIds.includes(i.id))dishDraft.ingredientIds.push(i.id);dishIngSearch.value='';}
+    const ingGroups93=computed(()=>ingredientCategoryList.value.map(name=>({name,items:data.ingredients.filter(i=>normalizeIngredientCategory(i)===name).sort((a,b)=>a.name.localeCompare(b.name,'fr'))})).filter(g=>g.items.length));
+    // Courses
+    function shoppingGroupTotal(g){return g.items.reduce((s,x)=>s+(Number(x.estimatedPrice)||0),0);}
+    // Récompenses
+    const rewardCat93=ref('*');
+    const REWARD_ICONS=[[/rpg|jdr|d[ée]s/i,'🎲'],[/achat|shop/i,'🛍️'],[/nourri|food|resto|bouffe/i,'🍝'],[/jeu|game|vid/i,'🎮'],[/ddl|livre|lecture|book|manga/i,'📚'],[/sortie|voyage/i,'✈️']];
+    function rewardIcon(cat){for(const [re,ic] of REWARD_ICONS)if(re.test(cat||''))return ic;return '🎁';}
+    function rewardCatColor(cat){const c=(data.rewardCategories||[]).find(x=>(x.name||x)===cat);return (c&&c.color)||catColor(cat);}
+    const rewardCatNames=computed(()=>(data.rewardCategories||[]).map(c=>c.name||c));
+    const rewards93=computed(()=>[...data.rewards].filter(r=>rewardCat93.value==='*'||(r.category||'')===rewardCat93.value).sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite)||(Number(b.saved)||0)/Math.max(1,b.cost)-(Number(a.saved)||0)/Math.max(1,a.cost)));
+    function rewardPct(r){return Math.min(100,Math.round((Number(r.saved)||0)/Math.max(1,Number(r.cost)||1)*100));}
+    // Humeur
+    const moodMonth93=ref('');
+    const moodMonthDays=computed(()=>{const m=moodMonth93.value||today.value.slice(0,7);const first=m+'-01';const d0=new Date(first+'T12:00:00');const shift=(d0.getDay()+6)%7;const n=new Date(d0.getFullYear(),d0.getMonth()+1,0).getDate();return {m,title:d0.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}),cells:[...Array(shift).fill(null),...Array.from({length:n},(_,i)=>m+'-'+String(i+1).padStart(2,'0'))]};});
+    function moveMoodMonth(k){const d=new Date((moodMonth93.value||today.value.slice(0,7))+'-15T12:00:00');d.setMonth(d.getMonth()+k);moodMonth93.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+    function pickMoodDay(date){if(!date||date>today.value)return;const e=data.moodEntries.find(x=>x.date===date);if(e)editMoodEntry(e);else Object.assign(moodForm,{id:'',date,moodIds:[],note:'',score:0,energy:''});}
+    // Agenda
+    const agendaMonth93=ref('');
+    const agendaGrid=computed(()=>{const m=agendaMonth93.value||today.value.slice(0,7);const first=m+'-01';const d0=new Date(first+'T12:00:00');const shift=(d0.getDay()+6)%7;const n=new Date(d0.getFullYear(),d0.getMonth()+1,0).getDate();return {m,title:d0.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}),cells:[...Array(shift).fill(null),...Array.from({length:n},(_,i)=>m+'-'+String(i+1).padStart(2,'0'))]};});
+    function moveAgendaMonth(k){const d=new Date((agendaMonth93.value||today.value.slice(0,7))+'-15T12:00:00');d.setMonth(d.getMonth()+k);agendaMonth93.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+    function apptsOnDay(date){return (data.appointments||[]).filter(a=>a.start<=date&&(a.end||a.start)>=date);}
+    function apptColor(a){return (data.appointmentCategories||[]).find(c=>c.id===a.categoryId)?.color||'#64748b';}
+    function addApptCategory93(){const name=(prompt('Nom de la catégorie :')||'').trim();if(!name)return;const cols=['#7c3aed','#ea580c','#2563eb','#16a34a','#0f766e','#db2777','#64748b'];data.appointmentCategories.push({id:uid(),name,color:cols[data.appointmentCategories.length%cols.length]});}
+    // Sport
+    const sport93=reactive({kind:'game',minutes:20});
+    const SPORT93=[{k:'game',l:'💃 Just Dance'},{k:'walk',l:'🚶 Balade'},{k:'short',l:'🤸 Exercices'},{k:'other',l:'🏃 Autre'}];
+    function logSport93(){const m=Math.max(1,Number(sport93.minutes)||0);const kind=sport93.kind==='other'?'short':sport93.kind;const points=Number(data.sportPoints[kind])||0;const name=SPORT93.find(x=>x.k===sport93.kind).l.slice(2).trim();data.sportSessions.push({id:uid(),date:today.value,createdAt:new Date().toISOString(),kind,name,exerciseIds:[],steps:null,feedback:{effort:'ok',discomfort:false,liked:true},minutes:m,points});notify('Activité enregistrée : +'+points+' points');}
+    const sportWeek93=computed(()=>{const mon=monday(today.value);const l=(data.sportSessions||[]).filter(s=>s.date>=mon);return {n:l.length,pts:l.reduce((s,x)=>s+(Number(x.points)||0),0)};});
+    const weightSpark=computed(()=>{const l=[...(data.weightEntries||[])].sort((a,b)=>a.date.localeCompare(b.date)).slice(-12);if(l.length<2)return '';const vals=l.map(x=>Number(x.weight));const t=Number(data.weightSettings?.target)||Math.min(...vals);const lo=Math.min(t,...vals)-1,hi=Math.max(...vals)+1;const y=v=>(100-(v-lo)/(hi-lo)*100).toFixed(1);const pts=l.map((x,i)=>(i/(l.length-1)*400).toFixed(1)+','+y(Number(x.weight))).join(' ');return {pts,ty:y(t)};});
+    const fitQuestUrl=IS_MOBILE?'../../fitquest/index.html':'../fitquest/index.html';
+    // Alters
+    function prepAlterReview(date){const d=date||dateAdd(today.value,-1);const r=(data.alterReviews||[]).find(x=>x.date===d);const a=r?data.alters.find(x=>x.id===r.alterId):alterDayFor(d);Object.assign(alterReviewForm,{date:d,alterId:a?.id||'',name:a?.name||r?.name||'',notes:r?.notes||''});for(const [k] of alterReviewQuestions.value)alterReviewForm[k]=r?r[k]??null:null;}
+    function setReviewAlter(id){const a=data.alters.find(x=>x.id===id);alterReviewForm.alterId=id;alterReviewForm.name=a?.name||'';}
+    const lastAlterReviews=computed(()=>[...(data.alterReviews||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8));
+    function alterReviewScore(r){const qs=alterReviewQuestions.value;return qs.filter(([k])=>r[k]===true||r[k]==='oui'||r[k]==='yes').length+'/'+qs.length;}
+    function alterColor(id){return data.alters.find(a=>a.id===id)?.color||'#94a3b8';}
     const TQ92_PALETTE=['#b7791f','#db2777','#7c3aed','#2563eb','#0891b2','#16a34a','#ea580c','#e11d48','#0f766e','#6366f1'];
     function catColor(name){const n=String(name||'');if(!n||n==='Sans catégorie')return '#94a3b8';let h=0;for(const ch of n)h=(h*31+ch.codePointAt(0))>>>0;return TQ92_PALETTE[h%TQ92_PALETTE.length];}
     const newMoodType=reactive({name:'',color:'#8a9bb9'});
@@ -4164,7 +4265,7 @@ const app = createApp({
       usualDragged,usualNewItem,addUsualList,removeUsualList,showArchivedUsualLists,toggleUsualListArchive,textToUsualList,addUsualHeading,addUsualItem,toggleUsualItem,resetUsualList,deleteUsualItem,startUsualDrag,dropUsualItem,
       addTicketType,deleteTicketType,safeTicketUrl,
       ticketSort,hideWaitingTickets,ticketDragged,ticketDragStart,ticketDrop,ticketDraft,ticketInputs,collapsedTickets,isTicketCollapsed,toggleTicketCollapse,renameTicket,updateTicketItemPoints,openTickets,closedTickets,createTicket,addTicketItem,toggleTicketItem,finishTicket,reopenTicket,removeTicket,removeTicketItem,ticketPoints,ticketItemValue,doneStats,statistics,
-      data, ui, view, setTab, pageTitle, today, toast, doneScope, doneRecent, doneArchive, doneCutoff, tabs: TABS, navGroups: NAV_GROUPS, viewMetaOf, MOOD_ENERGY, moodDayScore, moodDayEnergy, moodFaceSvg, setMoodDateOffset, dateAdd, catColor, welcomeBackDays, showWelcomeBack, quickAppt, addQuickAppointment, dismissWelcomeBack, quickSpend, spentThisMonth, addQuickSpend, statuses: STATUSES, tagStyle,
+      data, ui, view, setTab, pageTitle, today, toast, doneScope, doneRecent, doneArchive, doneCutoff, tabs: TABS, navGroups: NAV_GROUPS, viewMetaOf, formatLongDate, taskValue, showLegacy, headerSaveAmount, headerDeposit, euro, shortDate, budget93Tab, monthMoney, fixedGroups, budgetHistory, spend93, addSpend93, fixed93, addFixed93, overdueTasks, postponeOverdueToWeekend, MOOD_FACES, todayMoodEntry, quickMoodSet, homeHabits, homeTasks, toggleHomeTask, toggleHomeHabit, notesTypeFilter, notes93, notesTypeCounts, notes93Visible, textSel, textEdit, textShowArchived, texts93, textCurrent, newText93, listSel, listShowArchived, listNewItem, lists93, listCurrent, newList93, addListItem93, renameList93, fillMealGaps, dishSel, dishIngSearch, dishGroups93, dishIngMatches, createIngredientFromSearch, ingGroups93, shoppingGroupTotal, rewardCat93, rewardIcon, rewardCatColor, rewardCatNames, rewards93, rewardPct, moodMonth93, moodMonthDays, moveMoodMonth, pickMoodDay, agendaMonth93, agendaGrid, moveAgendaMonth, apptsOnDay, apptColor, addApptCategory93, sport93, SPORT93, logSport93, sportWeek93, weightSpark, fitQuestUrl, prepAlterReview, setReviewAlter, lastAlterReviews, alterReviewScore, alterColor,  MOOD_ENERGY, moodDayScore, moodDayEnergy, moodFaceSvg, setMoodDateOffset, dateAdd, catColor, welcomeBackDays, showWelcomeBack, quickAppt, addQuickAppointment, dismissWelcomeBack, quickSpend, spentThisMonth, addQuickSpend, statuses: STATUSES, tagStyle,
       // cloud
       firebaseReady, user, syncState, syncLabel, signIn, signOut,
       // catégories

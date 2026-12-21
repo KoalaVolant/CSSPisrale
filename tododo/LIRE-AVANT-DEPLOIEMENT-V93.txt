@@ -1,0 +1,51 @@
+TO DO QUEST V93 : PAGES REFAITES D'APRÈS LES MAQUETTES
+
+V93 (nouveau par rapport à la V92)
+- Accueil, Notes (idées + textes + listes sur une seule page), Repas (semaine, plats, ingrédients), Courses,
+  Budget (Ce mois / Charges fixes / Historique), Récompenses + inventaire, Humeur, Agenda (mois), Sport, Alters :
+  pages réécrites comme les maquettes.
+- En-tête compact : favorite + champ « pts » + 🐷 Épargner (et 🎲 épargne surprise).
+- Menu : Accueil, Tâches, Habitudes, Sport, Repas & courses, Notes, puis « Plus ».
+- Rien n'est supprimé : en bas de chaque page, un bouton « Voir … (ancienne vue) / outils avancés »
+  réaffiche l'ancienne page avec tous ses réglages.
+- Budget : « Il reste ce mois » s'affiche seulement si tu as noté un revenu (montant positif) ;
+  sinon la page montre ce que tu as dépensé + les charges fixes.
+
+----- Rappel V92 -----
+
+Déploiement
+1. Fais une sauvegarde JSON depuis To Do Quest (Configuration > Données) avant de remplacer les fichiers.
+2. Dézippe, remplace les dossiers tododo/ et vacances/ dans ton dépôt, commit + push.
+   ticketquest/ et fitquest/ sont dans le zip mais n'ont PAS changé.
+3. Recharge avec Ctrl+F5 (PC). Sur téléphone : ferme et rouvre l'appli (le cache passe en v92).
+4. Vacances Quest : mets à jour la règle Firestore (voir vacances/LIRE-VACANCES.txt).
+
+Aucune donnée n'est effacée ni convertie. Les nouveaux champs sont rangés dans des listes existantes
+(humeur : énergie ; listes habituelles : archivée), donc la synchronisation à 3 voies les garde.
+
+Ce qui change
+- Partout : style clair et coloré, une couleur par page, bandeau de titre coloré, menu court
+  (Accueil, Tâches, Habitudes, Sport, Repas, Courses + Notes ; le reste dans « Plus » et « Configuration »).
+  Défis et succès retirés du menu et de l'accueil (données gardées).
+- Mobile : barre du bas flottante avec icônes, libellé seulement sur l'onglet actif, « ☰ » pour tout le reste.
+- Tâches : cartes compactes (catégorie, urgence, difficulté, projet, dates du X au Y, points).
+  ✓ terminer, 🪄 micro-étape, ✏️ pour ouvrir tous les réglages.
+- Habitudes : une ligne par habitude (rond à cocher), compteur −/＋ en grand (ex. Réheberger 0/10),
+  « Demain » et « Reporter le retard » visibles, tout le reste dans le bouton ⋯
+  (sur téléphone il s'ouvre en panneau par le bas). Malus à part. Routines composées repliées en bas.
+- Repas : une ligne par jour (midi / soir), consignes en haut, formulaire d'ajout de plat collant.
+- Courses : une colonne, vues « À prendre / Dans le panier / Tout », rangement par catégorie, magasin ou prix.
+- Notes au pif, Textes, Listes habituelles : cartes pleine largeur. Un texte peut devenir une liste
+  (bouton « ☑ En liste », le texte reste). Listes habituelles archivables. Clic sur une case = modifier.
+- Agenda : ajout rapide en haut (nom + date), « Plus d'options » ouvre le formulaire complet.
+- Humeur : « Relevé rapide » en haut (aujourd'hui / hier / autre jour, énergie en mots de « Plus du tout »
+  à « Plein », humeurs, bonhomme). Le calendrier affiche un bonhomme coloré par jour et 🥄 les jours
+  sans énergie.
+- Récompenses et Inventaire : une couleur par catégorie, cartes. Inventaire « À utiliser » / « Déjà utilisées » (estompé).
+- Budget : même onglets qu'avant, au nouveau style.
+- Accueil : « Bon retour » après 5 jours sans activité (masquable), et « Dépensé ce mois » avec ajout rapide
+  (va dans le Budget, catégorie Divers/Autre ou la première).
+
+Fichiers ajoutés : refonte-v92.css. Fichiers modifiés : index.html, mobile/index.html, mobile/sw.js, js/01-core.js,
+js/04-task-components.js, js/05-application.js.
+Retour arrière : remets les fichiers de la V91 (le zip todo-quest-v91.zip), les données restent compatibles.

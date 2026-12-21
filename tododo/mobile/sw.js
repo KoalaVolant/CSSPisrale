@@ -1,5 +1,5 @@
-/* Todo Quest Mobile V92 (code JS partagé avec le PC): versioned shell, network first, offline fallback. */
-const CACHE = 'tqm-shell-v92-shared';
+/* Todo Quest Mobile V93 (code JS partagé avec le PC): versioned shell, network first, offline fallback. */
+const CACHE = 'tqm-shell-v93-shared';
 const ASSETS = ['./','./index.html','./mobile.css','./nonsticky-v9-5.css','./styletest.css',
   '../daily-list.css','../style.css','../stylekoala.css','../refonte-v92.css',
   '../js/01-core.js','../js/02-catalogue.js','../js/03-storage.js',
