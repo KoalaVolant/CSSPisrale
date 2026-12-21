@@ -87,7 +87,7 @@ function defaultData() {
     textareas: [], // blocs Markdown nommés
     randomNotes: [], // petites notes indépendantes
     randomNoteTypes: [],
-    rp: [], rpMeta: {characters:[],partners:[],forums:[]},
+    rp: [], rpMeta: {characters:[],partners:[],forums:[]}, alterDays2: {},
     usualLists: [], // listes de suivi sans points
     workTicketTypes: [], // types avec bonus de points
     workTicketTaskTemplates: [], // suggestions de tâches de ticket
@@ -182,6 +182,7 @@ function loadData() {
     if (!Array.isArray(d.randomNotes)) d.randomNotes=[];
     if (!Array.isArray(d.randomNoteTypes)) d.randomNoteTypes=[];
     if (!Array.isArray(d.rp)) d.rp=[];
+    if (!d.alterDays2||typeof d.alterDays2!=='object'||Array.isArray(d.alterDays2)) d.alterDays2={};
     if (!d.rpMeta||typeof d.rpMeta!=='object'||Array.isArray(d.rpMeta)) d.rpMeta={};
     for (const k of ['characters','partners','forums']) if (!Array.isArray(d.rpMeta[k])) d.rpMeta[k]=[];
     if (!Array.isArray(d.dishCategories)) d.dishCategories=['Sans catégorie'];

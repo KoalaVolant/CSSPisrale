@@ -64,6 +64,7 @@ function balance(d){
 
 /* ---------- Lecture ---------- */
 // Journée d'alter : même règle que To Do Quest (un alter par jour de la semaine, 0 = dimanche).
+function alter2For(d,date){const day=new Date(date+'T12:00:00').getDay();const id=(d.alterDays2||{})[String(day)];return id?arr(d.alters).find(a=>a.id===id)||null:null;}
 function alterFor(d,date){const day=new Date(date+'T12:00:00').getDay();const map=d.alterDays||{};return arr(d.alters).find(a=>a.id===map[String(day)])||null;}
 const isSimpleTask=t=>t&&t.scope!=='work'&&!t.recurrence&&!arr(t.subtasks).length&&!t.dependsOn&&!t.malus;
 function vacationTasks(d,categories){
@@ -247,5 +248,5 @@ function apply(d,op,now=new Date()){
   default:throw Error('Opération inconnue.');
  }
 }
-return {RP_OPS,rpMissing,META_LISTS,alterFor,RP_STATUSES,RP_LABEL,RP_VIEWS,rpStatus,OWN_KEYS,ownState,applyOwn,rpSorted,dayDiff,arr,today,dateAdd,uid,balance,taskValue,habitAwards,habitDueOn,habitDoneOn,vacationTasks,activeActions,actionEvents,actionNextPoints,rewardRemaining,canClaim,rewardsSorted,apply,DEFAULT_CATEGORIES,SPORTS};
+return {alter2For,RP_OPS,rpMissing,META_LISTS,alterFor,RP_STATUSES,RP_LABEL,RP_VIEWS,rpStatus,OWN_KEYS,ownState,applyOwn,rpSorted,dayDiff,arr,today,dateAdd,uid,balance,taskValue,habitAwards,habitDueOn,habitDoneOn,vacationTasks,activeActions,actionEvents,actionNextPoints,rewardRemaining,canClaim,rewardsSorted,apply,DEFAULT_CATEGORIES,SPORTS};
 });

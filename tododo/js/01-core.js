@@ -97,13 +97,13 @@ const TABS = [
 ];
 
 const NAV_GROUPS = [
-  { title: '', ids: ['home','all','habits','sport','menu','random-notes'] },
+  { title: '', ids: ['home','all','habits','sport','menu','budget','random-notes'] },
   { title: 'Ma journée', ids: ['daily-list','calendar','mood','gratitude'] },
-  { title: 'Pour moi', ids: ['rewards','inventory','alters','rp'] },
+  { title: 'Pour moi', ids: ['rewards','alters','rp'] },
   { title: 'Plus', more: true, subs: [
     { title: 'Tâches', ids: ['work','projects','task-templates','done'] },
     { title: 'Bien-être', ids: ['actions','wellness-report','statistics','activities'] },
-    { title: 'Maison & argent', ids: ['budget','shopping','usual-lists','evening'] },
+    { title: 'Maison', ids: ['usual-lists','evening'] },
   ] },
   { title: 'Configuration', more: true, ids: ['categories','levels','trash','data'] },
 ].map(group => {
