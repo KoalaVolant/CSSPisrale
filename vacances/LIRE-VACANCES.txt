@@ -1,4 +1,4 @@
-VACANCES QUEST V2
+VACANCES QUEST V4 (nouveau design turquoise, RP avec avatars, agenda au mois)
 
 Adresse : <ton-site>/vacances/ (même connexion Google que To Do Quest).
 
@@ -12,8 +12,23 @@ puis colle UNIQUEMENT ce bloc à côté de match /users/{uid} (dans match /datab
     match /vacancesQuestUsers/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['packing','rp','books','categories','updatedAt']);
+        && request.resource.data.keys().hasOnly(['packing','rp','books','categories','rpMeta','updatedAt']);
       allow delete: if false;
     }
 
+V4 : si tu avais déjà la règle, remplace juste la ligne hasOnly par celle ci-dessus (ajout de 'rpMeta').
 Publie. Sans cette règle, l'appli marche mais affiche un message jaune sur Valise, RP et Livres.
+
+RP : statuts « À moi de répondre », « En cours », « À relancer », « Relancé », « En pause », « Terminé », « Abandonné ».
+Automatique (calculé à l'affichage, rien n'est effacé) : En cours + ta dernière réponse a 30 jours ou plus → À relancer ;
+Relancé depuis 60 jours ou plus → Abandonné. Un statut choisi à la main reprend la main.
+To Do Quest a un lien « 🎲 Mes RP » dans son menu (groupe « Autres Quest »), qui ouvre la même page.
+
+Nouveautés V4
+- Même design clair et coloré que To Do Quest V92, une couleur par onglet, barre du bas flottante sur téléphone.
+- Aujourd'hui : bonnes ET mauvaises actions (celles de To Do Quest).
+- Agenda : vue du mois (clic sur un jour = ajout ce jour-là), couleur de l'alter du jour en haut de chaque case.
+- RP : section « Mes persos, partenaires et forums » en bas (couleur + lien d'avatar). Les avatars s'affichent
+  sur chaque sujet. Un forum marqué « Ancien forum » range ses sujets dans l'onglet « Anciens forums ».
+- Valise : ordre modifiable (glisser la ligne sur PC, flèches ↑ ↓ sur téléphone).
+- Cadeaux : rangés par catégorie avec une couleur par catégorie, comme Récompenses.

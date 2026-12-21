@@ -63,6 +63,8 @@ function balance(d){
 }
 
 /* ---------- Lecture ---------- */
+// Journée d'alter : même règle que To Do Quest (un alter par jour de la semaine, 0 = dimanche).
+function alterFor(d,date){const day=new Date(date+'T12:00:00').getDay();const map=d.alterDays||{};return arr(d.alters).find(a=>a.id===map[String(day)])||null;}
 const isSimpleTask=t=>t&&t.scope!=='work'&&!t.recurrence&&!arr(t.subtasks).length&&!t.dependsOn&&!t.malus;
 function vacationTasks(d,categories){
  return arr(d.tasks).filter(t=>isSimpleTask(t)&&(t.source==='vacances'||categories.includes(t.category)));
@@ -97,14 +99,29 @@ function rewardsSorted(d){return [...arr(d.rewards)].sort((a,b)=>Number(!!b.favo
 
 
 /* ---------- Données propres aux vacances (collection vacancesQuestUsers/{uid}, jamais touchée par To Do Quest) ---------- */
-const OWN_KEYS=['packing','rp','books','categories'];
-function ownState(raw){const o=raw||{};return {packing:arr(o.packing),rp:arr(o.rp),books:arr(o.books),categories:arr(o.categories).filter(x=>typeof x==='string')};}
+const OWN_KEYS=['packing','rp','books','categories','rpMeta'];
+const META_LISTS=['characters','partners','forums'];
+function metaState(m){const o=m&&typeof m==='object'?m:{};return {characters:arr(o.characters),partners:arr(o.partners),forums:arr(o.forums)};}
+function ownState(raw){const o=raw||{};return {packing:arr(o.packing),rp:arr(o.rp),books:arr(o.books),categories:arr(o.categories).filter(x=>typeof x==='string'),rpMeta:metaState(o.rpMeta)};}
+const isColor=v=>/^#[0-9a-fA-F]{6}$/.test(v||'');
 const isDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'');
 const safeUrl=u=>{try{const x=new URL(String(u||'').trim());return ['http:','https:'].includes(x.protocol)?x.href:'';}catch{return '';}};
-function rpFields(v){return {subject:text(v.subject,200),url:safeUrl(v.url),partners:text(v.partners,200),character:text(v.character,120),forum:text(v.forum,120),lastReply:isDate(v.lastReply)?v.lastReply:'',event:v.event===true||v.event==='on',deadline:isDate(v.deadline)?v.deadline:'',notes:text(v.notes,500)};}
-function rpSorted(list,day){
- const key=r=>r.event&&r.deadline?'0'+r.deadline:'1'+(r.lastReply||'0000');
- return [...list].filter(r=>!r.archived).sort((a,b)=>key(a).localeCompare(key(b)));
+/* Statuts RP. « relancer » et « abandonne » sont aussi calculés automatiquement :
+   en cours + dernière réponse il y a 30 j ou plus → relancer ; relancé depuis 60 j ou plus → abandonné. */
+const RP_STATUSES=[['a_repondre','À moi de répondre'],['relancer','À relancer'],['en_cours','En cours'],['relance','Relancé'],['pause','En pause'],['termine','Terminé'],['abandonne','Abandonné']];
+const RP_LABEL=Object.fromEntries(RP_STATUSES);
+function rpStatus(r,day){
+ const s=RP_LABEL[r.status]?r.status:(r.archived?'termine':'en_cours');
+ if(s==='en_cours'&&r.lastReply&&dayDiff(r.lastReply,day)>=30)return 'relancer';
+ if(s==='relance'&&dayDiff(r.relanceAt||r.lastReply||day,day)>=60)return 'abandonne';
+ return s;
+}
+function rpFields(v){return {status:RP_LABEL[v.status]?v.status:'en_cours',subject:text(v.subject,200),url:safeUrl(v.url),partners:text(v.partners,200),character:text(v.character,120),forum:text(v.forum,120),lastReply:isDate(v.lastReply)?v.lastReply:'',event:v.event===true||v.event==='on',deadline:isDate(v.deadline)?v.deadline:'',notes:text(v.notes,500)};}
+const RP_VIEWS={actifs:['a_repondre','relancer','en_cours','relance'],a_repondre:['a_repondre'],relancer:['relancer'],en_cours:['en_cours','relance'],pause:['pause'],termine:['termine'],abandonne:['abandonne'],tous:RP_STATUSES.map(x=>x[0])};
+function rpSorted(list,day,view='actifs'){
+ const keep=RP_VIEWS[view]||RP_VIEWS.actifs,rank=Object.fromEntries(RP_STATUSES.map((x,i)=>[x[0],i]));
+ const key=r=>(r.event&&r.deadline?'0'+r.deadline:'1')+rank[rpStatus(r,day)]+(r.lastReply||'0000');
+ return list.filter(r=>keep.includes(rpStatus(r,day))).sort((a,b)=>key(a).localeCompare(key(b)));
 }
 function applyOwn(o,op,now=new Date()){
  const day=today(now),c=x=>JSON.parse(JSON.stringify(x));const st=ownState(o);
@@ -114,12 +131,17 @@ function applyOwn(o,op,now=new Date()){
   case 'packToggle':{const l=c(st.packing),x=find(l,op.id);if(!['out','back'].includes(op.side))throw Error('Côté inconnu.');x[op.side]=!x[op.side];return {packing:l};}
   case 'packRename':{const l=c(st.packing),x=find(l,op.id),name=text(op.name,120);if(!name)throw Error('Nom obligatoire.');x.name=name;return {packing:l};}
   case 'packDelete':return {packing:st.packing.filter(x=>x.id!==op.id)};
+  case 'packMove':{const l=c(st.packing),i=l.findIndex(x=>x.id===op.id);if(i<0)throw Error('Élément introuvable (modifié ailleurs ?)');let j;if(op.beforeId!==undefined&&op.beforeId!==null){j=op.beforeId===''?l.length:l.findIndex(x=>x.id===op.beforeId);if(j<0)throw Error('Élément introuvable (modifié ailleurs ?)');}else j=i+(Number(op.dir)<0?-1:2);j=Math.max(0,Math.min(l.length,j));const [x]=l.splice(i,1);if(j>i)j--;l.splice(j,0,x);return {packing:l};}
+  case 'metaSave':{if(!META_LISTS.includes(op.list))throw Error('Liste inconnue.');const m=c(st.rpMeta),name=text(op.name,120);if(!name)throw Error('Nom obligatoire.');
+   const f={name,color:isColor(op.color)?op.color:'',avatar:safeUrl(op.avatar)};if(op.list==='forums'){f.old=op.old===true||op.old==='on';f.url=safeUrl(op.url);}
+   if(op.id){const x=find(m[op.list],op.id);Object.assign(x,f);}else m[op.list].push({id:uid(),...f});return {rpMeta:m};}
+  case 'metaDelete':{if(!META_LISTS.includes(op.list))throw Error('Liste inconnue.');const m=c(st.rpMeta);m[op.list]=m[op.list].filter(x=>x.id!==op.id);return {rpMeta:m};}
   case 'packReset':return {packing:st.packing.map(x=>({...x,out:false,back:false}))};
   case 'rpSave':{const f=rpFields(op);if(!f.subject)throw Error('Nom du sujet obligatoire.');
    if(op.id){const l=c(st.rp),x=find(l,op.id);Object.assign(x,f);return {rp:l};}
    return {rp:[...st.rp,{id:uid(),...f,archived:false,createdAt:day}]};}
-  case 'rpReplied':{const l=c(st.rp),x=find(l,op.id);x.lastReply=day;return {rp:l};}
-  case 'rpArchive':{const l=c(st.rp),x=find(l,op.id);x.archived=!x.archived;return {rp:l};}
+  case 'rpReplied':{const l=c(st.rp),x=find(l,op.id);x.lastReply=day;x.status='en_cours';x.archived=false;return {rp:l};}
+  case 'rpStatus':{const l=c(st.rp),x=find(l,op.id);if(!RP_LABEL[op.status])throw Error('Statut inconnu.');x.status=op.status;x.archived=false;if(op.status==='relance')x.relanceAt=day;if(op.status==='en_cours'&&rpStatus({...x,status:'en_cours'},day)==='relancer')x.lastReply=day;return {rp:l};}
   case 'bookAdd':{const title=text(op.title,200);if(!title)throw Error('Titre obligatoire.');return {books:[...st.books,{id:uid(),title,author:text(op.author,120),page:'',done:false,addedAt:day}]};}
   case 'bookPage':{const l=c(st.books),x=find(l,op.id);x.page=text(op.page,20);return {books:l};}
   case 'bookDone':{const l=c(st.books),x=find(l,op.id);x.done=!x.done;x.doneAt=x.done?day:'';return {books:l};}
@@ -205,5 +227,5 @@ function apply(d,op,now=new Date()){
   default:throw Error('Opération inconnue.');
  }
 }
-return {OWN_KEYS,ownState,applyOwn,rpSorted,dayDiff,arr,today,dateAdd,uid,balance,taskValue,habitAwards,habitDueOn,habitDoneOn,vacationTasks,activeActions,actionEvents,actionNextPoints,rewardRemaining,canClaim,rewardsSorted,apply,DEFAULT_CATEGORIES,SPORTS};
+return {META_LISTS,alterFor,RP_STATUSES,RP_LABEL,RP_VIEWS,rpStatus,OWN_KEYS,ownState,applyOwn,rpSorted,dayDiff,arr,today,dateAdd,uid,balance,taskValue,habitAwards,habitDueOn,habitDoneOn,vacationTasks,activeActions,actionEvents,actionNextPoints,rewardRemaining,canClaim,rewardsSorted,apply,DEFAULT_CATEGORIES,SPORTS};
 });

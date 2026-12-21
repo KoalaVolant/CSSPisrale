@@ -63,6 +63,8 @@ const TaskRow = {
       t.subtasks.unshift({ id: uid(), title, done: false, points: 0 });
     },
     styleFor(color) { return tagStyle(color); },
+    readableText(c) { return readableText(c) || '#1d2a26'; },
+    formatLongDate(d) { return formatLongDate(d); },
     // Points modifiables directement dans le tag
     onPoints(event) {
       const raw = String(event.target.value).trim();

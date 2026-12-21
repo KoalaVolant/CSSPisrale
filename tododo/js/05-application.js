@@ -1066,6 +1066,22 @@ const app = createApp({
     function toggleUsualItem(item) { if(item.heading)return; item.done=!item.done;item.doneAt=item.done?new Date().toISOString():''; }
     function resetUsualList(list) { list.items.forEach(item=>{item.done=false;item.doneAt='';}); }
     function deleteUsualItem(list,item) { list.items=list.items.filter(x=>x.id!==item.id); }
+    const showArchivedUsualLists=ref(false);
+    function toggleUsualListArchive(list){ list.archived=!list.archived; }
+    function textToUsualList(note){
+      const lines=String(note.content||'').split('\n').map(l=>l.trim()).filter(Boolean);
+      if(!lines.length){ alert('Ce texte est vide.'); return; }
+      if(!confirm(`Créer une liste habituelle « ${note.title||'Sans titre'} » avec ${lines.length} ligne(s) ? Le texte reste en place.`)) return;
+      const items=lines.map(l=>{
+        const h=l.match(/^#{1,6}\s+(.*)$/);
+        if(h) return {id:uid(),name:h[1].trim(),heading:true,done:false,doneAt:''};
+        const m=l.match(/^(?:[-*+]\s*)?(?:\[( |x|X)\]\s*)?(?:\d+[.)]\s*)?(.*)$/);
+        const done=!!(m&&m[1]&&m[1].toLowerCase()==='x');
+        return {id:uid(),name:((m?m[2]:l)||l).replace(/\*\*/g,'').trim()||l,done,doneAt:done?new Date().toISOString():''};
+      });
+      data.usualLists.push({id:uid(),title:note.title||'Nouvelle liste',info:'',collapsed:false,items});
+      setTab('usual-lists');
+    }
     function startUsualDrag(event,list,item) {
       usualDragged.value={listId:list.id,itemId:item.id};
       event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',item.id);
@@ -2553,8 +2569,14 @@ const app = createApp({
     const ingredientCategoryList=computed(()=>[...new Set(['Sans catégorie',...(Array.isArray(data.ingredientCategories)?data.ingredientCategories:[]).filter(c=>typeof c==='string'&&c.trim()),...(Array.isArray(data.ingredients)?data.ingredients:[]).filter(Boolean).map(normalizeIngredientCategory)])]);
     const groupedDishIngredients=computed(()=>ingredientCategoryList.value.map(name=>({name,items:dishIngredientChoices.value.filter(i=>normalizeIngredientCategory(i)===name)})).filter(g=>g.items.length));
     const groupedIngredients=computed(()=>ingredientCategoryList.value.map(name=>({name,items:filteredIngredients.value.filter(i=>normalizeIngredientCategory(i)===name)})).filter(g=>g.items.length));
-    const groupedShopping=computed(()=>ingredientCategoryList.value.map(name=>({name,items:shoppingVisible.value.filter(x=>{const i=data.ingredients.find(i=>i.id===x.ingredientId);return (i?normalizeIngredientCategory(i):(x.category||'Sans catégorie'))===name})})).filter(g=>g.items.length));
-    const shoppingVisible=computed(()=>data.shoppingItems.filter(x=>String(x.name||'').toLocaleLowerCase().includes(shoppingQuery.value.toLocaleLowerCase()) && (!shoppingStoreFilter.value || (shoppingStoreFilter.value==='__none'?!x.store:x.store===shoppingStoreFilter.value))));
+    const shoppingView=ref('todo'),shoppingGroupBy=ref('category');
+    const shoppingCatOf=x=>{const i=data.ingredients.find(i=>i.id===x.ingredientId);return i?normalizeIngredientCategory(i):(x.category||'Sans catégorie')};
+    const groupedShopping=computed(()=>{
+      if(shoppingGroupBy.value==='store'){const names=[...new Set(shoppingVisible.value.map(x=>x.store||'Sans magasin'))].sort((a,b)=>a==='Sans magasin'?1:b==='Sans magasin'?-1:a.localeCompare(b,'fr'));return names.map(name=>({name,items:shoppingVisible.value.filter(x=>(x.store||'Sans magasin')===name)}));}
+      if(shoppingGroupBy.value==='price'){const items=[...shoppingVisible.value].sort((a,b)=>Number(b.estimatedPrice||0)-Number(a.estimatedPrice||0));const total=items.reduce((s,x)=>s+Number(x.estimatedPrice||0),0);return items.length?[{name:'Du plus cher au moins cher · '+total.toFixed(2)+' € prévus',items,flat:true}]:[];}
+      return ingredientCategoryList.value.map(name=>({name,items:shoppingVisible.value.filter(x=>shoppingCatOf(x)===name)})).filter(g=>g.items.length);
+    });
+    const shoppingVisible=computed(()=>data.shoppingItems.filter(x=>(shoppingView.value==='all'||(shoppingView.value==='cart'?!!x.checked:!x.checked)) && String(x.name||'').toLocaleLowerCase().includes(shoppingQuery.value.toLocaleLowerCase()) && (!shoppingStoreFilter.value || (shoppingStoreFilter.value==='__none'?!x.store:x.store===shoppingStoreFilter.value))));
     const filteredDishes=computed(()=>data.dishes.filter(x=>String(x.name||'').toLocaleLowerCase().includes(dishQuery.value.toLocaleLowerCase())&&(!dishCategoryFilter.value||dishCats(x).includes(dishCategoryFilter.value))&&dishMatchesFood(x,dishFoodTypeFilter.value)&&(!dishDifficultyFilter.value||x.difficulty===dishDifficultyFilter.value)&&(!dishTimeFilter.value||x.time===dishTimeFilter.value)).sort((a,b)=>{const order=dishSort.value;if(order==='difficulty-asc'||order==='difficulty-desc'||order==='time-asc'||order==='time-desc'){const kind=order.startsWith('difficulty')?'difficulty':'time',sign=order.endsWith('desc')?-1:1;const av=dishLevelRank(kind,a[kind]),bv=dishLevelRank(kind,b[kind]);if(av!==bv)return sign*(av-bv);}return Number(!!b.favorite)-Number(!!a.favorite)||String(a.name||'').localeCompare(String(b.name||''),'fr');}));
     const dishIngredientChoices=computed(()=>(Array.isArray(data.ingredients)?data.ingredients:[]).filter(x=>x&&String(x.name||'').toLocaleLowerCase().includes(dishIngredientQuery.value.toLocaleLowerCase())));
     const ingredientOwnedFilter=ref('all');
@@ -3145,7 +3167,7 @@ const app = createApp({
     const moodCalendarDays=computed(()=>{const [y,m]=moodCalendarMonth.value.split('-').map(Number);const first=new Date(Date.UTC(y,m-1,1));const pad=(first.getUTCDay()+6)%7;const max=new Date(Date.UTC(y,m,0)).getUTCDate();return [...Array(pad).fill(''),...Array.from({length:max},(_,i)=>moodCalendarMonth.value+'-'+String(i+1).padStart(2,'0'))];});
     const moodEntriesForDate=date=>data.moodEntries.filter(e=>e.date===date);
     const moodQuestionsAnswers=reactive({});
-    function openMoodDay(date){if(!date)return;const entry=moodEntriesForDate(date)[0];if(entry){editMoodEntry(entry);}else{Object.assign(moodForm,{id:'',date,moodIds:[],note:'',score:0});for(const key of Object.keys(moodQuestionsAnswers))delete moodQuestionsAnswers[key];}document.querySelector('.mood-view form')?.scrollIntoView({behavior:'smooth',block:'center'});}
+    function openMoodDay(date){if(!date)return;const entry=moodEntriesForDate(date)[0];if(entry){editMoodEntry(entry);}else{Object.assign(moodForm,{id:'',date,moodIds:[],note:'',score:0,energy:''});for(const key of Object.keys(moodQuestionsAnswers))delete moodQuestionsAnswers[key];}document.querySelector('.mood-view form')?.scrollIntoView({behavior:'smooth',block:'center'});}
     // V60 : détail du jour, sans attribuer d'heure fictive aux tâches.
     const dayView=ref('day');
     const dayOverview=computed(()=>({tasks:(Array.isArray(data.tasks)?data.tasks:[]).filter(t=>t.status!=='done'&&t.scope!=='work'&&taskIsToday(t)),habits:dayHabits.value||[],appointments:(Array.isArray(data.appointments)?data.appointments:[]).filter(a=>a.start<=today.value&&a.end>=today.value),alerts:notificationItems.value||[]}));
@@ -3464,7 +3486,29 @@ const app = createApp({
       });
       alterReviewForm.open=false;
     }
-    const moodForm=reactive({id:'',date:todayStr(),moodIds:[],note:'',score:0});
+    const moodForm=reactive({id:'',date:todayStr(),moodIds:[],note:'',score:0,energy:''});
+    const MOOD_ENERGY=['Plus du tout','Peu','Moyen','Bien','Plein'];
+    function moodDayScore(date){const l=data.moodEntries.filter(e=>e.date===date);if(!l.length)return null;return l.reduce((s,e)=>s+Number(e.score||0),0)/l.length;}
+    function moodDayEnergy(date){const l=data.moodEntries.filter(e=>e.date===date&&e.energy!==''&&e.energy!=null);return l.length?Math.min(...l.map(e=>Number(e.energy))):null;}
+    function moodFaceSvg(score,size){
+      if(score==null)return '';const sz=size||26;const sc=Math.max(-5,Math.min(5,Number(score)));
+      const col=sc>=3?'#16a34a':sc>=1?'#84cc16':sc>-1?'#eab308':sc>-3?'#f97316':'#e11d48';
+      const curve=Math.round(sc*1.6);
+      return '<svg viewBox="0 0 32 32" width="'+sz+'" height="'+sz+'" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="'+col+'"/><circle cx="11" cy="13" r="2" fill="#1f2937"/><circle cx="21" cy="13" r="2" fill="#1f2937"/><path d="M10 21 Q16 '+(21+curve)+' 22 21" stroke="#1f2937" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
+    }
+    function setMoodDateOffset(n){moodForm.date=dateAdd(today.value,n);}
+    const welcomeBackDismissed=ref(localStorage.getItem('tq92-welcome-dismissed')||'');
+    const lastActiveDate=computed(()=>{let m='';const t0=today.value;for(const h of data.habits||[]){for(const d of (h.history||[]))if(d<t0&&d>m)m=d;}for(const t of data.tasks||[]){const d=String(t.doneAt||'').slice(0,10);if(d&&d<t0&&d>m)m=d;}return m;});
+    const welcomeBackDays=computed(()=>{if(!lastActiveDate.value)return 0;return Math.round((new Date(today.value+'T12:00:00')-new Date(lastActiveDate.value+'T12:00:00'))/864e5);});
+    const showWelcomeBack=computed(()=>welcomeBackDays.value>=5&&welcomeBackDismissed.value!==today.value);
+    function dismissWelcomeBack(){welcomeBackDismissed.value=today.value;try{localStorage.setItem('tq92-welcome-dismissed',today.value);}catch(e){}}
+    const quickSpend=reactive({label:'',amount:''});
+    const spentThisMonth=computed(()=>{const m=today.value.slice(0,7);return (data.budgetEntries||[]).filter(e=>String(e.date||'').startsWith(m)&&Number(e.amount)<0).reduce((s,e)=>s-Number(e.amount),0);});
+    function addQuickSpend(){const n=Math.abs(Number(String(quickSpend.amount).replace(',','.')));if(!quickSpend.label.trim()||!Number.isFinite(n)||!n)return;const cats=data.budgetCategories||[];const cat=cats.find(c=>/divers|autre/i.test(c))||cats[0]||'Divers';data.budgetEntries.push({id:uid(),date:today.value,label:quickSpend.label.trim(),amount:-n,category:cat});quickSpend.label='';quickSpend.amount='';notify('Dépense ajoutée au budget');}
+    const quickAppt=reactive({title:'',date:''});
+    function addQuickAppointment(){const t=quickAppt.title.trim();if(!t)return;openAppointment(null,quickAppt.date||today.value);apptForm.title=t;if(apptForm.title&&apptForm.start){saveAppointment();}quickAppt.title='';}
+    const TQ92_PALETTE=['#b7791f','#db2777','#7c3aed','#2563eb','#0891b2','#16a34a','#ea580c','#e11d48','#0f766e','#6366f1'];
+    function catColor(name){const n=String(name||'');if(!n||n==='Sans catégorie')return '#94a3b8';let h=0;for(const ch of n)h=(h*31+ch.codePointAt(0))>>>0;return TQ92_PALETTE[h%TQ92_PALETTE.length];}
     const newMoodType=reactive({name:'',color:'#8a9bb9'});
     const moodChartDays=ref(30);
     const moodTypeFor=id=>data.moodTypes.find(m=>m.id===id)||null;
@@ -3478,8 +3522,8 @@ const app = createApp({
     function removeMoodType(type){if(!confirm('Supprimer cette humeur ? Les entrées historiques seront conservées.'))return;data.moodTypes=data.moodTypes.filter(x=>x.id!==type.id);}
     const draggedMood=ref('');
     function dropMoodType(target){const i=data.moodTypes.findIndex(t=>t.id===draggedMood.value),j=data.moodTypes.findIndex(t=>t.id===target.id);if(i<0||j<0||i===j)return;data.moodTypes.splice(j,0,...data.moodTypes.splice(i,1));const moved=data.moodTypes.find(t=>t.id===draggedMood.value);if(moved)moved.polarity=moodTypePolarity(target);normalizeMoodOrder();draggedMood.value='';}
-    function saveMood(){if(!moodForm.date)return;const value=Math.max(-5,Math.min(5,Number(moodForm.score)||0));const ids=[...moodForm.moodIds];const entry={id:moodForm.id||uid(),date:moodForm.date,moodIds:ids,moodId:ids[0]||'',moodName:ids.map(id=>moodTypeFor(id)?.name).filter(Boolean).join(', '),moodColor:moodTypeFor(ids[0])?.color||'#999',note:moodForm.note,score:value,answers:{...moodQuestionsAnswers}};const old=data.moodEntries.find(x=>x.id===entry.id);if(old)Object.assign(old,entry);else data.moodEntries.push(entry);Object.assign(moodForm,{id:'',date:todayStr(),moodIds:[],note:'',score:0});for(const k of Object.keys(moodQuestionsAnswers))delete moodQuestionsAnswers[k];moodPromptDismissed.value=entry.date;notify('Entrée du journal enregistrée');}
-    function editMoodEntry(e){Object.assign(moodForm,{id:e.id,date:e.date,moodIds:[...(e.moodIds|| (e.moodId?[e.moodId]:[]))],note:e.note||'',score:e.score});for(const k of Object.keys(moodQuestionsAnswers))delete moodQuestionsAnswers[k];Object.assign(moodQuestionsAnswers,e.answers||{});}
+    function saveMood(){if(!moodForm.date)return;const value=Math.max(-5,Math.min(5,Number(moodForm.score)||0));const ids=[...moodForm.moodIds];const entry={id:moodForm.id||uid(),date:moodForm.date,moodIds:ids,moodId:ids[0]||'',moodName:ids.map(id=>moodTypeFor(id)?.name).filter(Boolean).join(', '),moodColor:moodTypeFor(ids[0])?.color||'#999',note:moodForm.note,score:value,answers:{...moodQuestionsAnswers},energy:moodForm.energy===''||moodForm.energy==null?'':Number(moodForm.energy)};const old=data.moodEntries.find(x=>x.id===entry.id);if(old)Object.assign(old,entry);else data.moodEntries.push(entry);Object.assign(moodForm,{id:'',date:todayStr(),moodIds:[],note:'',score:0,energy:''});for(const k of Object.keys(moodQuestionsAnswers))delete moodQuestionsAnswers[k];moodPromptDismissed.value=entry.date;notify('Entrée du journal enregistrée');}
+    function editMoodEntry(e){Object.assign(moodForm,{id:e.id,date:e.date,moodIds:[...(e.moodIds|| (e.moodId?[e.moodId]:[]))],note:e.note||'',score:e.score,energy:e.energy??''});for(const k of Object.keys(moodQuestionsAnswers))delete moodQuestionsAnswers[k];Object.assign(moodQuestionsAnswers,e.answers||{});}
     function removeMoodEntry(e){if(confirm('Supprimer cette note ?'))data.moodEntries=data.moodEntries.filter(x=>x.id!==e.id);}
     const moodPromptDismissed=ref('');
     const moodPromptDate=computed(()=>{
@@ -3491,7 +3535,7 @@ const app = createApp({
       return '';
     });
     const moodPromptOpen=computed(()=>nowMinute.value>=0 && !!moodPromptDate.value);
-    function openMoodPrompt(){if(!moodPromptDate.value)return;Object.assign(moodForm,{id:'',date:moodPromptDate.value,moodIds:[],note:'',score:0});dismissMoodPrompt();setTab('mood');}
+    function openMoodPrompt(){if(!moodPromptDate.value)return;Object.assign(moodForm,{id:'',date:moodPromptDate.value,moodIds:[],note:'',score:0,energy:''});dismissMoodPrompt();setTab('mood');}
     function dismissMoodPrompt(){moodPromptDismissed.value=moodPromptDate.value||today.value;}
     const nowMinute=ref(0);
     setInterval(()=>{nowMinute.value++;today.value=todayStr();processCooling();/* rappels consultables sans popup */},60000);
@@ -4113,14 +4157,14 @@ const app = createApp({
       dishLevelDraft,addDishLevel,renameDishLevel,deleteDishLevel,dishLevelDragged,reorderDishLevel,dishDifficultyFilter,dishTimeFilter,dishSort,
       randomNoteDraft,randomNoteTypeDraft,randomNoteNewType,randomNoteEditing,randomNoteDragged,randomNoteTypeDragged,randomNoteTypeFilter,randomNoteSearch,randomNoteStatus,toggleRandomNoteFavorite,toggleRandomNoteArchive,randomNoteToTask,addRandomNote,addRandomNoteType,renameRandomNoteType,deleteRandomNoteType,reorderRandomNoteType,deleteRandomNote,dropRandomNote,randomNoteGroups,visibleRandomNotes,taskSuggestFocused,ingredientSuggestFocused,taskSuggestions,ingredientSuggestions,shoppingSuggestions,
       dishEditSearch,toggleDishIngredient,dishCategoryOpen,dishCategoryDragged,dishCategoryIsOpen,toggleDishCategory,reorderDishCategory,ticketWaiting,ticketCreatedLabel,ingredientCategoryOpen,ingredientCategoryDragged,ingredientIsOpen,toggleIngredientCategory,reorderIngredientCategory,deleteIngredientCategory,renameMilestone,ticketColorState,ticketStale,ticketNeedsAction,touchTicket,noteEditing,showArchivedNotes,noteDragged,visibleNotes,toggleNoteArchive,dropNote,menuRulesEditing,dishEditing,dishCategoryNew,dishDragged,ingredientDragged,dishCategoryList,addDishCategory,renameDishCategory,deleteDishCategory,dropDishCategory,dropIngredientCategory,renameIngredientCategory,saveDishEdit,shoppingEstimatedDraft,shoppingPriceItem,shoppingPriceInput,confirmShoppingPrice,finishShopping,
-      favoriteDish,addReplacedMealToCatalogue,dishCats,setDishCats,dishFoodTypes,dishCategoryFilter,dishFoodTypeFilter,suggestDishCategory,suggestFoodType,suggestPage,suggestPageSize,suggestedDishPages,paginatedDishes,menuTab,dishQuery,ingredientQuery,dishIngredientQuery,dishIngredientChoices,shoppingQuery,dishDraft,ingredientDraft,ingredientCategoryDraft,newIngredientCategory,ingredientLocationDraft,newIngredientLocation,ingredientLocationList,addIngredientLocation,ingredientCategoryList,groupedDishIngredients,groupedIngredients,groupedShopping,shoppingDraft,shoppingQuantityDraft,shoppingIngredientId,shoppingAddMode,shoppingIngredientSearch,shoppingIngredientChoices,shoppingCategoryDraft,shoppingStoreDraft,shoppingStoreFilter,shoppingStores,pendingMeal,shoppingVisible,filteredDishes,filteredIngredients,addIngredient,addIngredientCategory,setIngredientOwned,moveShoppingCategory,shoppingCategoryDragged,addIngredientToShopping,addDish,dishName,dishIngredients,assignDish,confirmDishMissing,addShoppingItem,checkShoppingItem,removeShoppingItem,removeDish,removeIngredient,restoreTrash,emptyTrash,todayMeals,mealStats,habitStats,suggestedTasks,refreshPriorities,milestoneDraft,milestoneTaskDraft,milestoneDrag,startMilestoneTaskDrag,endMilestoneTaskDrag,dropTaskIntoMilestone,milestoneTaskLabel,milestoneTasks,milestoneDone,linkMilestoneTask,addMilestone,addMilestoneTask,toggleMilestone,setMilestonePoints,removeMilestone,milestones,weekSummary,
+      favoriteDish,addReplacedMealToCatalogue,dishCats,setDishCats,dishFoodTypes,dishCategoryFilter,dishFoodTypeFilter,suggestDishCategory,suggestFoodType,suggestPage,suggestPageSize,suggestedDishPages,paginatedDishes,menuTab,dishQuery,ingredientQuery,dishIngredientQuery,dishIngredientChoices,shoppingQuery,dishDraft,ingredientDraft,ingredientCategoryDraft,newIngredientCategory,ingredientLocationDraft,newIngredientLocation,ingredientLocationList,addIngredientLocation,ingredientCategoryList,groupedDishIngredients,groupedIngredients,groupedShopping,shoppingDraft,shoppingQuantityDraft,shoppingIngredientId,shoppingAddMode,shoppingIngredientSearch,shoppingIngredientChoices,shoppingCategoryDraft,shoppingStoreDraft,shoppingStoreFilter,shoppingView,shoppingGroupBy,shoppingStores,pendingMeal,shoppingVisible,filteredDishes,filteredIngredients,addIngredient,addIngredientCategory,setIngredientOwned,moveShoppingCategory,shoppingCategoryDragged,addIngredientToShopping,addDish,dishName,dishIngredients,assignDish,confirmDishMissing,addShoppingItem,checkShoppingItem,removeShoppingItem,removeDish,removeIngredient,restoreTrash,emptyTrash,todayMeals,mealStats,habitStats,suggestedTasks,refreshPriorities,milestoneDraft,milestoneTaskDraft,milestoneDrag,startMilestoneTaskDrag,endMilestoneTaskDrag,dropTaskIntoMilestone,milestoneTaskLabel,milestoneTasks,milestoneDone,linkMilestoneTask,addMilestone,addMilestoneTask,toggleMilestone,setMilestonePoints,removeMilestone,milestones,weekSummary,
       menuWeekOffset,menuWeekStart,menuWeekDays,mealSlot,setMeal,dragMeal,dropMeal,setMealState,menuDragged,goodHabitsHomeOpen,badHabitsHomeOpen,pausedDashboardHabits,
       // état
       budgetMonth,budgetSection,budgetCategories,budgetCategoryName,reorderDrag,startReorder,dropReorder,cashForm,cashBalance,cashIncome,cashExpenses,addCashEntry,removeCashEntry,moveBudgetCategory,addBudgetCategory,renameBudgetCategory,deleteBudgetCategory,budgetEntryForm,budgetRecurringForm,budgetSwileForm,budgetItems,budgetDisplayItems,budgetSummary,budgetSwileSource,budgetSwileNext,recurringForMonth,money,changeBudgetMonth,monthAfter,addBudgetEntry,addBudgetRecurring,addBudgetSwile,overrideRecurring,resetRecurringOverride,removeBudgetEntry,removeBudgetRecurring,removeBudgetSwile,
-      usualDragged,usualNewItem,addUsualList,removeUsualList,addUsualHeading,addUsualItem,toggleUsualItem,resetUsualList,deleteUsualItem,startUsualDrag,dropUsualItem,
+      usualDragged,usualNewItem,addUsualList,removeUsualList,showArchivedUsualLists,toggleUsualListArchive,textToUsualList,addUsualHeading,addUsualItem,toggleUsualItem,resetUsualList,deleteUsualItem,startUsualDrag,dropUsualItem,
       addTicketType,deleteTicketType,safeTicketUrl,
       ticketSort,hideWaitingTickets,ticketDragged,ticketDragStart,ticketDrop,ticketDraft,ticketInputs,collapsedTickets,isTicketCollapsed,toggleTicketCollapse,renameTicket,updateTicketItemPoints,openTickets,closedTickets,createTicket,addTicketItem,toggleTicketItem,finishTicket,reopenTicket,removeTicket,removeTicketItem,ticketPoints,ticketItemValue,doneStats,statistics,
-      data, ui, view, setTab, pageTitle, today, toast, doneScope, doneRecent, doneArchive, doneCutoff, tabs: TABS, navGroups: NAV_GROUPS, statuses: STATUSES, tagStyle,
+      data, ui, view, setTab, pageTitle, today, toast, doneScope, doneRecent, doneArchive, doneCutoff, tabs: TABS, navGroups: NAV_GROUPS, viewMetaOf, MOOD_ENERGY, moodDayScore, moodDayEnergy, moodFaceSvg, setMoodDateOffset, dateAdd, catColor, welcomeBackDays, showWelcomeBack, quickAppt, addQuickAppointment, dismissWelcomeBack, quickSpend, spentThisMonth, addQuickSpend, statuses: STATUSES, tagStyle,
       // cloud
       firebaseReady, user, syncState, syncLabel, signIn, signOut,
       // catégories

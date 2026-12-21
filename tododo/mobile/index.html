@@ -10,12 +10,12 @@
 <meta content="TQ Mobile" name="apple-mobile-web-app-title"/>
 <link href="manifest.webmanifest" rel="manifest"/>
 <link href="icon-192.png" rel="apple-touch-icon"/>
-<title>Todo Quest · Mobile v91</title>
-<link href="../style.css?build=91" rel="stylesheet"/>
-<link href="../stylekoala.css?build=91" rel="stylesheet"/>
-<link href="./styletest.css?build=91" rel="stylesheet"/>
-<link href="mobile.css?build=91" rel="stylesheet"/>
-<link href="nonsticky-v9-5.css?build=91" rel="stylesheet"/>
+<title>Todo Quest · Mobile v92</title>
+<link href="../style.css?build=92" rel="stylesheet"/>
+<link href="../stylekoala.css?build=92" rel="stylesheet"/>
+<link href="./styletest.css?build=92" rel="stylesheet"/>
+<link href="mobile.css?build=92" rel="stylesheet"/>
+<link href="nonsticky-v9-5.css?build=92" rel="stylesheet"/>
 <style id="tq-v84-changes">.tq-quick-word,.tq-menu-mode{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin:12px 0;border:1px solid #cbd5e1;border-radius:10px}.tq-quick-word input{min-width:240px;max-width:100%;padding:8px}.ticket-age input{width:85px}.tq-simple-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.tq-simple-day{padding:12px;border:1px solid #cbd5e1;border-radius:10px;display:flex;flex-direction:column;gap:10px}.tq-simple-day label{display:flex;flex-direction:column;gap:4px}.tq-simple-day input{padding:8px;width:100%;box-sizing:border-box}.tq-simple-menu{padding:12px 0}@media(max-width:600px){.tq-simple-grid{grid-template-columns:1fr}.tq-simple-day{padding:10px}.tq-simple-day input{font-size:16px}.tq-quick-word input{min-width:0;width:100%}.tq-simple-menu .menu-heading{display:flex;flex-wrap:wrap;gap:8px}}
 /* V87 : navigation accessible et formulaires adaptatifs */
 .tq-v87-actions{display:grid;gap:14px;max-width:100%;min-width:0}
@@ -57,15 +57,16 @@
 .tq-v86-day progress{width:100%}.tq-v86-history{padding-left:20px;max-height:275px;overflow:auto}
 .tq-v86-help{font-size:.85em;opacity:.8}.view-task-templates{padding:15px}.view-task-templates h3{margin-top:0}
 @media(max-width:580px){.tq-v86-day{grid-template-columns:75px 1fr 48px}}
-</style><link rel="stylesheet" href="../daily-list.css?build=91">
+</style><link rel="stylesheet" href="../daily-list.css?build=92">
 <style id="tq-v89-actions-css">
 .tq-v89-dashboard-actions{min-width:0;display:grid;gap:10px}.tq-v89-actions-header,.tq-v89-actions-total{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}.tq-v89-actions-header h2{margin:0;flex:1}.tq-v89-actions-total span{font-weight:700}.tq-v89-actions-total small{opacity:.8}.tq-v89-actions-group{min-width:0}.tq-v89-actions-group h3{margin:6px 0 10px;font-size:1rem}.tq-v89-action-row{display:flex;gap:5px;margin:5px 0;min-width:0}.tq-v89-action-row button{min-height:44px}.tq-v89-action-row .tq-v89-record{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:8px 10px}.tq-v89-record span{display:grid;gap:2px;min-width:0;white-space:normal;overflow-wrap:anywhere}.tq-v89-record small{font-weight:400;opacity:.75}.tq-v89-record b{white-space:nowrap}.tq-v89-action-row>button:last-child{flex:0 0 44px}
 </style>
+<link rel="stylesheet" href="../refonte-v92.css?build=92">
 </head>
 <body>
 <div id="app" v-cloak="">
 <header class="tqm-header">
-<div class="tqm-brandline"><div><div class="tqm-brand">Todo Quest <span>Mobile</span><small class="tqm-version-tag" title="Version installée : Mobile v91">v91</small></div><div :class="'sync-'+syncState" class="tqm-status"><span class="tqm-dot"></span>{{syncLabel}}</div></div><div class="tqm-balance">{{balance}} <small>pts</small></div></div>
+<div class="tqm-brandline"><div><div class="tqm-brand">Todo Quest <span>Mobile</span><small class="tqm-version-tag" title="Version installée : Mobile v92">v92</small></div><div :class="'sync-'+syncState" class="tqm-status"><span class="tqm-dot"></span>{{syncLabel}}</div></div><div class="tqm-balance">{{balance}} <small>pts</small></div></div>
 <div class="tqm-auth"><button class="tqm-install" hidden="" id="tqm-install" type="button">Installer</button><template v-if="firebaseReady"><button @click="signIn" type="button" v-if="!user">Se connecter avec Google</button><template v-else=""><span class="tqm-email">{{user.email}}</span><button @click="signOut" type="button">Quitter</button></template></template><a href="../index.html">Version complète ↗</a></div>
 </header>
 
@@ -142,19 +143,22 @@
 <aside class="sidebar" id="main-sidebar">
 <div class="sidebar-mobile-head"><strong>Navigation</strong><button aria-label="Fermer le menu" class="mobile-nav-close" type="button">✕</button></div>
 <nav aria-label="Navigation principale" class="app-nav">
-<div :key="group.title" class="nav-group" v-for="group in navGroups">
-<h3 class="nav-group-title">{{ group.title }}</h3>
-<button :class="{ active: view === tab.id }" :key="tab.id" @click="setTab(tab.id)" type="button" v-for="tab in group.tabs">
-            {{ tab.label }}
-          </button>
+<template v-for="group in navGroups" :key="group.title">
+<details v-if="group.more" class="nav-group tq92-more" :open="group.tabs.some(t => t.id === view)"><summary class="nav-group-title">{{ group.title }}</summary>
+<button type="button" v-for="tab in group.tabs" :key="tab.id" :class="{ active: view === tab.id }" :aria-current="view === tab.id ? 'page' : null" @click="setTab(tab.id)"><span class="tq92-ic" aria-hidden="true">{{ viewMetaOf(tab.id).icon }}</span> {{ tab.label }}</button>
+</details>
+<div v-else class="nav-group"><h3 class="nav-group-title" v-if="group.title">{{ group.title }}</h3>
+<button type="button" v-for="tab in group.tabs" :key="tab.id" :class="{ active: view === tab.id }" :aria-current="view === tab.id ? 'page' : null" @click="setTab(tab.id)"><span class="tq92-ic" aria-hidden="true">{{ viewMetaOf(tab.id).icon }}</span> {{ tab.label }}</button>
 </div>
+</template>
+<div class="nav-group tq91-links"><h3 class="nav-group-title">Autres Quest</h3><a class="tq91-navlink" href="../../vacances/#rp">🎲 Mes RP</a><a class="tq91-navlink" href="../../vacances/">🌴 Vacances Quest</a><a class="tq91-navlink" href="../../ticketquest/">🎫 Ticket Quest</a></div>
 </nav>
 </aside>
 <!-- ============ CONTENU (à droite) ============ -->
-<main class="app-main">
+<main class="app-main" :class="'tq92-v-' + view" :style="{'--acc': viewMetaOf(view).color}">
 <!-- En-tête de page : titre + boutons d'action -->
 <div class="page-header">
-<h2 class="page-title">{{ pageTitle }}</h2>
+<h2 class="page-title"><span class="tq92-banner-ic" aria-hidden="true">{{ viewMetaOf(view).icon }}</span>{{ pageTitle }}</h2>
 <div class="page-actions">
 <template v-if="view === 'home' || view === 'done' || view === 'work'">
 <button @click="toggleTaskForm" class="btn-add" type="button" v-if="view !== 'done' &amp;&amp; view !== 'work'">＋ Ajouter une tâche</button>
@@ -472,20 +476,15 @@
 <p v-if="!uniqueAlterReviews.length">Aucun bilan enregistré.</p><article :key="r.id" class="tq-panel" v-for="r in uniqueAlterReviews"><h3>{{weekDate(r.date)}} · {{r.name}}</h3><p :key="q[0]" v-for="q in alterReviewQuestions">{{q[1]}} : <strong>{{r[q[0]]===true?'Oui':r[q[0]]===false?'Non':'Non renseigné'}}</strong></p><p v-if="r.notes">{{r.notes}}</p><button @click="editAlterReview(r)" type="button">✎ Modifier ce bilan</button></article></template>
 </section>
 <div class="modal-backdrop" v-if="alterReviewForm.open"><section aria-modal="true" class="modal form-panel" role="dialog"><h2>Bilan de la journée de {{alterReviewForm.name}}</h2><p>{{weekDate(alterReviewForm.date)}}</p><div :key="q[0]" class="alter-review-question" v-for="q in alterReviewQuestions"><strong>{{q[1]}}</strong><select v-model="alterReviewForm[q[0]]"><option :value="null">Non renseigné</option><option :value="true">Oui</option><option :value="false">Non</option></select></div><label>Note facultative <textarea v-model="alterReviewForm.notes"></textarea></label><div class="form-actions"><button @click="saveAlterReview" type="button">Enregistrer le bilan</button><button @click="dismissAlterReview" type="button">Fermer sans enregistrer</button></div></section></div>
-<section class="view v62-routines" v-if="view==='habits'"><details class="v62-feature" open=""><summary>🧩 Mes routines composées</summary><p>Une routine regroupe des habitudes existantes : leurs points ne sont gagnés qu'une fois, via les habitudes.</p>
-<form @submit.prevent="saveRoutine" class="v62-inline"><input placeholder="Nom de la routine" required="" v-model="routineDraft.name"/><fieldset><legend>Habitudes à inclure</legend><label :key="h.id" v-for="h in data.habits.filter(x=&gt;!x.malus&amp;&amp;!habitIsFinished(x))"><input :value="h.id" type="checkbox" v-model="routineDraft.habitIds"/> {{h.title}}</label></fieldset><button>Créer la routine</button></form>
-<article :key="r.id" class="v62-feature" v-for="r in data.customRoutines"><strong>{{r.name}} · {{routineProgress(r).done}}/{{routineProgress(r).total}} terminées aujourd'hui</strong><div :key="h.id" v-for="h in routineHabits(r)"><span>{{habitDoneToday(h)?'✓':'○'}} {{h.title}}</span> <button @click="completeHabit(h)" v-if="!habitDoneToday(h)&amp;&amp;!habitIsFinished(h)">Terminer</button></div><button @click="removeRoutine(r)">Supprimer la routine</button></article>
-<p v-if="!data.customRoutines.length">Aucune routine composée créée.</p>
-<details class="v64-routine-stats" open=""><summary>📈 Statistiques des routines</summary>
-<div class="v64-stage-row"><label>Période <select v-model="routineStatsPeriod"><option value="week">Cette semaine</option><option value="month">Un mois</option></select></label>
-<label v-if="routineStatsPeriod==='month'">Mois <input type="month" v-model="routineStatsAnchor"/></label></div>
-<p class="hint">{{routineStatsRange.label}} · Les jours complets désignent des jours où toutes les habitudes de la routine ont été cochées. Ce n'est pas un score d'assiduité à une fréquence prévue.</p>
-<article :key="r.id" class="v64-stat-card" v-for="r in data.customRoutines"><strong>{{r.name}}</strong><p>{{routineStats(r).fullDays}} / {{routineStats(r).days}} jours complets <span v-if="routineStats(r).rate!==null">({{routineStats(r).rate}} %)</span></p><div class="v64-bar"><span :style="{width:(routineStats(r).rate||0)+'%'}"></span></div><small :key="h.id" v-for="h in routineStats(r).habitResults">{{h.title}} : {{h.done}} réalisation(s) · </small></article>
-<p v-if="!data.customRoutines.length">Crée d'abord une routine pour afficher son historique.</p>
-</details>
-</details></section>
-<section class="view mood-view" v-if="view==='mood'"><h2>Humeur &amp; Psychologie</h2>
-<div class="tq-panel v62-mood-calendar"><h3>🗓️ Calendrier des ressentis</h3><label>Mois <input type="month" v-model="moodCalendarMonth"/></label><div class="v62-mood-grid"><span :key="'header'+i" class="v62-mood-weekday" v-for="(d,i) in ['L','M','M','J','V','S','D']">{{d}}</span><button :class="{'v62-mood-filled':date&amp;&amp;moodEntriesForDate(date).length}" :disabled="!date" :key="i" :style="date&amp;&amp;moodEntriesForDate(date).length?{borderColor:moodEntriesForDate(date)[0].moodColor||'#80a994'}:{}" @click="openMoodDay(date)" type="button" v-for="(date,i) in moodCalendarDays">{{date?Number(date.slice(-2)):''}}<small v-if="date&amp;&amp;moodEntriesForDate(date).length">● {{moodEntriesForDate(date).length}}</small></button></div><small>Clique un jour pour créer ou modifier son bilan. Plusieurs bilans possibles par date.</small></div>
+
+<section class="view mood-view" v-if="view==='mood'"><form class="tq-panel tq92-quickmood" @submit.prevent="saveMood"><h3>⚡ Relevé rapide</h3>
+<div class="tq92-seg"><button type="button" :class="{active:moodForm.date===today}" @click="setMoodDateOffset(0)">Aujourd’hui</button><button type="button" :class="{active:moodForm.date===dateAdd(today,-1)}" @click="setMoodDateOffset(-1)">Hier</button><label class="tq92-seg-label">Autre jour <input type="date" v-model="moodForm.date"></label></div>
+<p class="tq92-q">Énergie (cuillères)</p><div class="tq92-energy"><button type="button" v-for="(lbl,i) in MOOD_ENERGY" :key="i" :class="{active:String(moodForm.energy)===String(i)}" @click="moodForm.energy=i">{{ '🥄'.repeat(i) || '∅' }}<span>{{ lbl }}</span></button></div>
+<p class="tq92-q">Humeur</p><div class="tq92-moodchips"><label v-for="t in data.moodTypes" :key="t.id" :style="{'--c':t.color}" :class="{on:moodForm.moodIds.includes(t.id)}"><input type="checkbox" :value="t.id" v-model="moodForm.moodIds">{{ t.name }}</label></div>
+<p class="tq92-q">Comment ça va ?</p><div class="tq92-faces"><button type="button" v-for="v in [-4,-2,0,2,4]" :key="v" :class="{active:Number(moodForm.score)===v}" @click="moodForm.score=v" v-html="moodFaceSvg(v,38)"></button></div>
+<input v-model="moodForm.note" placeholder="Un mot sur la journée (facultatif)">
+<button type="submit" class="tq92-primary">{{ moodForm.id ? 'Mettre à jour' : 'Enregistrer' }}</button></form><h2>Humeur &amp; Psychologie</h2>
+<div class="tq-panel v62-mood-calendar"><h3>🗓️ Calendrier des ressentis</h3><label>Mois <input type="month" v-model="moodCalendarMonth"/></label><div class="v62-mood-grid"><span :key="'header'+i" class="v62-mood-weekday" v-for="(d,i) in ['L','M','M','J','V','S','D']">{{d}}</span><button :class="{'v62-mood-filled':date&amp;&amp;moodEntriesForDate(date).length}" :disabled="!date" :key="i" :style="date&amp;&amp;moodEntriesForDate(date).length?{borderColor:moodEntriesForDate(date)[0].moodColor||'#80a994'}:{}" @click="openMoodDay(date)" type="button" v-for="(date,i) in moodCalendarDays"><span class="tq92-dnum">{{date?Number(date.slice(-2)):''}}</span><span v-if="date&amp;&amp;moodDayScore(date)!==null" class="tq92-face" v-html="moodFaceSvg(moodDayScore(date),24)"></span><small v-if="date&amp;&amp;moodDayEnergy(date)!==null&amp;&amp;moodDayEnergy(date)&lt;=1" class="tq92-spoon" title="Peu ou pas d’énergie">🥄</small></button></div><small>Clique un jour pour créer ou modifier son bilan. Plusieurs bilans possibles par date.</small></div>
 <div class="tq-panel"><details class="v62-feature"><summary>Questions personnalisées du bilan</summary><form @submit.prevent="addMoodQuestion" class="v62-inline"><input placeholder="Nouvelle question" required="" v-model="moodQuestionDraft.title"/><select v-model="moodQuestionDraft.kind"><option value="text">Texte libre</option><option value="yesno">Oui / Non</option><option value="scale">Échelle 1 à 5</option></select><button>Ajouter</button></form><div :key="q.id" class="v60-item" v-for="q in data.moodQuestions">{{q.title}} · {{q.kind}} <button @click="removeMoodQuestion(q)">Supprimer</button></div></details></div><div class="tq-panel"><h3>Humeurs personnalisées</h3><label>Heure du rappel quotidien <input :value="String(data.moodReminderHour).padStart(2,'0')+':00'" @change="data.moodReminderHour=Number($event.target.value.split(':')[0])" type="time"/></label><form @submit.prevent="saveMoodType"><input placeholder="Nom d'une humeur" required="" v-model="newMoodType.name"/><input type="color" v-model="newMoodType.color"/><button>Ajouter</button></form><div :key="t.id" @dragend="draggedMood=''" @dragover.prevent="" @dragstart="draggedMood=t.id" @drop.prevent="dropMoodType(t)" class="tq-entry mood-sort-row" draggable="true" v-for="t in data.moodTypes"><span title="Déplacer">⠿</span><input type="color" v-model="t.color"/><input v-model="t.name"/><select @change="normalizeMoodOrder" aria-label="Nature de l’humeur" v-model="t.polarity"><option value="positive">Positive</option><option value="neutral">Neutre</option><option value="negative">Négative</option></select><strong class="mood-value-label">{{moodTypeValue(t)&gt;0?'+':''}}{{moodTypeValue(t)}} / 5</strong><button @click="removeMoodType(t)">Supprimer</button></div><small>Choisis Positive, Neutre ou Négative pour chaque humeur. Fais glisser les humeurs pour les classer : en haut les plus positives, en bas les plus négatives. L’intensité est calculée selon leur place dans leur groupe.</small></div>
 <form @submit.prevent="saveMood" class="tq-panel"><h3>Journal du jour</h3><label>Date <input required="" type="date" v-model="moodForm.date"/></label><fieldset><legend>Humeurs (plusieurs possibles)</legend><label :key="t.id" class="mood-choice" v-for="t in data.moodTypes"><input :value="t.id" type="checkbox" v-model="moodForm.moodIds"/> {{t.name}}</label></fieldset><label>Note personnelle <textarea rows="4" v-model="moodForm.note"></textarea></label><div :key="q.id" class="v62-mood-questions" v-for="q in data.moodQuestions"><label>{{q.title}}<textarea rows="2" v-if="q.kind==='text'" v-model="moodQuestionsAnswers[q.id]"></textarea><select v-else-if="q.kind==='yesno'" v-model="moodQuestionsAnswers[q.id]"><option value="">Non renseigné</option><option value="oui">Oui</option><option value="non">Non</option></select><select v-else="" v-model="moodQuestionsAnswers[q.id]"><option value="">Non renseigné</option><option :value="n" v-for="n in 5">{{n}} / 5</option></select></label></div><label>Évaluation de -5 à +5 <input max="5" min="-5" required="" step="1" type="number" v-model.number="moodForm.score"/></label><button>{{moodForm.id?'Mettre à jour':'Ajouter une entrée'}}</button><button @click="moodForm.id='';moodForm.note='';moodForm.moodIds=[];moodForm.score=0;Object.keys(moodQuestionsAnswers).forEach(k=&gt;delete moodQuestionsAnswers[k])" type="button">Nouvelle note</button></form>
 <div class="tq-panel"><h3>Évolution chronologique</h3><label>Période <select v-model.number="moodChartDays"><option :value="7">7 jours</option><option :value="30">30 jours</option><option :value="90">90 jours</option><option :value="365">365 jours</option></select></label><div class="mood-graph"><div class="mood-graph-zero"></div><div :key="e.id" :title="weekDate(e.date)+' : '+e.score+' / 5 · '+e.moodName" class="mood-graph-item" v-for="e in moodChart"><div class="mood-graph-track"><div :style="{height:Math.max(3,Math.abs(moodTone(e))*10)+'%',bottom:moodTone(e)&gt;=0?'50%':(50-Math.abs(moodTone(e))*10)+'%',background:moodTone(e)&gt;0?'#4b9673':moodTone(e)&lt;0?'#c87676':'#82949c'}" class="mood-graph-bar"></div></div><small>{{e.date.slice(5)}}</small><strong>{{e.score}}</strong><small>Humeur {{moodTone(e).toFixed(1)}}</small></div></div><p v-if="!moodChart.length">Aucune donnée sur cette période.</p><p class="tq-hint">Chaque barre représente la tonalité calculée des humeurs (-5 = très négatif, +5 = très positif). La note personnelle de -5 à +5 est affichée sous la barre. Plusieurs entrées sont possibles par jour. Le nom et la couleur de l'humeur sont visibles au survol.</p></div>
@@ -507,7 +506,7 @@
 <details class="v62-day-section" open=""><summary>🍽️ Repas du jour</summary><div class="v60-item"><strong>Déjeuner : {{dishName(todayMeals.lunch.dishId)||todayMeals.lunch.name||'Non prévu'}}</strong></div><div class="v60-item"><strong>Dîner : {{dishName(todayMeals.dinner.dishId)||todayMeals.dinner.name||'Non prévu'}}</strong></div><button @click="setTab('menu')">Modifier les repas</button></details>
 </section>
 <div>
-<header class="calendar-toolbar"><h2>Calendrier</h2><button @click="moveCalendar(-1)">←</button><strong>{{calendarTitle}}</strong><button @click="moveCalendar(1)">→</button><button @click="calAnchor=today">Aujourd'hui</button><select v-model="calMode"><option value="day">Jour</option><option value="week">Semaine</option><option value="month">Mois</option></select><button @click="openAppointment()">＋ Rendez-vous</button></header>
+<form class="tq92-quickadd" @submit.prevent="addQuickAppointment"><input v-model="quickAppt.title" placeholder="＋ Nouveau rendez-vous, sortie, RP…" aria-label="Nom du rendez-vous"><input type="date" v-model="quickAppt.date" aria-label="Date"><button type="submit">Ajouter</button><button type="button" class="tq92-ghost" @click="openAppointment()">Plus d’options</button></form><header class="calendar-toolbar"><h2>Calendrier</h2><button @click="moveCalendar(-1)">←</button><strong>{{calendarTitle}}</strong><button @click="moveCalendar(1)">→</button><button @click="calAnchor=today">Aujourd'hui</button><select v-model="calMode"><option value="day">Jour</option><option value="week">Semaine</option><option value="month">Mois</option></select><button @click="openAppointment()">＋ Rendez-vous</button></header>
 <div class="tqm-calendar-filters" aria-label="Éléments visibles dans le calendrier">
 <span class="tqm-calendar-filters-title">Afficher dans l’agenda</span>
 <div class="tqm-calendar-filter-row">
@@ -536,6 +535,9 @@
 <div class="modal-backdrop" v-if="false && pendingAppointment"><section aria-modal="true" class="modal form-panel" role="dialog"><h2>Rendez-vous à confirmer</h2><p>As-tu effectué « {{pendingAppointment.title}} » ({{formatDate(pendingAppointment.start)}} au {{formatDate(pendingAppointment.end)}}) ?</p><button @click="confirmAppointment(pendingAppointment,true)" v-if="pendingAppointment.status==='pending'">Oui, effectué</button><button @click="confirmAppointment(pendingAppointment,false)" v-if="pendingAppointment.status==='pending'">Non, reporter</button><div v-if="pendingAppointment.status==='postpone'"><label>Nouvelle date <input :min="today" type="date" v-model="postponeDate"/></label><button @click="rescheduleAppointment(pendingAppointment)">Confirmer le report</button><button @click="confirmAppointment(pendingAppointment,true)">Finalement effectué</button></div></section></div>
 <!-- ============ ACCUEIL : prochaine récompense + Aujourd'hui / À venir ============ -->
 <section class="view view-home" v-if="view === 'home'">
+<section class="tq92-welcome" v-if="showWelcomeBack"><div><strong>👋 Bon retour !</strong><p>Ça fait {{ welcomeBackDays }} jours. Les retards, ce n’est pas grave : choisis juste une chose pour aujourd’hui.</p></div><div class="tq92-welcome-actions"><button type="button" @click="setTab('habits')">Mes habitudes</button><button type="button" v-if="!lowEnergyToday" @click="toggleLowEnergy">🔋 Journée difficile</button><button type="button" class="tq92-ghost" @click="dismissWelcomeBack">Masquer</button></div></section>
+<section class="tq92-spend"><div><small>💸 Dépensé ce mois</small><strong>{{ money(spentThisMonth) }} €</strong></div><form @submit.prevent="addQuickSpend"><input v-model="quickSpend.label" placeholder="Quoi ?" aria-label="Libellé de la dépense"><input v-model="quickSpend.amount" inputmode="decimal" placeholder="€" aria-label="Montant" class="tq92-amount"><button type="submit">＋</button></form></section>
+
 <div class="tq91-low-toggle"><button type="button" :class="{on:lowEnergyToday}" :aria-pressed="lowEnergyToday" @click="toggleLowEnergy">🔋 Journée difficile{{ lowEnergyToday ? ' : activée' : ' ?' }}</button></div>
 <section class="tq91-low" v-if="lowEnergyToday" aria-label="Journée difficile">
 <h2>💛 Aujourd’hui, juste ça</h2>
@@ -790,7 +792,7 @@
 <div class="evening-actions"><button @click="addTextarea" type="button">＋ Nouvelle textarea</button><button @click="showArchivedNotes=!showArchivedNotes" type="button">{{showArchivedNotes ? 'Voir les notes actives' : 'Archives ('+data.textareas.filter(n=&gt;n.archived).length+')'}}</button></div>
 <p class="hint" v-if="!data.textareas.length">Aucune note pour le moment.</p>
 <article :id="'note-'+note.id" :key="note.id" @dragend="noteDragged=''" @dragover.prevent="" @dragstart="noteDragged=note.id" @drop.prevent="dropNote(note)" class="textarea-card" v-for="note in visibleNotes">
-<div class="textarea-card-head"><span aria-label="Déplacer la note" class="drag-grip" draggable="true" title="Glisser pour réorganiser">⠿</span><input aria-label="Titre de la textarea" placeholder="Titre de la note" v-if="noteEditing===note.id" v-model="note.title"/><strong v-else="">{{note.title}}</strong><button @click="noteEditing=noteEditing===note.id?'':note.id" type="button">{{noteEditing===note.id?'✓ Terminer':'✎ Modifier'}}</button><button @click="toggleNoteArchive(note)" type="button">{{note.archived?'Restaurer':'Archiver'}}</button><button @click="removeTextarea(note)" type="button">Supprimer</button></div>
+<div class="textarea-card-head"><span aria-label="Déplacer la note" class="drag-grip" draggable="true" title="Glisser pour réorganiser">⠿</span><input aria-label="Titre de la textarea" placeholder="Titre de la note" v-if="noteEditing===note.id" v-model="note.title"/><strong v-else="">{{note.title}}</strong><button @click="noteEditing=noteEditing===note.id?'':note.id" type="button">{{noteEditing===note.id?'✓ Terminer':'✎ Modifier'}}</button><button @click="toggleNoteArchive(note)" type="button">{{note.archived?'Restaurer':'Archiver'}}</button><button type="button" @click="textToUsualList(note)" title="Créer une liste à cocher à partir des lignes du texte">☑ En liste</button><button @click="removeTextarea(note)" type="button">Supprimer</button></div>
 <textarea class="evening-notes" placeholder="# Titre
 - [ ] À faire
 **Important**" rows="9" v-if="noteEditing===note.id" v-model="note.content"></textarea>
@@ -799,21 +801,21 @@
 </div></div>
 </section>
 <section class="view view-usual-lists" v-if="view === 'usual-lists'">
-<div class="usual-lists-head"><p>Listes réutilisables sans points. Les cases restent cochées jusqu'à leur réinitialisation.</p><button @click="addUsualList" type="button">＋ Nouvelle liste</button></div>
-<article :key="list.id" class="usual-list" v-for="(list,index) in data.usualLists">
+<div class="usual-lists-head"><p>Listes réutilisables sans points. Les cases restent cochées jusqu'à leur réinitialisation.</p><button @click="addUsualList" type="button">＋ Nouvelle liste</button><button type="button" @click="showArchivedUsualLists=!showArchivedUsualLists">{{ showArchivedUsualLists ? "Voir les listes actives" : "Archives ("+data.usualLists.filter(l=>l.archived).length+")" }}</button></div>
+<article :key="list.id" class="usual-list" v-for="(list,index) in data.usualLists.filter(l=>!!l.archived===showArchivedUsualLists)">
 <div class="usual-list-head">
 <button :aria-expanded="!list.collapsed" @click="list.collapsed=!list.collapsed" aria-label="Replier ou déplier" type="button">{{ list.collapsed ? '▸' : '▾' }}</button>
 <strong class="tq-usual-text" v-if="!list._editingTitle">{{ list.title || "Sans titre" }}</strong><input @keyup.enter="list._editingTitle=false" aria-label="Titre de la liste" placeholder="Titre de la liste" v-else="" v-model="list.title"/><button @click="list._editingTitle=!list._editingTitle" type="button">{{list._editingTitle ? "✓ OK" : "✎ Renommer"}}</button>
 <small>{{ list.items.filter(x=&gt;!x.heading &amp;&amp; x.done).length }}/{{ list.items.filter(x=&gt;!x.heading).length }}</small>
 <button @click="resetUsualList(list)" type="button">Réinitialiser</button>
-<button @click="removeUsualList(list)" type="button">Supprimer</button>
+<button type="button" @click="toggleUsualListArchive(list)">{{ list.archived ? "Restaurer" : "Archiver" }}</button><button @click="removeUsualList(list)" type="button">Supprimer</button>
 </div>
 <div class="usual-list-body" v-if="!list.collapsed">
 <div class="tq-usual-info"><p v-if="!list._editingInfo">{{list.info || "Aucune information"}}</p><textarea aria-label="Informations de la liste" placeholder="Informations, instructions, contexte…" rows="2" v-else="" v-model="list.info"></textarea><button @click="list._editingInfo=!list._editingInfo" type="button">{{list._editingInfo ? "✓ OK" : "✎ Modifier les informations"}}</button></div>
 <div :key="item.id" @dragover.prevent="" @drop="dropUsualItem($event,list,item)" class="usual-list-item" v-for="item in list.items">
 <span @dragend="usualDragged=null" @dragstart="startUsualDrag($event,list,item)" class="drag-handle" draggable="true" title="Réordonner">⠿</span>
 <input :checked="item.done" @change="toggleUsualItem(item)" aria-label="Cocher la tâche" type="checkbox" v-if="!item.heading"/>
-<span :class="{'usual-done':item.done,'usual-heading-input':item.heading}" class="tq-usual-text" v-if="!item._editing">{{ item.name || "Sans titre" }}</span><input :aria-label="item.heading ? 'Titre de section' : 'Nom de la tâche'" @keyup.enter="item._editing=false" v-else="" v-model="item.name"/><button @click="item._editing=!item._editing" type="button">{{item._editing ? "✓ OK" : "✎"}}</button>
+<span :class="{'usual-done':item.done,'usual-heading-input':item.heading}" class="tq-usual-text" v-if="!item._editing" @click="item._editing=true" title="Cliquer pour modifier">{{ item.name || "Sans titre" }}</span><input :aria-label="item.heading ? 'Titre de section' : 'Nom de la tâche'" @keyup.enter="item._editing=false" v-else="" v-model="item.name"/><button @click="item._editing=!item._editing" type="button">{{item._editing ? "✓ OK" : "✎"}}</button>
 <small v-if="item.doneAt">{{ new Date(item.doneAt).toLocaleString('fr-FR') }}</small>
 <button @click="deleteUsualItem(list,item)" aria-label="Supprimer la tâche" type="button">×</button>
 </div>
@@ -1012,36 +1014,62 @@
 </form>
 </div>
 <p class="empty" v-if="!data.habits.length">Aucune habitude enregistrée.</p>
-<div class="tqm-habit-compact-list">
+<div class="tq92-habits">
   <h3>🌱 Mes habitudes <small>({{ sortedHabits.filter(h=>!h.malus && !habitIsFinished(h)).length }})</small></h3>
-  <article class="tqm-habit-compact" v-for="habit in sortedHabits.filter(h=>!h.malus && !habitIsFinished(h))" :key="habit.id" :class="{'tqm-habit-done':habitDoneToday(habit),'tqm-habit-late':habitLateDays(habit)>0}">
-    <div class="tqm-habit-summary">
-      <strong>{{habit.title}}</strong>
-      <span class="tqm-habit-state" v-if="habitDoneToday(habit)">✓ Fait</span>
-      <small v-else-if="habit.pausedUntil && habit.pausedUntil>=today">⏸ Pause</small>
-      <small v-else-if="habitLateDays(habit)>0">{{habitLateDays(habit)}} j de retard</small>
+  <article class="tq92-habit" v-for="habit in sortedHabits.filter(h=>!h.malus && !habitIsFinished(h))" :key="habit.id" :class="{'is-done':habitDoneToday(habit),'is-late':habitLateDays(habit)>0,'is-paused':habit.pausedUntil && habit.pausedUntil>=today}">
+    <button type="button" class="tq92-check" :aria-label="habitDoneToday(habit)?'Annuler le suivi':'Terminer'" :disabled="habitIsFinished(habit) || (!habitDoneToday(habit) && habit.pausedUntil && habit.pausedUntil>=today)" @click="habitDoneToday(habit)?undoHabit(habit):completeHabit(habit)">{{ habitDoneToday(habit) ? '✓' : '' }}</button>
+    <div class="tq92-habit-main">
+      <strong>{{ habit.title }}</strong>
+      <small><span v-if="habitDoneToday(habit)">✓ fait aujourd’hui</span><span v-else-if="habit.pausedUntil && habit.pausedUntil>=today">⏸ en pause jusqu’au {{ formatDate(habit.pausedUntil) }}</span><span v-else-if="habitLateDays(habit)>0" class="tq92-late">{{ habitLateDays(habit) }} j de retard</span><span v-else>à faire</span> · +{{ habit.basePoints }} pts · {{ habitCount(habit) }} fois</small>
     </div>
-    <div class="tqm-habit-main-actions">
-      <label class="tqm-habit-quantity" v-if="habitQuantity(habit)">Fait <input type="number" min="0" :max="habitQuantity(habit).max" :value="habitQuantity(habit).done" :disabled="habitDoneToday(habit)" @change="setHabitQuantity(habit,'done',$event.target.value)"/> / {{habitQuantity(habit).max}}</label>
-      <button type="button" v-if="!habitDoneToday(habit)" :disabled="habitIsFinished(habit) || (habit.pausedUntil && habit.pausedUntil>=today)" @click="completeHabit(habit)">✓ Terminer</button>
-      <button type="button" v-else @click="undoHabit(habit)">↶ Annuler</button>
-      <button type="button" v-if="!habitDoneToday(habit) && !(habit.pausedUntil && habit.pausedUntil>=today)" @click="postponeHabit(habit)">Demain</button>
-    </div>
-    <details class="tqm-habit-more">
-      <summary>Plus d’actions</summary>
-      <div class="tqm-habit-more-actions">
-        <button type="button" @click="openHabitForm(habit)">Modifier</button>
-        <button type="button" @click="toggleHabitPause(habit)">{{habit.pausedUntil && habit.pausedUntil>=today?'Reprendre':'Pause'}}</button>
-        <button type="button" v-if="habitLateDays(habit)>0" @click="completeHabitPast(habit)">Fait un jour passé</button>
-        <button type="button" v-if="habitLateDays(habit)>0" @click="postponeLateHabit(habit)">Reporter un retard</button>
-        <button type="button" @click="markHabitFinished(habit)">Terminer la routine</button>
-        <button type="button" @click="deleteHabit(habit)">Supprimer</button>
+    <div class="tq92-counter" v-if="habitQuantity(habit)"><button type="button" aria-label="Moins" :disabled="habitDoneToday(habit) || habitQuantity(habit).done<=0" @click="setHabitQuantity(habit,'done',habitQuantity(habit).done-1)">−</button><b>{{ habitQuantity(habit).done }}/{{ habitQuantity(habit).max }}</b><button type="button" aria-label="Plus" :disabled="habitDoneToday(habit)" @click="setHabitQuantity(habit,'done',habitQuantity(habit).done+1)">＋</button></div>
+    <button type="button" class="tq92-soft" v-if="!habitDoneToday(habit) && !(habit.pausedUntil && habit.pausedUntil>=today)" @click="postponeHabit(habit)">Demain</button>
+    <button type="button" class="tq92-soft tq92-warn" v-if="habitLateDays(habit)>0" @click="postponeLateHabit(habit)">Reporter le retard</button>
+    <details class="tq92-more-actions"><summary aria-label="Plus d’actions">⋯</summary>
+      <div class="tq92-sheet"><strong class="tq92-sheet-title">{{ habit.title }}</strong>
+        <button type="button" v-if="habitLateDays(habit)>0" @click="completeHabitPast(habit)">✓ Fait un jour passé</button>
+        <label v-if="habitQuantity(habit)" class="tq92-sheet-row">Objectif du jour <input type="number" min="1" :disabled="habitDoneToday(habit)" :value="habitQuantity(habit).max" @change="setHabitQuantity(habit,'max',$event.target.value)"></label>
+        <button type="button" @click="toggleHabitPause(habit)">{{ habit.pausedUntil && habit.pausedUntil>=today ? '▶ Reprendre' : '⏸ Pause' }}</button>
+        <button type="button" @click="openHabitForm(habit)">✏️ Modifier</button>
+        <button type="button" @click="markHabitFinished(habit)">🏁 Finir la routine</button>
+        <button type="button" class="tq92-danger" @click="deleteHabit(habit)">🗑 Supprimer</button>
+        <div class="tq92-sheet-stats"><strong>📊 Régularité sur 28 jours : {{ habitPeriodStats(habit).rate===null ? 'non calculable' : habitPeriodStats(habit).rate+' %' }}</strong><small> {{ habitPeriodStats(habit).done }} / {{ habitPeriodStats(habit).expected }} · {{ habitPeriodStats(habit).postponed }} report(s)</small></div>
+        <div class="v64-habit-stages" v-if="(habit.progressionSteps||[]).length"><strong>🎯 Paliers · {{ habitProgressionCompleted(habit) }} cette semaine</strong><div class="v64-stage-row" v-for="(step,idx) in habit.progressionSteps" :key="step.id||idx"><span>Palier {{ idx+1 }} : {{ step.weeklyTarget }} / semaine</span><span v-if="habit.activeProgressionStep===idx">✓ Actif</span><button type="button" v-else @click="activateHabitProgression(habit,idx)">Activer</button></div></div>
+        <details><summary>Historique</summary><p v-for="a in [...habitAwards(habit)].reverse()" :key="a.date" class="v68-history-line">{{ formatDate(a.date) }} · +{{ a.points }} pts · série {{ a.streak }} <button type="button" @click="undoHabitPast(habit,a.date)">Annuler</button></p></details>
+        <button type="button" class="tq92-sheet-close" onclick="this.closest('details').open=false">Fermer</button>
       </div>
     </details>
   </article>
-  <details class="tqm-habit-other" v-if="sortedHabits.some(h=>habitIsFinished(h))"><summary>Routines terminées ({{sortedHabits.filter(h=>habitIsFinished(h)).length}})</summary><div v-for="habit in sortedHabits.filter(h=>habitIsFinished(h))" :key="habit.id" class="tqm-habit-other-row"><strong>{{habit.title}}</strong><button type="button" @click="openHabitForm(habit)">Modifier</button></div></details>
+  <h3 v-if="sortedHabits.some(h=>h.malus && !habitIsFinished(h))">⚠️ Malus</h3>
+  <article class="tq92-habit is-malus" v-for="habit in sortedHabits.filter(h=>h.malus && !habitIsFinished(h))" :key="habit.id">
+    <div class="tq92-habit-main"><strong>{{ habit.title }}</strong><small>{{ habitPenaltiesToday(habit) }} fois aujourd’hui · {{ (habit.penalties||[]).length }} au total</small></div>
+    <button type="button" class="tq92-malus-btn" :disabled="habitIsFinished(habit)" @click="penalizeHabit(habit)">− {{ habit.basePoints }} pts</button>
+    <details class="tq92-more-actions"><summary aria-label="Plus d’actions">⋯</summary>
+      <div class="tq92-sheet"><strong class="tq92-sheet-title">{{ habit.title }}</strong>
+        <button type="button" v-if="habitPenaltiesToday(habit)" @click="undoHabitPenalty(habit)">↶ Annuler le dernier −</button>
+        <button type="button" @click="toggleHabitPause(habit)">{{ habit.pausedUntil && habit.pausedUntil>=today ? '▶ Reprendre' : '⏸ Pause' }}</button>
+        <button type="button" @click="openHabitForm(habit)">✏️ Modifier</button>
+        <button type="button" class="tq92-danger" @click="deleteHabit(habit)">🗑 Supprimer</button>
+        <details><summary>Historique des malus</summary><p v-for="p in [...(habit.penalties||[])].reverse()" :key="p.id">{{ formatDate(p.date) }} · −{{ p.points }} pts</p></details>
+        <button type="button" class="tq92-sheet-close" onclick="this.closest('details').open=false">Fermer</button>
+      </div>
+    </details>
+  </article>
+  <details class="tq92-finished" v-if="sortedHabits.some(h=>habitIsFinished(h))"><summary>Routines terminées ({{ sortedHabits.filter(h=>habitIsFinished(h)).length }})</summary><div v-for="habit in sortedHabits.filter(h=>habitIsFinished(h))" :key="habit.id" class="tq92-finished-row"><strong>{{ habit.title }}</strong><button type="button" @click="openHabitForm(habit)">Modifier</button></div></details>
 </div>
 </section>
+<section class="view v62-routines" v-if="view==='habits'"><details class="v62-feature"><summary>🧩 Mes routines composées</summary><p>Une routine regroupe des habitudes existantes : leurs points ne sont gagnés qu'une fois, via les habitudes.</p>
+<form @submit.prevent="saveRoutine" class="v62-inline"><input placeholder="Nom de la routine" required="" v-model="routineDraft.name"/><fieldset><legend>Habitudes à inclure</legend><label :key="h.id" v-for="h in data.habits.filter(x=&gt;!x.malus&amp;&amp;!habitIsFinished(x))"><input :value="h.id" type="checkbox" v-model="routineDraft.habitIds"/> {{h.title}}</label></fieldset><button>Créer la routine</button></form>
+<article :key="r.id" class="v62-feature" v-for="r in data.customRoutines"><strong>{{r.name}} · {{routineProgress(r).done}}/{{routineProgress(r).total}} terminées aujourd'hui</strong><div :key="h.id" v-for="h in routineHabits(r)"><span>{{habitDoneToday(h)?'✓':'○'}} {{h.title}}</span> <button @click="completeHabit(h)" v-if="!habitDoneToday(h)&amp;&amp;!habitIsFinished(h)">Terminer</button></div><button @click="removeRoutine(r)">Supprimer la routine</button></article>
+<p v-if="!data.customRoutines.length">Aucune routine composée créée.</p>
+<details class="v64-routine-stats" open=""><summary>📈 Statistiques des routines</summary>
+<div class="v64-stage-row"><label>Période <select v-model="routineStatsPeriod"><option value="week">Cette semaine</option><option value="month">Un mois</option></select></label>
+<label v-if="routineStatsPeriod==='month'">Mois <input type="month" v-model="routineStatsAnchor"/></label></div>
+<p class="hint">{{routineStatsRange.label}} · Les jours complets désignent des jours où toutes les habitudes de la routine ont été cochées. Ce n'est pas un score d'assiduité à une fréquence prévue.</p>
+<article :key="r.id" class="v64-stat-card" v-for="r in data.customRoutines"><strong>{{r.name}}</strong><p>{{routineStats(r).fullDays}} / {{routineStats(r).days}} jours complets <span v-if="routineStats(r).rate!==null">({{routineStats(r).rate}} %)</span></p><div class="v64-bar"><span :style="{width:(routineStats(r).rate||0)+'%'}"></span></div><small :key="h.id" v-for="h in routineStats(r).habitResults">{{h.title}} : {{h.done}} réalisation(s) · </small></article>
+<p v-if="!data.customRoutines.length">Crée d'abord une routine pour afficher son historique.</p>
+</details>
+</details></section>
 <!-- ============ DÉFIS CONFIGURABLES ============ -->
 <section class="view view-challenges" v-if="view === 'challenges'">
 <div class="page-actions"><button @click="openChallengeForm()" class="btn-add" type="button">＋ Nouveau défi</button></div>
@@ -1359,7 +1387,7 @@
 <div class="tqm-option-fields"><input list="shopping-stores" placeholder="Magasin (facultatif)" v-model="shoppingStoreDraft"/><datalist id="shopping-stores"><option :key="store" :value="store" v-for="store in shoppingStores"></option></datalist>
 <label>Prix prévu (€) <input min="0" step="0.01" type="number" v-model.number="shoppingEstimatedDraft"/></label><input @keyup.enter="addShoppingItem" placeholder="Quantité (ex : 2 kg, 3, 1 paquet)" v-model="shoppingQuantityDraft"/></div></details><button @click="addShoppingItem" type="button">Ajouter</button>
 </div>
-<div class="shopping-checkout"><strong>Total réellement dépensé : {{groceryPaid.toFixed(2)}} €</strong><button :disabled="!data.shoppingItems.some(i=&gt;i.checked)" @click="finishShopping" type="button">✓ J’ai fini mes courses</button></div><details class="tqm-secondary-info"><summary>Budget et prévisions</summary><div class="v29-panel"><label>Budget courses (€) <input min="0" step="0.01" type="number" v-model.number="data.groceryBudget"/></label><strong> Prévision : {{ groceryExpected.toFixed(2) }} € · Dépense validée : {{ groceryPaid.toFixed(2) }} € · Total suivi : {{ groceryTotal.toFixed(2) }} €</strong><span v-if="data.groceryBudget&gt;0"> · Reste : {{ groceryRemaining.toFixed(2) }} €</span></div></details><div class="shopping-filters"><label>Filtrer par magasin <select v-model="shoppingStoreFilter"><option value="">Tous les magasins</option><option value="__none">Sans magasin</option><option :key="store" :value="store" v-for="store in shoppingStores">{{ store }}</option></select></label></div>
+<div class="shopping-checkout"><strong>Total réellement dépensé : {{groceryPaid.toFixed(2)}} €</strong><button :disabled="!data.shoppingItems.some(i=&gt;i.checked)" @click="finishShopping" type="button">✓ J’ai fini mes courses</button></div><details class="tqm-secondary-info"><summary>Budget et prévisions</summary><div class="v29-panel"><label>Budget courses (€) <input min="0" step="0.01" type="number" v-model.number="data.groceryBudget"/></label><strong> Prévision : {{ groceryExpected.toFixed(2) }} € · Dépense validée : {{ groceryPaid.toFixed(2) }} € · Total suivi : {{ groceryTotal.toFixed(2) }} €</strong><span v-if="data.groceryBudget&gt;0"> · Reste : {{ groceryRemaining.toFixed(2) }} €</span></div></details><div class="tq92-seg-row"><div class="tq92-seg"><button type="button" v-for="o in [{id:'todo',l:'🛒 À prendre'},{id:'cart',l:'✓ Dans le panier'},{id:'all',l:'Tout'}]" :key="o.id" :class="{active:shoppingView===o.id}" @click="shoppingView=o.id">{{ o.l }} <small>{{ o.id==='all' ? data.shoppingItems.length : data.shoppingItems.filter(i=>o.id==='cart'?i.checked:!i.checked).length }}</small></button></div><div class="tq92-seg"><span class="tq92-seg-label">Ranger par</span><button type="button" v-for="o in [{id:'category',l:'Catégorie'},{id:'store',l:'Magasin'},{id:'price',l:'Prix'}]" :key="o.id" :class="{active:shoppingGroupBy===o.id}" @click="shoppingGroupBy=o.id">{{ o.l }}</button></div></div><div class="shopping-filters"><label>Filtrer par magasin <select v-model="shoppingStoreFilter"><option value="">Tous les magasins</option><option value="__none">Sans magasin</option><option :key="store" :value="store" v-for="store in shoppingStores">{{ store }}</option></select></label></div>
 <div :key="group.name" @dragover.prevent="" @drop.prevent="moveShoppingCategory(group.name)" class="shopping-category" v-for="group in groupedShopping">
 <h3 @dragend="shoppingCategoryDragged=''" @dragstart="shoppingCategoryDragged=group.name;$event.dataTransfer.setData('text/plain',group.name)" draggable="true" title="Glisser pour déplacer cette catégorie">⠿ {{ group.name }} ({{ group.items.length }})</h3>
 <article :key="item.id" class="catalogue-row" v-for="item in group.items"><label><input :checked="item.checked" @change="checkShoppingItem(item)" type="checkbox"/> <span :class="{'shopping-checked':item.checked}">{{ item.name }}</span></label><template v-if="shoppingEditId===item.id"><label>Prix pensé (€) <input min="0" step="0.01" type="number" v-model.number="item.estimatedPrice"/></label><label>Prix définitif (€) <input min="0" step="0.01" type="number" v-model.number="item.finalPrice"/></label><label>Quantité <input class="shopping-quantity" placeholder="Quantité libre" v-model="item.quantity"/></label><label>Magasin <input class="shopping-store" list="shopping-stores" v-model.trim="item.store"/></label><button @click="shoppingEditId=''" type="button">OK</button></template><template v-else=""><small>{{item.quantity||'Quantité non précisée'}} · {{item.store||'Sans magasin'}}</small><small>Prix pensé : {{money(item.estimatedPrice)}} €<template v-if="item.checked"> · Prix définitif : {{money(item.finalPrice)}} €</template></small><button @click="shoppingEditId=item.id" type="button">Modifier</button></template><button @click="removeShoppingItem(item)" type="button">Retirer</button></article>
@@ -1580,7 +1608,7 @@
 </div>
 <p class="empty" v-if="!data.rewards.length">Aucune récompense. Ajoutes-en une !</p>
 <p class="empty" v-else-if="!visibleRewards.length">Aucune récompense dans cette catégorie.</p>
-<div :key="group.name" class="reward-group" v-for="group in groupedRewards">
+<div :key="group.name" class="reward-group" v-for="group in groupedRewards" :style="{'--rc':catColor(group.name)}">
 <h3 class="reward-group-title">{{ group.name }} ({{ group.rewards.length }})</h3>
 <div class="reward-list">
 <article :class="{ affordable: canClaimReward(r) }" :key="r.id" class="reward" v-for="r in group.rewards">
@@ -1619,9 +1647,9 @@
 <p class="hint">{{ visibleInventory.length }} objet{{ visibleInventory.length &gt; 1 ? 's' : '' }}</p>
 <p class="empty" v-if="!data.inventory.length">Tu n'as encore rien gagné. Réclame une récompense dans l'onglet « Récompenses ».</p>
 <p class="empty" v-else-if="!visibleInventory.length">Rien dans cette catégorie.</p>
-<h3>Disponibles ({{ unusedInventory.length }})</h3>
+<h3>🎁 À utiliser ({{ unusedInventory.length }})</h3>
 <div class="inventory-list">
-<article :class="{ used: item.used }" :key="item.id" class="inventory-item" v-for="item in unusedInventory">
+<article :class="{ used: item.used }" :key="item.id" class="inventory-item" v-for="item in unusedInventory" :style="{'--rc':catColor(item.category)}">
 <template v-if="invForm.id === item.id">
 <form @submit.prevent="saveInv" class="inventory-edit">
 <input required="" type="text" v-model="invForm.name"/>
@@ -1649,9 +1677,9 @@
 </template>
 </article>
 </div>
-<h3>Utilisées ({{ usedInventory.length }})</h3>
+<h3>✓ Déjà utilisées ({{ usedInventory.length }})</h3>
 <div class="inventory-list inventory-used-list">
-<article :class="{ used: item.used }" :key="item.id" class="inventory-item" v-for="item in usedInventory">
+<article :class="{ used: item.used }" :key="item.id" class="inventory-item" v-for="item in usedInventory" :style="{'--rc':catColor(item.category)}">
 <template v-if="invForm.id === item.id">
 <form @submit.prevent="saveInv" class="inventory-edit">
 <input required="" type="text" v-model="invForm.name"/>
@@ -1774,6 +1802,13 @@
 </div>
 </section>
 </main>
+<nav class="tq92-bottom" aria-label="Navigation rapide">
+<button type="button" :class="{on:view==='home'}" @click="setTab('home')" aria-label="Accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
+<button type="button" :class="{on:view==='all'||view==='done'||view==='projects'}" @click="setTab('all')" aria-label="Tâches"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg><span>Tâches</span></button>
+<button type="button" :class="{on:view==='habits'}" @click="setTab('habits')" aria-label="Habitudes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg><span>Habitudes</span></button>
+<button type="button" :class="{on:view==='shopping'}" @click="setTab('shopping')" aria-label="Courses"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11L21 7H6"/></svg><span>Courses</span></button>
+<button type="button" onclick="document.querySelector('.mobile-nav-toggle').click()" aria-label="Plus de pages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Plus</span></button>
+</nav>
 </div>
 <!-- V52 : bilan alimentaire manuel (repas pris ou remplacé) -->
 <div class="modal-backdrop" v-if="foodForm.open"><section aria-label="Bilan du repas" aria-modal="true" class="modal v52-modal" role="dialog"><h2>🍽️ Bilan du {{foodForm.kind==='lunch'?'déjeuner':'dîner'}} du {{formatDate(foodForm.date)}}</h2>
@@ -1812,7 +1847,28 @@
 <strong>Sous-tâches : {{task.subtasks.filter(s=&gt;s.done).length}} / {{task.subtasks.length}}</strong>
 <label :key="s.id" v-for="s in task.subtasks"><input :checked="!!s.done" @change="$emit('update',task,'subtaskToggle',s.id)" type="checkbox"/> {{s.title}} · <input :value="Number(s.points)||0" @change.stop="$emit('update',task,'subtaskPoints',{id:s.id,points:$event.target.value})" @click.stop="" class="v61-subpoint" min="0" step="0.25" title="Modifier directement les points" type="number"/> pts</label>
 </div>
-<div class="task-tags"><span :style="{borderColor:taskAlter.color,color:taskAlter.color}" class="alter-tag" v-if="taskAlter">Alter : {{taskAlter.name}}</span>
+<div class="tq92-compact" v-if="!editingDetails">
+        <div class="tq92-chips">
+          <span v-if="task.category && task.scope!=='work'" class="tq92-chip tq92-solid" :style="{background:categoryColor||'#e2e8f0',color:categoryColor?readableText(categoryColor):'#1d2a26'}">{{ task.category }}</span>
+          <span v-for="w in (task.scope==='work'?workTags:[])" :key="w" class="tq92-chip">{{ w }}</span>
+          <span v-if="urgencyValue" class="tq92-chip" :style="{borderColor:urgencyColor,background:(urgencyColor||'#94a3b8')+'22'}">⚡ {{ (task.scope==='work'?appData.workUrgencies:appData.urgencies).find(u=>u.id===urgencyValue)?.name }}</span>
+          <span v-if="difficultyValue" class="tq92-chip" :style="{borderColor:difficultyColor,background:(difficultyColor||'#94a3b8')+'22'}">🥄 {{ (task.scope==='work'?appData.workDifficulties:appData.difficulties).find(d=>d.id===difficultyValue)?.name }}</span>
+          <span v-if="task.projectId && projects.find(p=>p.id===task.projectId)" class="tq92-chip" :style="{borderColor:projectColor,background:(projectColor||'#94a3b8')+'22'}">📁 {{ projects.find(p=>p.id===task.projectId).name }}</span>
+          <span v-if="taskAlter" class="tq92-chip" :style="{borderColor:taskAlter.color}">🌈 {{ taskAlter.name }}</span>
+        </div>
+        <div class="tq92-foot">
+          <small class="tq92-due" :class="{late:isOverdue}">{{ isOverdue ? '⏰ en retard · ' + dueLabel : (task.startDate && task.startDate <= today && effectiveDue && effectiveDue > today ? '📅 du ' + formatLongDate(task.startDate) + ' au ' + formatLongDate(effectiveDue) : (effectiveDue ? '📅 ' + dueLabel : 'sans date')) }}</small>
+          <b class="tq92-pts" :class="{malus:task.malus}">{{ task.malus ? '−' : '+' }}{{ Math.abs(calculatedPoints) }} pts</b>
+          <template v-if="!compact">
+            <button type="button" class="tq92-act tq92-done" :disabled="!!blockedBy" :title="blockedBy ? `Bloquée par ${blockedBy.title}` : 'Terminer la tâche'" @click.stop="$emit('status',task,'done')">✓</button>
+            <button type="button" class="tq92-act" v-if="task.status!=='done' && !task.malus && task.scope!=='work'" title="Noter la toute première micro-étape" aria-label="1re étape" @click.stop="addMicroStep">🪄</button>
+          </template>
+          <button type="button" class="tq92-act" v-if="compact && task.status==='done'" @click.stop="$emit('status',task,'todo')" title="Rouvrir">↶</button>
+          <button type="button" class="tq92-act" title="Modifier" aria-label="Modifier les détails" @click.stop="editingDetails=true">✏️</button>
+        </div>
+      </div>
+      <button type="button" class="tq92-close" v-else @click.stop="editingDetails=false">✓ Fermer la modification</button>
+      <div class="task-tags" v-if="editingDetails"><span :style="{borderColor:taskAlter.color,color:taskAlter.color}" class="alter-tag" v-if="taskAlter">Alter : {{taskAlter.name}}</span>
 <!-- Catégorie -->
 <details @click.stop="" class="tag tag-category work-tag-picker" v-if="task.scope === 'work'">
 <summary>{{ workTags.length ? workTags.join(', ') : 'Sans catégorie' }}</summary>
@@ -1901,15 +1957,15 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="../firebase-config.js?build=91"></script>
-<script src="../sport-catalog-v67.js?build=91"></script>
+<script src="../firebase-config.js?build=92"></script>
+<script src="../sport-catalog-v67.js?build=92"></script>
 <script>window.TODO_QUEST_MOBILE = true;</script>
-<script src="../sync-merge-v72.js?build=91"></script>
-<script src="../js/01-core.js?build=91"></script>
-<script src="../js/02-catalogue.js?build=91"></script>
-<script src="../js/03-storage.js?build=91"></script>
-<script src="../js/04-task-components.js?build=91"></script>
-<script src="../js/05-application.js?build=91"></script>
+<script src="../sync-merge-v72.js?build=92"></script>
+<script src="../js/01-core.js?build=92"></script>
+<script src="../js/02-catalogue.js?build=92"></script>
+<script src="../js/03-storage.js?build=92"></script>
+<script src="../js/04-task-components.js?build=92"></script>
+<script src="../js/05-application.js?build=92"></script>
 <script>
   // Diagnostic visible si l'application Vue ne s'est pas initialisee.
   window.addEventListener('load', function () {

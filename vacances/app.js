@@ -31,13 +31,17 @@ async function act(op,message,isOwn=false){
 }
 
 /* ---------- Vues ---------- */
+const VIEW_META={today:['☀️','Aujourd’hui','#0d9488'],todo:['✅','To-do','#2563eb'],sport:['💃','Sport','#ea580c'],agenda:['📅','Agenda','#0891b2'],rp:['🎲','Mes RP','#7c3aed'],pack:['🧳','Valise','#0f766e'],rewards:['🎁','Cadeaux','#b7791f']};
+const PALETTE=['#b7791f','#db2777','#7c3aed','#2563eb','#0891b2','#16a34a','#ea580c','#e11d48','#0f766e','#6366f1'];
+function catColor(name){const n=String(name||'');if(!n||n==='Sans catégorie')return '#94a3b8';let h=0;for(const ch of n)h=(h*31+ch.codePointAt(0))>>>0;return PALETTE[h%PALETTE.length];}
 function pointsBar(){
  if(!data)return '';
  const bal=M.balance(data),fav=(data.rewards||[]).find(r=>r.favorite);
  let favHtml='<a href="#rewards" class="fav-empty">☆ Choisis une récompense favorite</a>';
  if(fav){const have=Math.min(Number(fav.cost)||0,bal+(Number(fav.saved)||0)),pct=fav.cost?Math.min(100,Math.round(have/fav.cost*100)):100;
   favHtml='<a href="#rewards" class="fav"><span>⭐ '+esc(fav.name)+'</span><span class="bar"><i style="width:'+pct+'%"></i></span><small>'+fmt(have)+' / '+fmt(fav.cost)+' pts</small></a>';}
- return '<div class="balance"><b>'+fmt(bal)+'</b> pts</div>'+favHtml;
+ const al=M.alterFor(data,M.today());
+ return '<div class="balance"><b>'+fmt(bal)+'</b> pts</div>'+(al?'<div class="alter" style="border-color:'+esc(al.color||'#999')+';color:'+esc(al.color||'inherit')+'">C’est la journée de <b>'+esc(al.name)+'</b></div>':'')+favHtml;
 }
 function card(title,body,extra=''){return '<section class="card"><h2>'+title+extra+'</h2>'+body+'</section>';}
 function taskRow(t){
@@ -49,9 +53,11 @@ function habitsBlock(day){
  return '<ul class="list">'+list.map(h=>{const done=M.habitDoneOn(h,day);return '<li class="row'+(done?' done':'')+'"><button class="check" data-act="habit" data-id="'+esc(h.id)+'" aria-label="'+esc(h.title)+'">'+(done?'✔':'')+'</button><span class="grow">'+esc(h.title)+'</span></li>';}).join('')+'</ul>';
 }
 function actionsBlock(day){
- const list=M.activeActions(data);if(!list.length)return '<p class="muted">Aucune action dans To Do Quest.</p>';
- return '<div class="actions">'+list.map(a=>{const n=M.actionEvents(data,a,day).length,next=M.actionNextPoints(data,a,day);
+ const all=M.activeActions(data);if(!all.length)return '<p class="muted">Aucune action dans To Do Quest.</p>';
+ const good=all.filter(a=>a.kind!=='bad'),bad=all.filter(a=>a.kind==='bad');
+ const one=list=>'<div class="actions">'+list.map(a=>{const n=M.actionEvents(data,a,day).length,next=M.actionNextPoints(data,a,day);
   return '<div class="action '+(a.kind==='bad'?'bad':'good')+'"><button data-act="action" data-id="'+esc(a.id)+'">'+(a.kind==='bad'?'−':'+')+fmt(next)+' · '+esc(a.name)+'</button><small>'+n+' aujourd’hui'+(n?' · <button class="link" data-act="undoAction" data-id="'+esc(a.id)+'">annuler</button>':'')+'</small></div>';}).join('')+'</div>';
+ return (good.length?'<h3 class="sub good">😇 Bonnes actions</h3>'+one(good):'')+(bad.length?'<h3 class="sub bad">😈 Mauvaises actions</h3>'+one(bad):'');
 }
 function upcoming(days){
  const from=M.today(),to=M.dateAdd(from,days),cats=data.appointmentCategories||[];
@@ -62,11 +68,11 @@ function upcoming(days){
 }
 function todayView(){
  const day=M.today(),open=M.vacationTasks(data,cats()).filter(t=>t.status!=='done'&&(!t.due||t.due<=day));
- return card('☀️ Aujourd’hui',open.length?'<ul class="list">'+open.slice(0,5).map(taskRow).join('')+'</ul>'+(open.length>5?'<p class="muted">+'+(open.length-5)+' autres dans To-do. Une chose à la fois 🙂</p>':''):'<p class="muted">Rien d’obligatoire. Profite !</p>')
+ return '<div class="grid">'+card('☀️ Aujourd’hui',open.length?'<ul class="list">'+open.slice(0,5).map(taskRow).join('')+'</ul>'+(open.length>5?'<p class="muted">+'+(open.length-5)+' autres dans To-do. Une chose à la fois 🙂</p>':''):'<p class="muted">Rien d’obligatoire. Profite !</p>')
   +card('🔁 Habitudes & routines',habitsBlock(day))
-  +card('✨ Bonnes actions',actionsBlock(day))
+  +card('✨ Bonnes et mauvaises actions',actionsBlock(day))
   +card('📅 Aujourd’hui et demain',upcoming(1))
-  +gratitudeBlock(day)+booksBlock()+notesBlock();
+  +gratitudeBlock(day)+booksBlock()+notesBlock()+'</div>';
 }
 
 function gratitudeBlock(day){
@@ -87,61 +93,93 @@ function booksBlock(){
 }
 function rpForm(r){
  r=r||{};const v=k=>esc(r[k]||'');
- return '<form data-form="rpSave" data-id="'+v('id')+'" class="form"><input name="subject" required maxlength="200" placeholder="Nom du sujet" value="'+v('subject')+'"><input name="url" type="url" maxlength="500" placeholder="Lien du sujet (https://…)" value="'+v('url')+'"><div class="line"><input name="partners" maxlength="200" placeholder="Avec qui" value="'+v('partners')+'"><input name="character" maxlength="120" placeholder="Mon perso" value="'+v('character')+'"><input name="forum" maxlength="120" placeholder="Forum" value="'+v('forum')+'" list="forums"></div><div class="line"><label>Dernière réponse <input name="lastReply" type="date" value="'+v('lastReply')+'"></label><label><input name="event" type="checkbox"'+(r.event?' checked':'')+'> Event</label><label>Limite <input name="deadline" type="date" value="'+v('deadline')+'"></label></div><input name="notes" maxlength="500" placeholder="Notes (facultatif)" value="'+v('notes')+'"><div class="line"><button class="primary">'+(r.id?'Enregistrer':'Ajouter le sujet')+'</button>'+(r.id?'<button type="button" class="ghost" data-edit-rp="">Annuler</button>':'')+'</div></form>';
+ return '<form data-form="rpSave" data-id="'+v('id')+'" class="form"><input name="subject" required maxlength="200" placeholder="Nom du sujet" value="'+v('subject')+'"><input name="url" type="url" maxlength="500" placeholder="Lien du sujet (https://…)" value="'+v('url')+'"><div class="line"><input name="partners" maxlength="200" placeholder="Avec qui (séparés par des virgules)" list="partners" value="'+v('partners')+'"><input name="character" maxlength="120" placeholder="Mon perso" list="chars" value="'+v('character')+'"><input name="forum" maxlength="120" placeholder="Forum" value="'+v('forum')+'" list="forums"></div><div class="line"><label>Statut <select name="status">'+M.RP_STATUSES.map(([k,l])=>'<option value="'+k+'"'+(k===(r.status||'en_cours')?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label><label>Ma dernière réponse <input name="lastReply" type="date" value="'+v('lastReply')+'"></label><label><input name="event" type="checkbox"'+(r.event?' checked':'')+'> Event</label><label>Limite <input name="deadline" type="date" value="'+v('deadline')+'"></label></div><input name="notes" maxlength="500" placeholder="Notes (facultatif)" value="'+v('notes')+'"><div class="line"><button class="primary">'+(r.id?'Enregistrer':'Ajouter le sujet')+'</button>'+(r.id?'<button type="button" class="ghost" data-edit-rp="">Annuler</button>':'')+'</div></form>';
+}
+let rpViewName='actifs';
+const metaFind=(list,name)=>{const n=String(name||'').trim().toLowerCase();return n?(own.rpMeta[list]||[]).find(x=>String(x.name).trim().toLowerCase()===n):null;};
+const isOldForum=r=>!!metaFind('forums',r.forum)?.old;
+const avatar=(m,name,cls)=>{const col=m?.color||'#94a3b8';return m?.avatar?'<img class="av '+cls+'" src="'+esc(m.avatar)+'" alt="'+esc(name)+'" title="'+esc(name)+'" loading="lazy" referrerpolicy="no-referrer" style="--c:'+esc(col)+'">':'<span class="av '+cls+'" title="'+esc(name)+'" style="--c:'+esc(col)+'">'+esc(String(name||'?').trim().charAt(0).toUpperCase())+'</span>';};
+const rpList=(day,v)=>v==='ancien'?M.rpSorted(own.rp,day,'tous').filter(isOldForum):M.rpSorted(own.rp,day,v).filter(r=>!isOldForum(r));
+function metaBlock(){
+ const sec=(list,title,ph)=>'<div class="meta"><h3>'+title+'</h3><ul class="list">'+(own.rpMeta[list]||[]).map(x=>'<li class="row">'+avatar(x,x.name,'sm')+'<span class="grow">'+esc(x.name)+(list==='forums'&&x.old?' <em class="tag">ancien</em>':'')+'</span>'+(list==='forums'?'<button class="ghost small" data-meta-old="'+esc(x.id)+'">'+(x.old?'Réactiver':'Ancien forum')+'</button>':'')+'<button class="ghost small" data-meta-del="'+esc(x.id)+'" data-list="'+list+'" aria-label="Supprimer">×</button></li>').join('')+'</ul>'
+  +'<form data-form="metaSave" data-list="'+list+'" class="form line"><input name="name" required maxlength="120" placeholder="'+ph+'" class="grow">'+(list!=='partners'?'<input name="color" type="color" value="#7c3aed" aria-label="Couleur">':'')+'<input name="avatar" type="url" maxlength="500" placeholder="Lien de l’avatar (https://…)"><button class="ghost">Ajouter</button></form></div>';
+ return '<details class="card meta-card"><summary>🎭 Mes persos, partenaires et forums</summary>'+sec('characters','🎭 Mes persos','Nom du perso')+sec('partners','👥 Persos avec qui je RP','Nom du perso partenaire')+sec('forums','🏛️ Forums','Nom du forum')+'<p class="muted">Les noms doivent être écrits pareil que dans les sujets. Un forum « ancien » range ses sujets dans l’onglet Anciens forums.</p></details>';
 }
 function rpView(){
- const day=M.today(),list=M.rpSorted(own.rp,day),archived=own.rp.filter(r=>r.archived),forums=[...new Set(own.rp.map(r=>r.forum).filter(Boolean))];
+ const day=M.today(),forums=[...new Set([...own.rp.map(r=>r.forum),...own.rpMeta.forums.map(f=>f.name)].filter(Boolean))];
+ const count=v=>rpList(day,v).length,list=rpList(day,rpViewName);
+ const views=[['actifs','Actifs'],['a_repondre','À moi'],['relancer','À relancer'],['en_cours','En cours / relancés'],['pause','En pause'],['termine','Terminés'],['abandonne','Abandonnés'],['tous','Tous'],['ancien','Anciens forums']];
  const row=r=>{
   if(editRp===r.id)return '<li class="rp">'+rpForm(r)+'</li>';
-  const since=r.lastReply?M.dayDiff(r.lastReply,day):null,left=r.event&&r.deadline?M.dayDiff(day,r.deadline):null;
-  const badge=left!==null?'<span class="badge '+(left<0?'late':left<=3?'soon':'')+'">'+(left<0?'Limite dépassée':left===0?'Limite aujourd’hui':'Limite J-'+left)+'</span>':'';
-  return '<li class="rp'+(r.event?' event':'')+'"><div class="line"><b class="grow">'+(r.url?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.subject)+' ↗</a>':esc(r.subject))+'</b>'+badge+'</div>'
-   +'<small class="muted">'+[r.character&&'🎭 '+esc(r.character),r.partners&&'👥 '+esc(r.partners),r.forum&&'🏛️ '+esc(r.forum)].filter(Boolean).join(' · ')+'</small>'
-   +'<div class="line"><small class="grow">'+(since===null?'Pas encore de réponse':since===0?'Répondu aujourd’hui':'Dernière rép. il y a '+since+' j')+'</small><button class="primary small" data-own="1" data-act="rpReplied" data-id="'+esc(r.id)+'">J’ai répondu</button><button class="ghost small" data-edit-rp="'+esc(r.id)+'">Modifier</button><button class="ghost small" data-own="1" data-act="rpArchive" data-id="'+esc(r.id)+'" title="Archiver">🗄</button></div>'+(r.notes?'<small>'+esc(r.notes)+'</small>':'')+'</li>';};
- return ownWarning()+'<datalist id="forums">'+forums.map(f=>'<option value="'+esc(f)+'">').join('')+'</datalist>'
-  +card('🎲 Mes RP ('+list.length+')',list.length?'<ul class="list">'+list.map(row).join('')+'</ul><p class="muted">Events avec limite en premier, puis les sujets qui attendent ta réponse depuis le plus longtemps.</p>':'<p class="muted">Aucun sujet suivi.</p>')
+  const st=M.rpStatus(r,day),since=r.lastReply?M.dayDiff(r.lastReply,day):null,left=r.event&&r.deadline?M.dayDiff(day,r.deadline):null;
+  const badge=left!==null&&!['termine','abandonne'].includes(st)?'<span class="badge '+(left<0?'late':left<=3?'soon':'')+'">'+(left<0?'Limite dépassée':left===0?'Limite aujourd’hui':'Limite J-'+left)+'</span>':'';
+  const auto=st!==(r.status||'en_cours')&&['relancer','abandonne'].includes(st)?' <small class="muted">(auto)</small>':'';
+  const quick=st==='a_repondre'||st==='en_cours'?'<button class="primary small" data-own="1" data-act="rpReplied" data-id="'+esc(r.id)+'">J’ai répondu</button>':st==='relancer'?'<button class="primary small" data-own="1" data-act="rpStatus" data-status="relance" data-id="'+esc(r.id)+'">J’ai relancé</button>':'';
+  return '<li class="rp st-'+st+(r.event?' event':'')+'"><div class="line"><b class="grow">'+(r.url?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.subject)+' ↗</a>':esc(r.subject))+'</b>'+badge+'<span class="status">'+esc(M.RP_LABEL[st])+auto+'</span></div>'
+   +'<div class="rp-who">'+(r.character?avatar(metaFind('characters',r.character),r.character,'me'):'')+String(r.partners||'').split(',').map(x=>x.trim()).filter(Boolean).map(n=>avatar(metaFind('partners',n),n,'pa')).join('')+'<small class="muted grow">'+[r.character&&'🎭 '+esc(r.character),r.partners&&'👥 '+esc(r.partners)].filter(Boolean).join(' · ')+'</small>'+(r.forum?'<span class="forum" style="--c:'+esc(metaFind('forums',r.forum)?.color||'#64748b')+'">'+esc(r.forum)+'</span>':'')+'</div>'
+   +'<div class="line"><small class="grow">'+(since===null?'Pas encore de réponse':since===0?'Ma dernière réponse : aujourd’hui':'Ma dernière réponse : il y a '+since+' j')+(st==='relance'&&r.relanceAt?' · relancé il y a '+M.dayDiff(r.relanceAt,day)+' j':'')+'</small>'+quick
+   +'<select class="small-select" data-change="rpStatus" data-id="'+esc(r.id)+'" aria-label="Statut">'+M.RP_STATUSES.map(([k,l])=>'<option value="'+k+'"'+(k===st?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select><button class="ghost small" data-edit-rp="'+esc(r.id)+'">Modifier</button></div>'+(r.notes?'<small>'+esc(r.notes)+'</small>':'')+'</li>';};
+ return ownWarning()+'<datalist id="forums">'+forums.map(f=>'<option value="'+esc(f)+'">').join('')+'</datalist><datalist id="chars">'+own.rpMeta.characters.map(f=>'<option value="'+esc(f.name)+'">').join('')+'</datalist><datalist id="partners">'+own.rpMeta.partners.map(f=>'<option value="'+esc(f.name)+'">').join('')+'</datalist>'
+  +'<div class="chips">'+views.map(([k,l])=>'<button class="chip'+(rpViewName===k?' on':'')+'" data-rpview="'+k+'">'+esc(l)+' <small>'+count(k)+'</small></button>').join('')+'</div>'
   +(editRp==='new'?card('➕ Nouveau sujet',rpForm()):'<p><button class="primary" data-edit-rp="new">➕ Ajouter un sujet</button></p>')
-  +(archived.length?'<details class="card"><summary>Archivés ('+archived.length+')</summary><ul class="list">'+archived.map(r=>'<li class="row"><span class="grow">'+esc(r.subject)+'</span><button class="ghost small" data-own="1" data-act="rpArchive" data-id="'+esc(r.id)+'">Ressortir</button></li>').join('')+'</ul></details>':'');
+  +card('🎲 '+esc(views.find(v=>v[0]===rpViewName)[1])+' ('+list.length+')',list.length?'<ul class="list rp-list">'+list.map(row).join('')+'</ul>':'<p class="muted">Rien ici.</p>')
+  +metaBlock()+'<p class="muted">Automatique : « En cours » sans réponse de ta part depuis 30 jours passe en « À relancer ». « Relancé » depuis 60 jours passe en « Abandonné ». Tu peux toujours changer le statut à la main.</p>';
 }
 function packView(){
  const l=own.packing,out=l.filter(x=>x.out).length,back=l.filter(x=>x.back).length;
  return ownWarning()+card('🧳 Ma valise','<form data-form="packAdd" class="form line"><input name="name" required maxlength="120" class="grow" placeholder="Ex. chargeur, livre, dés…"><button class="primary">Ajouter</button></form>'
-  +(l.length?'<table class="pack"><thead><tr><th>Objet</th><th>Aller<br><small>'+out+'/'+l.length+'</small></th><th>Retour<br><small>'+back+'/'+l.length+'</small></th><th></th></tr></thead><tbody>'+l.map(x=>'<tr><td><input data-change="packRename" data-id="'+esc(x.id)+'" value="'+esc(x.name)+'" aria-label="Nom"></td><td><button class="check'+(x.out?' on':'')+'" data-own="1" data-act="packToggle" data-side="out" data-id="'+esc(x.id)+'" aria-label="Aller">'+(x.out?'✔':'')+'</button></td><td><button class="check'+(x.back?' on':'')+'" data-own="1" data-act="packToggle" data-side="back" data-id="'+esc(x.id)+'" aria-label="Retour">'+(x.back?'✔':'')+'</button></td><td><button class="ghost small" data-own="1" data-act="packDelete" data-id="'+esc(x.id)+'" aria-label="Supprimer">×</button></td></tr>').join('')+'</tbody></table><p><button class="ghost small" data-own="1" data-act="packReset">Tout décocher (nouveau voyage)</button></p>':'<p class="muted">Liste vide. Elle reste d’un voyage à l’autre.</p>'));
+  +(l.length?'<table class="pack"><thead><tr><th></th><th>Objet</th><th>Aller<br><small>'+out+'/'+l.length+'</small></th><th>Retour<br><small>'+back+'/'+l.length+'</small></th><th></th></tr></thead><tbody>'+l.map((x,i)=>'<tr draggable="true" data-pack-id="'+esc(x.id)+'"><td class="grip"><span aria-hidden="true">⠿</span><button class="mv" data-own="1" data-act="packMove" data-dir="-1" data-id="'+esc(x.id)+'" aria-label="Monter"'+(i?'':' disabled')+'>↑</button><button class="mv" data-own="1" data-act="packMove" data-dir="1" data-id="'+esc(x.id)+'" aria-label="Descendre"'+(i<l.length-1?'':' disabled')+'>↓</button></td><td><input data-change="packRename" data-id="'+esc(x.id)+'" value="'+esc(x.name)+'" aria-label="Nom"></td><td><button class="check'+(x.out?' on':'')+'" data-own="1" data-act="packToggle" data-side="out" data-id="'+esc(x.id)+'" aria-label="Aller">'+(x.out?'✔':'')+'</button></td><td><button class="check'+(x.back?' on':'')+'" data-own="1" data-act="packToggle" data-side="back" data-id="'+esc(x.id)+'" aria-label="Retour">'+(x.back?'✔':'')+'</button></td><td><button class="ghost small" data-own="1" data-act="packDelete" data-id="'+esc(x.id)+'" aria-label="Supprimer">×</button></td></tr>').join('')+'</tbody></table><p><button class="ghost small" data-own="1" data-act="packReset">Tout décocher (nouveau voyage)</button></p>':'<p class="muted">Liste vide. Elle reste d’un voyage à l’autre.</p>'));
 }
 function todoView(){
  const all=M.vacationTasks(data,cats()),list=all.filter(t=>!todoFilter||t.category===todoFilter);
  const open=list.filter(t=>t.status!=='done'),done=list.filter(t=>t.status==='done').sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||'')).slice(0,10);
  return card('➕ Nouvelle to-do','<form data-form="addTask" class="form"><input name="title" required maxlength="200" placeholder="Ex. finir le chapitre 3"><div class="line"><select name="category">'+cats().map(c=>'<option>'+esc(c)+'</option>').join('')+'</select><select name="points" aria-label="Points"><option value="5">5 pts · petit</option><option value="10" selected>10 pts · moyen</option><option value="20">20 pts · gros</option></select><input name="due" type="date" aria-label="Pour le"></div><button class="primary">Ajouter</button></form>')
-  +'<div class="chips"><button class="chip'+(!todoFilter?' on':'')+'" data-filter="">Tout</button>'+cats().map(c=>'<button class="chip'+(todoFilter===c?' on':'')+'" data-filter="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>'
+  +'<div class="chips"><button class="chip'+(!todoFilter?' on':'')+'" data-filter="">Tout</button>'+cats().map(c=>'<button class="chip'+(todoFilter===c?' on':'')+'" data-filter="'+esc(c)+'">'+esc(c)+'</button>').join('')+'<button class="chip add" data-addcat="1" title="Ajouter une catégorie">＋ Catégorie</button></div>'
   +card('À faire ('+open.length+')',open.length?'<ul class="list">'+open.map(taskRow).join('')+'</ul>':'<p class="muted">Liste vide.</p>')
   +(done.length?card('Fait récemment','<ul class="list">'+done.map(taskRow).join('')+'</ul>'):'')
   +'<details class="card"><summary>Catégories des vacances</summary><form data-form="categories" class="form"><input name="list" value="'+esc(cats().join(', '))+'" aria-label="Catégories séparées par des virgules"><button class="ghost">Enregistrer</button></form><p class="muted">Séparées par des virgules. Les tâches To Do Quest de ces catégories (simples, non récurrentes) apparaissent aussi ici.</p></details>';
 }
 function sportView(){
  const pts=data.sportPoints||{},day=M.today(),todayS=(data.sportSessions||[]).filter(s=>s.date===day);
- return M.SPORTS.map(s=>card((s.kind==='game'?'💃 ':s.kind==='walk'?'🚶 ':'🏋️ ')+esc(s.name),'<form data-form="sport" data-sport="'+s.kind+'" class="form line"><input name="name" value="'+esc(s.name)+'" maxlength="120" aria-label="Nom"><input name="minutes" type="number" min="1" max="600" value="'+s.minutes+'" aria-label="Minutes"><span class="muted">min</span>'+(s.kind==='walk'?'<input name="steps" type="number" min="0" placeholder="pas (facultatif)">':'')+'<button class="primary">C’est fait · +'+fmt(pts[s.kind])+'</button></form>')).join('')
-  +card('Aujourd’hui',todayS.length?'<ul class="list">'+todayS.map(s=>'<li class="row"><span class="grow">'+esc(s.name)+' · '+fmt(s.minutes)+' min</span><small>+'+fmt(s.points)+'</small></li>').join('')+'</ul>':'<p class="muted">Pas encore bougé aujourd’hui. Une chanson suffit 🎶</p>');
+ return '<div class="grid">'+M.SPORTS.map(s=>card((s.kind==='game'?'💃 ':s.kind==='walk'?'🚶 ':'🏋️ ')+esc(s.name),'<form data-form="sport" data-sport="'+s.kind+'" class="form line"><input name="name" value="'+esc(s.name)+'" maxlength="120" aria-label="Nom"><input name="minutes" type="number" min="1" max="600" value="'+s.minutes+'" aria-label="Minutes"><span class="muted">min</span>'+(s.kind==='walk'?'<input name="steps" type="number" min="0" placeholder="pas (facultatif)">':'')+'<button class="primary">C’est fait · +'+fmt(pts[s.kind])+'</button></form>')).join('')
+  +card('Aujourd’hui',todayS.length?'<ul class="list">'+todayS.map(s=>'<li class="row"><span class="grow">'+esc(s.name)+' · '+fmt(s.minutes)+' min</span><small>+'+fmt(s.points)+'</small></li>').join('')+'</ul>':'<p class="muted">Pas encore bougé aujourd’hui. Une chanson suffit 🎶</p>')+'</div>';
+}
+let agendaMonth='',agendaPick='';
+function monthGrid(cats){
+ const m=agendaMonth||M.today().slice(0,7),first=m+'-01',d0=new Date(first+'T12:00:00'),shift=(d0.getDay()+6)%7,start=M.dateAdd(first,-shift),day=M.today();
+ const title=d0.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+ const cells=Array.from({length:42},(_,i)=>M.dateAdd(start,i));const rows=cells[35].slice(0,7)!==m?35:42;
+ return '<div class="cal-head"><button class="ghost small" data-agnav="-1" aria-label="Mois précédent">←</button><b>'+esc(title)+'</b><button class="ghost small" data-agnav="1" aria-label="Mois suivant">→</button><button class="ghost small" data-agnav="0">Aujourd’hui</button></div>'
+  +'<div class="cal">'+['L','M','M','J','V','S','D'].map(x=>'<div class="cal-wd">'+x+'</div>').join('')
+  +cells.slice(0,rows).map(date=>{const items=(data.appointments||[]).filter(a=>a.start<=date&&(a.end||a.start)>=date),al=M.alterFor(data,date);
+   return '<button type="button" class="cal-day'+(date.slice(0,7)!==m?' out':'')+(date===day?' now':'')+(date===agendaPick?' pick':'')+'" data-agday="'+date+'"'+(al?' style="--al:'+esc(al.color||'transparent')+'"':'')+'><span class="n">'+Number(date.slice(8))+'</span>'
+    +items.slice(0,3).map(a=>{const c=cats.find(x=>x.id===a.categoryId);return '<span class="ev'+(a.status==='done'?' done':'')+'" style="--c:'+esc(c?.color||'#0891b2')+'">'+esc(a.title)+'</span>';}).join('')+(items.length>3?'<small>+'+(items.length-3)+'</small>':'')+'</button>';}).join('')+'</div>';
 }
 function agendaView(){
  const cats=data.appointmentCategories||[];
- return card('➕ Nouveau rendez-vous','<form data-form="addAppointment" class="form"><input name="title" required maxlength="200" placeholder="Ex. session RPG chez Léo"><div class="line"><input name="date" type="date" required value="'+M.today()+'"><input name="details" maxlength="300" placeholder="Heure, lieu…"><select name="categoryId"><option value="">Sans catégorie</option>'+cats.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')+'</select></div><button class="primary">Ajouter</button></form>')
-  +card('📅 Les 14 prochains jours',upcoming(14));
+ return card('➕ Nouveau rendez-vous','<form data-form="addAppointment" class="form"><input name="title" required maxlength="200" placeholder="Ex. session RPG chez Léo"><div class="line"><input name="date" type="date" required value="'+(agendaPick||M.today())+'"><input name="details" maxlength="300" placeholder="Heure, lieu…"><select name="categoryId"><option value="">Sans catégorie</option>'+cats.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')+'</select></div><button class="primary">Ajouter</button></form>')
+  +card('🗓️ Mois',monthGrid(cats))+card('📅 Les 14 prochains jours',upcoming(14))
+  +((data.alters||[]).length?card('🫂 Journées des alters','<div class="alter-week">'+Array.from({length:7},(_,i)=>{const date=M.dateAdd(M.today(),i),a=M.alterFor(data,date);return '<div class="aday'+(i===0?' now':'')+'"><small>'+esc(new Date(date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'}))+'</small><b style="color:'+esc(a?.color||'inherit')+'">'+esc(a?a.name:'—')+'</b></div>';}).join('')+'</div><p class="muted">Se règle dans To Do Quest.</p>'):'');
 }
 function rewardsView(){
  const bal=M.balance(data),list=M.rewardsSorted(data);
  if(!list.length)return card('🎁 Récompenses','<p class="muted">Aucune récompense : ajoute-les dans To Do Quest.</p>');
- return card('🎁 Récompenses','<p class="muted">Solde disponible : '+fmt(bal)+' pts. ⭐ = favorite, affichée en haut de l’écran.</p><ul class="list rewards">'+list.map(r=>{
+ const groups=[...new Set(list.map(r=>r.category||'Sans catégorie'))];
+ const item=r=>{
   const rem=M.rewardRemaining(r),pct=r.cost?Math.min(100,Math.round((Number(r.saved)||0)/r.cost*100)):100,ok=M.canClaim(data,r);
   return '<li class="reward'+(r.favorite?' is-fav':'')+'"><div class="line"><button class="star" data-act="favorite" data-id="'+esc(r.id)+'" aria-label="Favorite">'+(r.favorite?'⭐':'☆')+'</button><b class="grow">'+esc(r.name)+'</b><small>'+fmt(r.cost)+' pts</small></div><span class="bar"><i style="width:'+pct+'%"></i></span><div class="line"><small class="grow">'+fmt(r.saved||0)+' épargnés · reste '+fmt(rem)+'</small>'
    +(rem>0&&bal>0?'<form data-form="deposit" data-id="'+esc(r.id)+'" class="mini"><input name="amount" type="number" min="0.01" step="0.01" max="'+Math.min(bal,rem)+'" value="'+Math.min(5,bal,rem)+'" aria-label="Points à épargner"><button class="ghost small">Épargner</button></form>':'')
-   +(ok?'<button class="primary small" data-act="claim" data-id="'+esc(r.id)+'">Obtenir</button>':'')+'</div></li>';}).join('')+'</ul>');
+   +(ok?'<button class="primary small" data-act="claim" data-id="'+esc(r.id)+'">Obtenir</button>':'')+'</div></li>';};
+ return '<p class="solde">Solde disponible : <b>'+fmt(bal)+' pts</b> <small class="muted">⭐ = favorite, affichée en haut de l’écran.</small></p>'+groups.map(g=>'<section class="rgroup" style="--rc:'+catColor(g)+'"><h2>'+esc(g)+' <small>('+list.filter(r=>(r.category||'Sans catégorie')===g).length+')</small></h2><ul class="list rewards">'+list.filter(r=>(r.category||'Sans catégorie')===g).map(item).join('')+'</ul></section>').join('');
 }
 function render(){
  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.tab===tab));
  $('#points').innerHTML=pointsBar();
  if(!data){$('#main').innerHTML='<section class="card"><h2>Bienvenue 🌴</h2><p>Connecte-toi avec le même compte Google que To Do Quest. Tes points, habitudes, récompenses et ton agenda sont partagés.</p><p><button class="ghost" id="demo">Essayer avec des données de démo</button></p></section>';return;}
  const views={rp:rpView,pack:packView,today:todayView,todo:todoView,sport:sportView,agenda:agendaView,rewards:rewardsView};
- $('#main').innerHTML=(views[tab]||todayView)();
+ const meta=VIEW_META[tab]||VIEW_META.today;
+ $('#main').style.setProperty('--acc',meta[2]);
+ $('#main').innerHTML='<div class="banner"><span class="ic">'+meta[0]+'</span><h1>'+meta[1]+'</h1></div>'+(views[tab]||todayView)();
 }
 
 /* ---------- Événements ---------- */
@@ -149,12 +187,19 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');
  const ed=e.target.closest('[data-edit-rp]');if(ed){editRp=ed.dataset.editRp;render();return;}
  if(b){const k=b.dataset.act,id=b.dataset.id;
-  if(b.dataset.own){if(['packDelete','bookDelete'].includes(k)&&!confirm('Supprimer ?'))return;if(k==='packReset'&&!confirm('Décocher Aller et Retour pour tout ?'))return;act({kind:k,id,side:b.dataset.side},'',true);return;}
+  if(b.dataset.own&&k==='rpStatus'){act({kind:k,id,status:b.dataset.status},'Statut mis à jour',true);return;}
+  if(b.dataset.own){if(['packDelete','bookDelete'].includes(k)&&!confirm('Supprimer ?'))return;if(k==='packReset'&&!confirm('Décocher Aller et Retour pour tout ?'))return;act({kind:k,id,side:b.dataset.side,dir:b.dataset.dir},'',true);return;}
   if(k==='deleteNote'&&!confirm('Supprimer cette note ?'))return;
   if(k==='deleteTask'&&!confirm('Supprimer cette to-do ?'))return;
   if(k==='claim'&&!confirm('Obtenir cette récompense ? Les points seront dépensés.'))return;
   const msg={toggleTask:'Enregistré',habit:'Habitude mise à jour',action:'Action enregistrée',undoAction:'Annulé',favorite:'Favorite mise à jour',claim:'Récompense gagnée 🎉 (dans l’Inventaire de To Do Quest)',toggleAppointment:'',deleteTask:'Supprimée',deleteNote:'Note supprimée'}[k];
   act({kind:k,id},msg);return;}
+ if(e.target.closest('[data-addcat]')){const known=(data.categories||[]).map(c=>c.name||c).filter(n=>!cats().includes(n));const n=String(prompt('Nom de la nouvelle catégorie'+(known.length?' (déjà dans To Do Quest : '+known.slice(0,10).join(', ')+')':'')+' :','')||'').trim().slice(0,60);if(!n)return;const list=[...new Set([...cats(),n])];localCategories=list;try{localStorage.setItem(CAT_KEY,JSON.stringify(list));}catch{}if(!ownError)act({kind:'categories',list},'Catégorie ajoutée',true);else{toast('Catégorie ajoutée sur cet appareil');render();}return;}
+ const an=e.target.closest('[data-agnav]');if(an){const n=Number(an.dataset.agnav),cur=agendaMonth||M.today().slice(0,7);if(!n)agendaMonth='';else{const d=new Date(cur+'-15T12:00:00');d.setMonth(d.getMonth()+n);agendaMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}render();return;}
+ const ad=e.target.closest('[data-agday]');if(ad){agendaPick=ad.dataset.agday;render();const t=document.querySelector('form[data-form="addAppointment"] input[name=title]');if(t){t.focus();t.scrollIntoView({block:'center'});}return;}
+ const md=e.target.closest('[data-meta-del]');if(md){if(confirm('Supprimer ?'))act({kind:'metaDelete',list:md.dataset.list,id:md.dataset.metaDel},'',true);return;}
+ const mo=e.target.closest('[data-meta-old]');if(mo){const x=own.rpMeta.forums.find(f=>f.id===mo.dataset.metaOld);if(x)act({kind:'metaSave',list:'forums',...x,old:!x.old},x.old?'Forum réactivé':'Rangé dans les anciens forums',true);return;}
+ const rv=e.target.closest('[data-rpview]');if(rv){rpViewName=rv.dataset.rpview;render();return;}
  const f=e.target.closest('[data-filter]');if(f){todoFilter=f.dataset.filter;render();return;}
  if(e.target.id==='demo')startDemo();
 });
@@ -171,10 +216,16 @@ document.addEventListener('submit',e=>{
   case 'note':act({kind:'note',...v},'Note enregistrée');break;
   case 'bookAdd':act({kind:'bookAdd',...v},'Livre ajouté',true);break;
   case 'packAdd':act({kind:'packAdd',...v},'',true);break;
+  case 'metaSave':act({kind:'metaSave',list:f.dataset.list,...v},'Ajouté',true);break;
   case 'rpSave':{const id=f.dataset.id;act({kind:'rpSave',id,...v,event:!!v.event},id?'Sujet mis à jour':'Sujet ajouté',true).then(()=>{editRp='';render();});break;}
  }
 });
-document.addEventListener('change',e=>{const el=e.target.closest('[data-change]');if(el)act({kind:el.dataset.change,id:el.dataset.id,name:el.value,page:el.value},'',true);});
+document.addEventListener('change',e=>{const el=e.target.closest('[data-change]');if(el)act({kind:el.dataset.change,id:el.dataset.id,name:el.value,page:el.value,status:el.value},el.dataset.change==='rpStatus'?'Statut mis à jour':'',true);});
+let packDrag='';
+document.addEventListener('dragstart',e=>{const tr=e.target.closest&&e.target.closest('tr[data-pack-id]');if(tr){packDrag=tr.dataset.packId;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',packDrag);}catch{}}});
+document.addEventListener('dragover',e=>{if(packDrag&&e.target.closest('tr[data-pack-id]'))e.preventDefault();});
+document.addEventListener('drop',e=>{const tr=e.target.closest('tr[data-pack-id]');if(!packDrag||!tr)return;e.preventDefault();const id=packDrag;packDrag='';if(tr.dataset.packId!==id)act({kind:'packMove',id,beforeId:tr.dataset.packId},'',true);});
+document.addEventListener('dragend',()=>{packDrag='';});
 window.addEventListener('hashchange',()=>{tab=(location.hash||'#today').slice(1);render();});
 window.addEventListener('online',()=>sync('Synchronisé'));window.addEventListener('offline',()=>sync('Hors connexion'));
 
@@ -182,8 +233,8 @@ function startDemo(){
  demo=true;const d=M.today();
  data={tasks:[{id:'t1',title:'Lire 30 pages',category:'Lecture',points:10,status:'todo',scope:'personal',subtasks:[],due:d}],categories:[],habits:[{id:'h1',title:'Boire de l’eau',frequency:'daily',basePoints:2,comboPoints:0.5,maxPoints:10,history:[],startDate:d}],
   goodBadActions:[{id:'a1',name:'Aider quelqu’un',kind:'good',base:3,step:1,maxPerUse:5,dailyCap:20}],goodBadEvents:[],sportSessions:[],sportPoints:{game:25,walk:30,mini:10},
-  appointments:[{id:'r1',title:'Soirée JDR',start:M.dateAdd(d,1),status:'pending'}],appointmentCategories:[],rewards:[{id:'w1',name:'Nouveau livre',cost:100,saved:0,favorite:true},{id:'w2',name:'Jeu vidéo',cost:500,saved:0}],adjust:50,gratitude:[],randomNotes:[],randomNoteTypes:['Idée de perso']};
- own=M.ownState({packing:[{id:'p1',name:'Chargeur',out:true,back:false},{id:'p2',name:'Dés',out:false,back:false}],rp:[{id:'r1',subject:'Le bal masqué',url:'https://example.org',partners:'Léo',character:'Ysolde',forum:'Forum A',lastReply:M.dateAdd(d,-6),event:true,deadline:M.dateAdd(d,2)},{id:'r2',subject:'La taverne',partners:'Mia',character:'Brann',forum:'Forum B',lastReply:M.dateAdd(d,-2)}],books:[{id:'b1',title:'Dune',author:'F. Herbert',page:'120',done:false}]});
+  appointments:[{id:'r1',title:'Soirée JDR',start:M.dateAdd(d,1),status:'pending'}],appointmentCategories:[],rewards:[{id:'w1',name:'Nouveau livre',cost:100,saved:0,favorite:true},{id:'w2',name:'Jeu vidéo',cost:500,saved:0}],adjust:50,alters:[{id:'x1',name:'Yuki',color:'#0ea5e9'},{id:'x2',name:'Ankou',color:'#a855f7'}],alterDays:{'1':'x1','2':'x2','3':'x1','4':'x2','5':'x1','6':'x2','0':'x1'},gratitude:[],randomNotes:[],randomNoteTypes:['Idée de perso']};
+ own=M.ownState({packing:[{id:'p1',name:'Chargeur',out:true,back:false},{id:'p2',name:'Dés',out:false,back:false}],rp:[{id:'r0',subject:'Le donjon',status:'a_repondre',partners:'Sam',character:'Ysolde',forum:'Forum A',lastReply:M.dateAdd(d,-4)},{id:'r3',subject:'Vieux sujet',status:'en_cours',partners:'Max',forum:'Forum B',lastReply:M.dateAdd(d,-40)},{id:'r1',subject:'Le bal masqué',status:'en_cours',url:'https://example.org',partners:'Léo',character:'Ysolde',forum:'Forum A',lastReply:M.dateAdd(d,-6),event:true,deadline:M.dateAdd(d,2)},{id:'r2',subject:'La taverne',partners:'Mia',character:'Brann',forum:'Forum B',lastReply:M.dateAdd(d,-2)}],books:[{id:'b1',title:'Dune',author:'F. Herbert',page:'120',done:false}]});
  sync('Démo locale (rien n’est enregistré)');render();
 }
 function init(){

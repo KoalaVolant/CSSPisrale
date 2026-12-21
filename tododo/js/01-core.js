@@ -64,23 +64,23 @@ const nextColor = i => PALETTE[Math.abs(i) % PALETTE.length];
 const TABS = [
   { id: 'home',       label: 'Accueil' },
   { id: 'daily-list', label: 'Ma liste du jour' },
-  { id: 'calendar', label: 'Calendrier' },
+  { id: 'calendar', label: 'Agenda' },
   { id: 'alters', label: 'Alters' },
-  { id: 'mood', label: 'Humeur & Psychologie' },
-  { id: 'all',        label: 'Toutes les tâches' },
+  { id: 'mood', label: 'Humeur' },
+  { id: 'all',        label: 'Tâches' },
   { id: 'task-templates', label: 'Modèles de tâches' },
   { id: 'work',       label: 'Travail' },
-  { id: 'usual-lists', label: 'Listes' },
-  { id: 'menu', label: 'Menu de la semaine' },
-  { id: 'sport', label: 'Sport & bien-être' },
+  { id: 'usual-lists', label: 'Listes habituelles' },
+  { id: 'menu', label: 'Repas' },
+  { id: 'sport', label: 'Sport' },
   { id: 'wellness-report', label: 'Bilan global' },
-  { id: 'shopping', label: 'Liste de courses' },
+  { id: 'shopping', label: 'Courses' },
   { id: 'achievements', label: 'Succès & objectifs' },
   { id: 'trash', label: 'Corbeille' },
   { id: 'gratitude',  label: 'Gratitude' },
   { id: 'random-notes', label: 'Notes au pif' },
-  { id: 'evening', label: 'Textareas' },
-  { id: 'habits',     label: 'Habitudes & routines' },
+  { id: 'evening', label: 'Textes' },
+  { id: 'habits',     label: 'Habitudes' },
   { id: 'actions',    label: 'Bonnes & mauvaises actions' },
   { id: 'challenges', label: 'Défis' },
   { id: 'statistics', label: 'Statistiques' },
@@ -96,13 +96,26 @@ const TABS = [
 ];
 
 const NAV_GROUPS = [
-  { title: 'Tâches', ids: ['home','daily-list','calendar','all','task-templates','work','habits','actions','done'] },
-  { title: 'Psychologie', ids: ['alters','mood'] },
-  { title: 'TCA et poids', ids: ['menu','shopping','sport','wellness-report'] },
-  { title: 'Plaisir', ids: ['rewards','inventory','activities'] },
-  { title: 'Autres', ids: ['gratitude','evening','random-notes','challenges','statistics','budget','usual-lists'] },
-  { title: 'Configuration', ids: ['projects','categories','levels','trash','data'] },
+  { title: '', ids: ['home','all','habits','sport','menu','shopping'] },
+  { title: 'Notes', ids: ['random-notes','evening','usual-lists'] },
+  { title: 'Plus', more: true, ids: ['calendar','rewards','inventory','budget','mood','alters','gratitude','actions','daily-list','projects','work','task-templates','done','statistics','activities','wellness-report'] },
+  { title: 'Configuration', more: true, ids: ['categories','levels','trash','data'] },
 ].map(group => ({ ...group, tabs: group.ids.map(id => TABS.find(t => t.id === id)).filter(Boolean) }));
+
+// V92 : couleur et icône de chaque page (bandeau de titre, cartes)
+const VIEW_META = {
+  home:{icon:'🏠',color:'#1f4d43'}, all:{icon:'✅',color:'#2563eb'}, done:{icon:'🏁',color:'#2563eb'}, projects:{icon:'📁',color:'#2563eb'}, 'task-templates':{icon:'🧩',color:'#2563eb'}, 'daily-list':{icon:'📋',color:'#2563eb'}, work:{icon:'💼',color:'#0e7490'},
+  habits:{icon:'🔁',color:'#16a34a'}, actions:{icon:'⚖️',color:'#16a34a'}, gratitude:{icon:'🙏',color:'#16a34a'},
+  sport:{icon:'🏃',color:'#ea580c'}, 'wellness-report':{icon:'📈',color:'#ea580c'},
+  menu:{icon:'🍽️',color:'#d97706'}, shopping:{icon:'🛒',color:'#d97706'},
+  'random-notes':{icon:'💡',color:'#7c3aed'}, evening:{icon:'📝',color:'#7c3aed'}, 'usual-lists':{icon:'☑️',color:'#7c3aed'},
+  calendar:{icon:'📅',color:'#0891b2'}, mood:{icon:'🙂',color:'#db2777'}, alters:{icon:'🌈',color:'#6366f1'},
+  rewards:{icon:'🎁',color:'#b7791f'}, inventory:{icon:'🎒',color:'#b7791f'}, activities:{icon:'🎈',color:'#b7791f'},
+  budget:{icon:'💶',color:'#0f766e'}, statistics:{icon:'📊',color:'#64748b'},
+  categories:{icon:'🏷️',color:'#64748b'}, levels:{icon:'⚡',color:'#64748b'}, trash:{icon:'🗑️',color:'#64748b'}, data:{icon:'⚙️',color:'#64748b'},
+  achievements:{icon:'🏆',color:'#64748b'}, challenges:{icon:'🎯',color:'#64748b'},
+};
+const viewMetaOf = id => VIEW_META[id] || {icon:'•',color:'#1f4d43'};
 
 const clone = o => JSON.parse(JSON.stringify(o));
 // Catégories multiples réservées aux tâches Travail. Le champ historique
