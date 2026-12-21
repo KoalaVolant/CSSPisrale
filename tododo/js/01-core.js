@@ -92,14 +92,25 @@ const TABS = [
   { id: 'rewards',    label: 'Récompenses' },
   { id: 'inventory',  label: 'Inventaire' },
   { id: 'activities', label: 'Idées d’activités' },
+  { id: 'rp',         label: 'Mes RP' },
   { id: 'data',       label: IS_MOBILE ? 'Sauvegarde' : 'Maintenance' },
 ];
 
 const NAV_GROUPS = [
   { title: '', ids: ['home','all','habits','sport','menu','random-notes'] },
-  { title: 'Plus', more: true, ids: ['calendar','rewards','budget','mood','alters','work','gratitude','actions','daily-list','projects','task-templates','done','statistics','activities','wellness-report','shopping','evening','usual-lists','inventory'] },
+  { title: 'Ma journée', ids: ['daily-list','calendar','mood','gratitude'] },
+  { title: 'Pour moi', ids: ['rewards','inventory','alters','rp'] },
+  { title: 'Plus', more: true, subs: [
+    { title: 'Tâches', ids: ['work','projects','task-templates','done'] },
+    { title: 'Bien-être', ids: ['actions','wellness-report','statistics','activities'] },
+    { title: 'Maison & argent', ids: ['budget','shopping','usual-lists','evening'] },
+  ] },
   { title: 'Configuration', more: true, ids: ['categories','levels','trash','data'] },
-].map(group => ({ ...group, tabs: group.ids.map(id => TABS.find(t => t.id === id)).filter(Boolean) }));
+].map(group => {
+  const pick = ids => ids.map(id => TABS.find(t => t.id === id)).filter(Boolean);
+  const subs = group.subs ? group.subs.map(sub => ({ ...sub, tabs: pick(sub.ids) })) : null;
+  return { ...group, subs, tabs: subs ? subs.flatMap(sub => sub.tabs) : pick(group.ids) };
+});
 
 // V92 : couleur et icône de chaque page (bandeau de titre, cartes)
 const VIEW_META = {
@@ -108,13 +119,13 @@ const VIEW_META = {
   sport:{icon:'🏃',color:'#ea580c'}, 'wellness-report':{icon:'📈',color:'#ea580c'},
   menu:{icon:'🍽️',color:'#d97706'}, shopping:{icon:'🛒',color:'#d97706'},
   'random-notes':{icon:'💡',color:'#7c3aed'}, evening:{icon:'📝',color:'#7c3aed'}, 'usual-lists':{icon:'☑️',color:'#7c3aed'},
-  calendar:{icon:'📅',color:'#0891b2'}, mood:{icon:'🙂',color:'#db2777'}, alters:{icon:'🌈',color:'#6366f1'},
+  calendar:{icon:'📅',color:'#0891b2'}, rp:{icon:'🎲',color:'#7c3aed'}, mood:{icon:'🙂',color:'#db2777'}, alters:{icon:'🌈',color:'#6366f1'},
   rewards:{icon:'🎁',color:'#b7791f'}, inventory:{icon:'🎒',color:'#b7791f'}, activities:{icon:'🎈',color:'#b7791f'},
   budget:{icon:'💶',color:'#0f766e'}, statistics:{icon:'📊',color:'#64748b'},
   categories:{icon:'🏷️',color:'#64748b'}, levels:{icon:'⚡',color:'#64748b'}, trash:{icon:'🗑️',color:'#64748b'}, data:{icon:'⚙️',color:'#64748b'},
   achievements:{icon:'🏆',color:'#64748b'}, challenges:{icon:'🎯',color:'#64748b'},
 };
-const VIEW_SUBTITLES = {"home": "", "budget": "Ce qu’il te reste ce mois = ce que tu touches − charges fixes − ce que tu as dépensé.", "random-notes": "Un bloc sous l’autre : idées, textes, listes.", "evening": "Un bloc sous l’autre : idées, textes, listes.", "usual-lists": "Un bloc sous l’autre : idées, textes, listes.", "menu": "Tes consignes en haut, puis la semaine.", "shopping": "Deux réglages : ce que tu affiches, et comment c’est rangé.", "rewards": "Chaque catégorie a sa couleur. Épargne, achète quand la barre est pleine.", "inventory": "Chaque catégorie a sa couleur. Épargne, achète quand la barre est pleine.", "mood": "Une fois par jour : un bonhomme et tes cuillères.", "calendar": "Vue mois. Chaque rendez-vous prend la couleur de sa catégorie.", "sport": "La saisie rapide et le poids. Pour une vraie séance, ouvre Fit Quest.", "alters": "Chaque jour a son alter. Un bilan rapide : des cases et un mot.", "habits": "Coche, reporte, et le reste est dans ⋯.", "all": ""};
+const VIEW_SUBTITLES = {"home": "", "budget": "Ce qu’il te reste ce mois = ce que tu touches − charges fixes − ce que tu as dépensé.", "random-notes": "Un bloc sous l’autre : idées, textes, listes.", "evening": "Un bloc sous l’autre : idées, textes, listes.", "usual-lists": "Un bloc sous l’autre : idées, textes, listes.", "menu": "Tes consignes en haut, puis la semaine.", "shopping": "Deux réglages : ce que tu affiches, et comment c’est rangé.", "rewards": "Chaque catégorie a sa couleur. Épargne, achète quand la barre est pleine.", "inventory": "Chaque catégorie a sa couleur. Épargne, achète quand la barre est pleine.", "mood": "Une fois par jour : un bonhomme et tes cuillères.", "calendar": "Vue mois. Chaque rendez-vous prend la couleur de sa catégorie.", "sport": "La saisie rapide et le poids. Pour une vraie séance, ouvre Fit Quest.", "alters": "Chaque jour a son alter. Un bilan rapide : des cases et un mot.", "habits": "Coche, reporte, et le reste est dans ⋯.", "rp": "Tes sujets, qui doit répondre, et ce qu’il faut relancer. Vacances Quest affiche la même liste.", "all": ""};
 const viewMetaOf = id => ({...(VIEW_META[id] || {icon:'•',color:'#1f4d43'}), sub: VIEW_SUBTITLES[id] || ''});
 
 const clone = o => JSON.parse(JSON.stringify(o));

@@ -52,15 +52,15 @@ const TaskRow = {
     },
   },
   methods: {
-    // V91 : « Découper pour moi » — ajoute une première micro-étape sans changer la valeur de la tâche.
+    // V94 : bouton « + sous-tâche » (remplace la baguette). La nouvelle sous-tâche va en dernier.
     addMicroStep() {
       const t = this.task;
       if (!t || t.status === 'done' || t.malus || t.scope === 'work') return;
-      const title = String(prompt('Toute première action concrète (5 minutes max) :', '') || '').trim().slice(0, 200);
+      const title = String(prompt('Nouvelle sous-tâche :', '') || '').trim().slice(0, 200);
       if (!title) return;
       if (!Array.isArray(t.subtasks)) t.subtasks = [];
       if (!t.subtasks.length) { t.subtaskBonusMode = 'add'; t.subtaskBonusPoints = Math.abs(taskValue(t)); }
-      t.subtasks.unshift({ id: uid(), title, done: false, points: 0 });
+      t.subtasks.push({ id: uid(), title, done: false, points: 0 });
     },
     styleFor(color) { return tagStyle(color); },
     readableText(c) { return readableText(c) || '#1d2a26'; },

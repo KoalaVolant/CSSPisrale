@@ -100,6 +100,9 @@ function rewardsSorted(d){return [...arr(d.rewards)].sort((a,b)=>Number(!!b.favo
 
 /* ---------- Données propres aux vacances (collection vacancesQuestUsers/{uid}, jamais touchée par To Do Quest) ---------- */
 const OWN_KEYS=['packing','rp','books','categories','rpMeta'];
+/* V5 : les RP (sujets + persos/forums) sont rangés dans users/{uid}, gérés par To Do Quest. */
+const RP_OPS=['rpSave','rpReplied','rpStatus','rpDelete','metaSave','metaDelete'];
+const rpMissing=(d,o)=>{const a=ownState({rp:d&&d.rp,rpMeta:d&&d.rpMeta}),b=ownState(o);return b.rp.some(r=>!a.rp.some(x=>x.id===r.id))||META_LISTS.some(k=>b.rpMeta[k].some(r=>!a.rpMeta[k].some(x=>x.id===r.id||String(x.name).toLowerCase()===String(r.name).toLowerCase())));};
 const META_LISTS=['characters','partners','forums'];
 function metaState(m){const o=m&&typeof m==='object'?m:{};return {characters:arr(o.characters),partners:arr(o.partners),forums:arr(o.forums)};}
 function ownState(raw){const o=raw||{};return {packing:arr(o.packing),rp:arr(o.rp),books:arr(o.books),categories:arr(o.categories).filter(x=>typeof x==='string'),rpMeta:metaState(o.rpMeta)};}
@@ -134,12 +137,16 @@ function applyOwn(o,op,now=new Date()){
   case 'packMove':{const l=c(st.packing),i=l.findIndex(x=>x.id===op.id);if(i<0)throw Error('Élément introuvable (modifié ailleurs ?)');let j;if(op.beforeId!==undefined&&op.beforeId!==null){j=op.beforeId===''?l.length:l.findIndex(x=>x.id===op.beforeId);if(j<0)throw Error('Élément introuvable (modifié ailleurs ?)');}else j=i+(Number(op.dir)<0?-1:2);j=Math.max(0,Math.min(l.length,j));const [x]=l.splice(i,1);if(j>i)j--;l.splice(j,0,x);return {packing:l};}
   case 'metaSave':{if(!META_LISTS.includes(op.list))throw Error('Liste inconnue.');const m=c(st.rpMeta),name=text(op.name,120);if(!name)throw Error('Nom obligatoire.');
    const f={name,color:isColor(op.color)?op.color:'',avatar:safeUrl(op.avatar)};if(op.list==='forums'){f.old=op.old===true||op.old==='on';f.url=safeUrl(op.url);}
-   if(op.id){const x=find(m[op.list],op.id);Object.assign(x,f);}else m[op.list].push({id:uid(),...f});return {rpMeta:m};}
+   if(op.id){const x=find(m[op.list],op.id),before=x.name;Object.assign(x,f);
+    if(before!==name){const field=op.list==='characters'?'character':op.list==='forums'?'forum':'';const l=c(st.rp);l.forEach(r=>{if(field&&r[field]===before)r[field]=name;if(op.list==='partners')r.partners=String(r.partners||'').split(',').map(x=>x.trim()).filter(Boolean).map(p=>p===before?name:p).join(', ');});return {rpMeta:m,rp:l};}}
+   else m[op.list].push({id:uid(),...f});return {rpMeta:m};}
   case 'metaDelete':{if(!META_LISTS.includes(op.list))throw Error('Liste inconnue.');const m=c(st.rpMeta);m[op.list]=m[op.list].filter(x=>x.id!==op.id);return {rpMeta:m};}
   case 'packReset':return {packing:st.packing.map(x=>({...x,out:false,back:false}))};
   case 'rpSave':{const f=rpFields(op);if(!f.subject)throw Error('Nom du sujet obligatoire.');
    if(op.id){const l=c(st.rp),x=find(l,op.id);Object.assign(x,f);return {rp:l};}
    return {rp:[...st.rp,{id:uid(),...f,archived:false,createdAt:day}]};}
+  case 'rpDelete':return {rp:st.rp.filter(x=>x.id!==op.id)};
+  case 'bookEdit':{const l=c(st.books),x=find(l,op.id),title=text(op.title,200);if(!title)throw Error('Titre obligatoire.');x.title=title;x.author=text(op.author,120);return {books:l};}
   case 'rpReplied':{const l=c(st.rp),x=find(l,op.id);x.lastReply=day;x.status='en_cours';x.archived=false;return {rp:l};}
   case 'rpStatus':{const l=c(st.rp),x=find(l,op.id);if(!RP_LABEL[op.status])throw Error('Statut inconnu.');x.status=op.status;x.archived=false;if(op.status==='relance')x.relanceAt=day;if(op.status==='en_cours'&&rpStatus({...x,status:'en_cours'},day)==='relancer')x.lastReply=day;return {rp:l};}
   case 'bookAdd':{const title=text(op.title,200);if(!title)throw Error('Titre obligatoire.');return {books:[...st.books,{id:uid(),title,author:text(op.author,120),page:'',done:false,addedAt:day}]};}
@@ -155,7 +162,18 @@ function applyOwn(o,op,now=new Date()){
 function apply(d,op,now=new Date()){
  const day=today(now),at=now.toISOString();
  const find=(list,id,label)=>{const x=list.find(y=>y.id===id);if(!x)throw Error(label+' introuvable (modifié ailleurs ?)');return x;};
+ if(RP_OPS.includes(op.kind))return applyOwn({rp:d.rp,rpMeta:d.rpMeta},op,now);
  switch(op.kind){
+  case 'rpImport':{
+   const st=ownState({rp:d.rp,rpMeta:d.rpMeta}),src=ownState({rp:op.rp,rpMeta:op.rpMeta});
+   const rp=[...st.rp,...src.rp.filter(r=>!st.rp.some(x=>x.id===r.id))];
+   const rpMeta={};for(const k of META_LISTS)rpMeta[k]=[...st.rpMeta[k],...src.rpMeta[k].filter(r=>!st.rpMeta[k].some(x=>x.id===r.id||String(x.name).toLowerCase()===String(r.name).toLowerCase()))];
+   return {rp,rpMeta};}
+  case 'updateAppointment':{
+   const list=JSON.parse(JSON.stringify(arr(d.appointments)));const a=find(list,op.id,'Rendez-vous');
+   const title=text(op.title);if(!title)throw Error('Titre obligatoire.');if(!/^\d{4}-\d{2}-\d{2}$/.test(op.date||''))throw Error('Date invalide.');
+   const span=a.end&&a.start&&a.end>a.start?dayDiff(a.start,a.end):0;
+   Object.assign(a,{title,start:op.date,end:span?dateAdd(op.date,span):op.date,details:text(op.details,300),categoryId:text(op.categoryId,60)});return {appointments:list};}
   case 'addTask':{
    const title=text(op.title);if(!title)throw Error('Titre obligatoire.');
    const category=text(op.category,60);const points=Math.max(0,Math.min(1000,num(op.points)));
@@ -192,12 +210,14 @@ function apply(d,op,now=new Date()){
    const s=SPORTS.find(x=>x.kind===op.sport);if(!s)throw Error('Activité inconnue.');
    const minutes=Math.max(1,Math.min(600,Math.round(num(op.minutes)||s.minutes)));
    const steps=s.kind==='walk'&&op.steps!==''&&op.steps!=null&&Number.isInteger(Number(op.steps))&&Number(op.steps)>=0?Number(op.steps):null;
-   const points=num((d.sportPoints||{})[s.kind]);
+   const points=op.points!==undefined&&op.points!==''&&Number.isFinite(Number(String(op.points).replace(',','.')))?Math.max(0,Math.min(1000,num(String(op.points).replace(',','.')))):num((d.sportPoints||{})[s.kind]);
    return {sportSessions:[...arr(d.sportSessions),{id:uid(),date:day,createdAt:at,kind:s.kind,name:text(op.name,120)||s.name,exerciseIds:[],steps,feedback:{effort:'ok',discomfort:false,liked:true},minutes,points,source:'vacances'}]};}
   case 'addAppointment':{
    const title=text(op.title);if(!title)throw Error('Titre obligatoire.');
    if(!/^\d{4}-\d{2}-\d{2}$/.test(op.date||''))throw Error('Date invalide.');
    return {appointments:[...arr(d.appointments),{id:uid(),title,start:op.date,end:op.date,categoryId:text(op.categoryId,60),details:text(op.details,300),status:'pending',repeat:'',repeatEnd:'',reminders:[],reminderAcknowledged:[],linkedType:'',linkedId:''}]};}
+  case 'deleteAppointment':{
+   find(arr(d.appointments),op.id,'Rendez-vous');return {appointments:arr(d.appointments).filter(x=>x.id!==op.id)};}
   case 'toggleAppointment':{
    const list=JSON.parse(JSON.stringify(arr(d.appointments)));const a=find(list,op.id,'Rendez-vous');a.status=a.status==='done'?'pending':'done';return {appointments:list};}
   case 'favorite':{
@@ -227,5 +247,5 @@ function apply(d,op,now=new Date()){
   default:throw Error('Opération inconnue.');
  }
 }
-return {META_LISTS,alterFor,RP_STATUSES,RP_LABEL,RP_VIEWS,rpStatus,OWN_KEYS,ownState,applyOwn,rpSorted,dayDiff,arr,today,dateAdd,uid,balance,taskValue,habitAwards,habitDueOn,habitDoneOn,vacationTasks,activeActions,actionEvents,actionNextPoints,rewardRemaining,canClaim,rewardsSorted,apply,DEFAULT_CATEGORIES,SPORTS};
+return {RP_OPS,rpMissing,META_LISTS,alterFor,RP_STATUSES,RP_LABEL,RP_VIEWS,rpStatus,OWN_KEYS,ownState,applyOwn,rpSorted,dayDiff,arr,today,dateAdd,uid,balance,taskValue,habitAwards,habitDueOn,habitDoneOn,vacationTasks,activeActions,actionEvents,actionNextPoints,rewardRemaining,canClaim,rewardsSorted,apply,DEFAULT_CATEGORIES,SPORTS};
 });

@@ -1,3 +1,14 @@
+VACANCES QUEST V5 (avec To Do Quest V94)
+
+Nouveautés V5
+- RP : les sujets, persos, partenaires et forums sont maintenant rangés avec To Do Quest (page Mes RP).
+  Au premier lancement, tes anciens sujets de Vacances sont recopiés là-bas automatiquement.
+- RP : persos, partenaires et forums modifiables (✏️), avatars plus grands, sujets en pleine largeur,
+  choix du perso / du forum / des partenaires dans tes listes, sujet supprimable.
+- Agenda : clic sur un rendez-vous = le modifier, le marquer fait ou le supprimer.
+- To-do : points au choix (plus seulement 5/10/20). Sport : points au choix.
+- Livres : modifier (✏️) et supprimer (×) aussi les livres en cours.
+
 VACANCES QUEST V4 (nouveau design turquoise, RP avec avatars, agenda au mois)
 
 Adresse : <ton-site>/vacances/ (même connexion Google que To Do Quest).

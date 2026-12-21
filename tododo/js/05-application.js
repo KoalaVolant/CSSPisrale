@@ -75,6 +75,8 @@ const app = createApp({
       data.textareas = Array.isArray(src.textareas) ? src.textareas : [];
       data.randomNotes=Array.isArray(src.randomNotes)?src.randomNotes:[];
       data.randomNoteTypes=Array.isArray(src.randomNoteTypes)?src.randomNoteTypes:[];
+      data.rp=Array.isArray(src.rp)?src.rp:[];
+      data.rpMeta={characters:Array.isArray(src.rpMeta?.characters)?src.rpMeta.characters:[],partners:Array.isArray(src.rpMeta?.partners)?src.rpMeta.partners:[],forums:Array.isArray(src.rpMeta?.forums)?src.rpMeta.forums:[]};
       data.dishCategories=Array.isArray(src.dishCategories)?src.dishCategories:['Sans catégorie'];
       data.dishDifficulties=Array.isArray(src.dishDifficulties)?src.dishDifficulties:[];
       data.dishTimes=Array.isArray(src.dishTimes)?src.dishTimes:[];
@@ -3537,8 +3539,8 @@ const app = createApp({
     const monthMoney=computed(()=>monthMoneyFor(today.value.slice(0,7)));
     const fixedGroups=computed(()=>{const m=monthMoney.value;const names=[...new Set(m.fixedList.map(r=>r.category||'Sans catégorie'))];return names.map(name=>{const items=m.fixedList.filter(r=>(r.category||'Sans catégorie')===name);return {name,items,total:items.reduce((s,r)=>s+Math.abs(Number(r.amount)||0),0)};});});
     const budgetHistory=computed(()=>{const out=[];const d=new Date(today.value.slice(0,7)+'-15T12:00:00');for(let i=0;i<6;i++){const m=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');out.push(monthMoneyFor(m));d.setMonth(d.getMonth()-1);}return out;});
-    const spend93=reactive({amount:'',label:'',via:'Carte'});
-    function addSpend93(){const n=Math.abs(Number(String(spend93.amount).replace(',','.')));if(!Number.isFinite(n)||!n){notify('Indique un montant');return;}const label=spend93.label.trim()||'Dépense';const cats=data.budgetCategories||[];const cat=cats.find(c=>/divers|autre/i.test(c))||cats[0]||'Divers';const e={id:uid(),date:today.value,label,amount:-n,category:cat};if(spend93.via==='Swile')data.budgetSwile.push(e);else if(spend93.via==='Espèces')data.cashEntries.push(e);else data.budgetEntries.push(e);spend93.amount='';spend93.label='';notify('Dépense ajoutée');}
+    const spend93=reactive({amount:'',label:'',via:'Carte',category:''});
+    function addSpend93(){const n=Math.abs(Number(String(spend93.amount).replace(',','.')));if(!Number.isFinite(n)||!n){notify('Indique un montant');return;}const label=spend93.label.trim()||'Dépense';const cats=data.budgetCategories||[];const cat=spend93.category||cats.find(c=>/divers|autre/i.test(c))||cats[0]||'Divers';const e={id:uid(),date:today.value,label,amount:-n,category:cat};if(spend93.via==='Swile')data.budgetSwile.push(e);else if(spend93.via==='Espèces')data.cashEntries.push(e);else data.budgetEntries.push(e);spend93.amount='';spend93.label='';notify('Dépense ajoutée');}
     const fixed93=reactive({label:'',amount:'',category:''});
     function addFixed93(){const n=Math.abs(Number(String(fixed93.amount).replace(',','.')));if(!fixed93.label.trim()||!Number.isFinite(n)||!n){notify('Nom et montant obligatoires');return;}data.budgetRecurring.push({id:uid(),label:fixed93.label.trim(),amount:-n,category:fixed93.category||(data.budgetCategories||[])[0]||'Divers',start:today.value.slice(0,7),end:'',active:true});fixed93.label='';fixed93.amount='';notify('Charge fixe ajoutée');}
     // Accueil
@@ -3547,7 +3549,7 @@ const app = createApp({
     const MOOD_FACES=[{v:-4,l:'Mal'},{v:-2,l:'Bof'},{v:0,l:'Ok'},{v:2,l:'Bien'},{v:4,l:'Top'}];
     const todayMoodEntry=computed(()=>data.moodEntries.find(e=>e.date===today.value)||null);
     function quickMoodSet(field,value,date){const d=date||today.value;let e=data.moodEntries.find(x=>x.date===d);if(!e){e={id:uid(),date:d,moodIds:[],moodId:'',moodName:'',moodColor:'#999',note:'',score:0,answers:{},energy:''};data.moodEntries.push(e);}e[field]=value;}
-    const homeHabits=computed(()=>sortedHabits.value.filter(h=>!h.malus&&!habitIsFinished(h)&&(habitDueOn(h,today.value)||habitDoneToday(h))));
+    const homeHabits=computed(()=>sortedHabits.value.filter(h=>!h.malus&&!habitIsFinished(h)&&(habitDueOn(h,today.value)||habitDoneToday(h)||habitLateDays(h)>0)));
     const homeTasks=computed(()=>dayOverview.value.tasks||[]);
     function toggleHomeTask(t){setStatus(t,t.status==='done'?'todo':'done');}
     function toggleHomeHabit(h){if(habitDoneToday(h))undoHabit(h);else completeHabit(h);}
@@ -3608,6 +3610,227 @@ const app = createApp({
     const lastAlterReviews=computed(()=>[...(data.alterReviews||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8));
     function alterReviewScore(r){const qs=alterReviewQuestions.value;return qs.filter(([k])=>r[k]===true||r[k]==='oui'||r[k]==='yes').length+'/'+qs.length;}
     function alterColor(id){return data.alters.find(a=>a.id===id)?.color||'#94a3b8';}
+    /* ================= V94 : corrections après les tests d’Avel ================= */
+    // Humeur : cuillères notées comme des étoiles (0 à 4)
+    function spoonsNext94(cur,i){const c=cur===''||cur==null?-1:Number(cur);return c===i?i-1:i;}
+    function spoonOn94(cur,i){return cur!==''&&cur!=null&&Number(cur)>=i;}
+    const SPOON94='<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="7" rx="4.6" ry="5.6"/><rect x="10.9" y="12" width="2.2" height="10" rx="1.1"/></svg>';
+    function spoonsHtml94(n){n=Number(n);if(!Number.isFinite(n)||n<0)return '';if(n===0)return '<i class="q-sp0">0</i>';return Array.from({length:n},()=>SPOON94).join('');}
+    function homeSpoon94(i){const e=todayMoodEntry.value;quickMoodSet('energy',spoonsNext94(e?e.energy:'',i));}
+    function formSpoon94(i){moodForm.energy=spoonsNext94(moodForm.energy,i);}
+
+    // Budget : catégorie, modifier et supprimer dépenses et charges fixes
+    const spendSrc94=via=>via==='Swile'?'budgetSwile':via==='Espèces'?'cashEntries':'budgetEntries';
+    const spend94Edit=reactive({id:'',via:'Carte',origVia:'Carte',label:'',amount:'',category:'',date:''});
+    function editSpend94(e){Object.assign(spend94Edit,{id:e.id,via:e.via,origVia:e.via,label:e.label||'',amount:Math.abs(Number(e.amount)||0),category:e.category||'',date:e.date||today.value});}
+    function saveSpend94(){
+      const k=spendSrc94(spend94Edit.origVia),list=data[k]||[],i=list.findIndex(x=>x.id===spend94Edit.id);
+      if(i<0){spend94Edit.id='';return;}
+      const n=Math.abs(Number(String(spend94Edit.amount).replace(',','.')));if(!Number.isFinite(n)||!n){notify('Montant invalide');return;}
+      const item={...list[i],label:spend94Edit.label.trim()||'Dépense',amount:-n,category:spend94Edit.category||list[i].category||'',date:spend94Edit.date||list[i].date};
+      const k2=spendSrc94(spend94Edit.via);
+      if(k2===k)list.splice(i,1,item);else{list.splice(i,1);data[k2].push(item);}
+      spend94Edit.id='';notify('Dépense modifiée');
+    }
+    function deleteSpend94(e){if(!confirm('Supprimer la dépense « '+(e.label||'Dépense')+' » ?'))return;const k=spendSrc94(e.via);data[k]=(data[k]||[]).filter(x=>x.id!==e.id);if(spend94Edit.id===e.id)spend94Edit.id='';notify('Dépense supprimée');}
+    const fixed94Edit=reactive({id:'',label:'',amount:'',category:'',end:''});
+    function editFixed94(r){Object.assign(fixed94Edit,{id:r.id,label:r.label||'',amount:Math.abs(Number(r.amount)||0),category:r.category||'',end:r.end||''});}
+    function saveFixed94(){
+      const r=data.budgetRecurring.find(x=>x.id===fixed94Edit.id);if(!r){fixed94Edit.id='';return;}
+      const n=Math.abs(Number(String(fixed94Edit.amount).replace(',','.')));if(!fixed94Edit.label.trim()||!Number.isFinite(n)||!n){notify('Nom et montant obligatoires');return;}
+      Object.assign(r,{label:fixed94Edit.label.trim(),amount:-n,category:fixed94Edit.category||r.category,end:fixed94Edit.end||''});fixed94Edit.id='';notify('Charge fixe modifiée');
+    }
+    function deleteFixed94(r){if(!confirm('Supprimer la charge « '+r.label+' » ? Pour l’arrêter sans toucher aux mois passés, mets plutôt une date de fin.'))return;data.budgetRecurring=data.budgetRecurring.filter(x=>x.id!==r.id);if(fixed94Edit.id===r.id)fixed94Edit.id='';notify('Charge fixe supprimée');}
+
+    // Habitudes : compteur modifiable même après validation (les points suivent)
+    function habitQty94(h,delta){
+      const q=habitQuantity(h);if(!q)return;
+      setHabitQuantity(h,'done',Math.max(0,Math.min(q.max,q.done+delta)));
+      if(habitDoneToday(h)&&h.pointAwards){
+        delete h.pointAwards[today.value];
+        const base=habitAwards(h).find(a=>a.date===today.value)?.points??0;
+        const nq=habitQuantity(h);
+        h.pointAwards[today.value]=Math.round((base+nq.done*Math.max(0,Number(h.quantityBonus)||0))*100)/100;
+      }
+    }
+    function habitBlocked94(h){return (h.startDate||h.createdAt||today.value)>today.value?'commence le '+formatDate(h.startDate||h.createdAt):(h.pausedUntil&&h.pausedUntil>=today.value?'en pause':'');}
+
+    // Tâches : nom du projet
+    function projectName94(t){return t.projectId?(data.projects.find(p=>p.id===t.projectId)?.name||''):'';}
+
+    // Notes au pif : choisir ou créer un type
+    function pickNoteType94(ev,prev=''){
+      let v=ev.target.value;
+      if(v==='__new'){const n=String(prompt('Nom du nouveau type :','')||'').trim().slice(0,60);if(n){if(!data.randomNoteTypes.includes(n))data.randomNoteTypes.push(n);v=n;}else v=prev;}
+      ev.target.value=v;return v;
+    }
+
+    // Repas : plats faisables, alerte si un ingrédient manque
+    function dishMissing94(d){return dishIngredients(d).filter(i=>!i.owned);}
+    function dishByName94(name){const n=String(name||'').trim().toLocaleLowerCase();return n?data.dishes.find(d=>String(d.name||'').trim().toLocaleLowerCase()===n):null;}
+    function addMissingToShopping94(list){let n=0;for(const i of list){if(!data.shoppingItems.some(s=>s.ingredientId===i.id&&!s.checked)){addIngredientToShopping(i);n++;}}return n;}
+    function pickMeal94(date,kind,ev){
+      const value=ev.target.value,prev=mealSlot(date,kind).name||dishName(mealSlot(date,kind).dishId)||'';
+      const d=dishByName94(value),miss=d?dishMissing94(d):[];
+      if(miss.length){
+        if(!confirm('« '+d.name+' » n’est pas faisable avec ce que tu as : il manque '+miss.map(i=>i.name).join(', ')+'.\n\nOK = je le garde et ces ingrédients vont dans la liste de courses.\nAnnuler = je me suis trompé.')){ev.target.value=prev;return;}
+        const n=addMissingToShopping94(miss);if(n)notify(n+' ingrédient(s) ajouté(s) aux courses');
+      }
+      updateSimpleMeal(date,kind,value);
+    }
+    function fillMealGaps94(){
+      const dishes=data.dishes||[];if(!dishes.length){notify('Ajoute d’abord des plats');return;}
+      const gaps=[];for(const day of menuWeekDays.value)for(const kind of ['lunch','dinner']){const s=mealSlot(day.date,kind);if(!s.name&&!s.dishId)gaps.push([day.date,kind]);}
+      if(!gaps.length){notify('Aucun trou dans la semaine');return;}
+      const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+      const possible=shuffle(dishes.filter(d=>!dishMissing94(d).length)),other=shuffle(dishes.filter(d=>dishMissing94(d).length));
+      const put=(g,d)=>{setMeal(g[0],g[1],'dishId','');setMeal(g[0],g[1],'name',d.name);};
+      let k=0;for(;k<gaps.length&&k<possible.length;k++)put(gaps[k],possible[k]);
+      const left=gaps.length-k;let extra=0,added=0;
+      if(left>0&&other.length&&confirm((k?k+' repas faisables placés. ':'Aucun plat faisable avec ce que tu as. ')+'Il reste '+left+' trou(s).\n\nOK = les compléter avec des plats où il manque des ingrédients (ils iront dans la liste de courses).\nAnnuler = laisser ces trous vides.')){
+        for(let j=0;j<left;j++){const d=other[j%other.length];put(gaps[k+j],d);added+=addMissingToShopping94(dishMissing94(d));extra++;}
+      }
+      notify((k?k+' plat(s) faisable(s)':'')+(k&&extra?' + ':'')+(extra?extra+' à compléter ('+added+' ingrédient(s) en courses)':'')+(!k&&!extra?'Rien de placé':''));
+    }
+
+    // Repas : réglages (catégories, temps, difficultés, rayons, endroits)
+    const OPT94=[
+      {k:'dishCat',l:'Catégories de plats'},{k:'dishTime',l:'Temps de préparation'},{k:'dishDiff',l:'Difficultés'},
+      {k:'ingCat',l:'Rayons (catégories d’ingrédients)'},{k:'ingLoc',l:'Endroits à la maison'}];
+    const optNew94=reactive({dishCat:'',dishTime:'',dishDiff:'',ingCat:'',ingLoc:''});
+    function optItems94(k){
+      if(k==='dishCat')return dishCategoryList.value.filter(c=>c!=='Sans catégorie');
+      if(k==='dishTime')return data.dishTimes;if(k==='dishDiff')return data.dishDifficulties;
+      if(k==='ingCat')return ingredientCategoryList.value.filter(c=>c!=='Sans catégorie');
+      return ingredientLocationList.value;
+    }
+    function optCount94(k,v){
+      if(k==='dishCat')return data.dishes.filter(d=>dishCats(d).includes(v)).length;
+      if(k==='dishTime')return data.dishes.filter(d=>d.time===v).length;if(k==='dishDiff')return data.dishes.filter(d=>d.difficulty===v).length;
+      if(k==='ingCat')return data.ingredients.filter(i=>normalizeIngredientCategory(i)===v).length;
+      return data.ingredients.filter(i=>i.location===v).length;
+    }
+    function optAdd94(k){
+      const n=String(optNew94[k]||'').trim();optNew94[k]='';if(!n)return;
+      if(optItems94(k).some(x=>x.toLocaleLowerCase()===n.toLocaleLowerCase())){notify('Existe déjà');return;}
+      if(k==='dishCat')data.dishCategories.push(n);else if(k==='dishTime')data.dishTimes.push(n);else if(k==='dishDiff')data.dishDifficulties.push(n);
+      else if(k==='ingCat')data.ingredientCategories.push(n);else data.ingredientLocations.push(n);
+    }
+    function optRename94(k,v){
+      if(k==='dishCat')return renameDishCategory(v);if(k==='ingCat')return renameIngredientCategory(v);
+      const n=String(prompt('Nouveau nom :',v)||'').trim();if(!n||n===v)return;
+      if(optItems94(k).includes(n)){notify('Existe déjà');return;}
+      const [list,field,arr]=k==='dishTime'?['dishTimes','time',data.dishes]:k==='dishDiff'?['dishDifficulties','difficulty',data.dishes]:['ingredientLocations','location',data.ingredients];
+      const i=data[list].indexOf(v);if(i>=0)data[list].splice(i,1,n);else data[list].push(n);
+      arr.forEach(x=>{if(x[field]===v)x[field]=n;});
+    }
+    function optDelete94(k,v){
+      if(k==='dishCat')return deleteDishCategory(v);if(k==='ingCat')return deleteIngredientCategory(v);
+      if(!confirm('Supprimer « '+v+' » ? Les éléments concernés le perdent simplement.'))return;
+      const [list,field,arr]=k==='dishTime'?['dishTimes','time',data.dishes]:k==='dishDiff'?['dishDifficulties','difficulty',data.dishes]:['ingredientLocations','location',data.ingredients];
+      data[list]=data[list].filter(x=>x!==v);arr.forEach(x=>{if(x[field]===v)x[field]='';});
+    }
+    function optSort94(k){
+      const sorted=[...optItems94(k)].sort((a,b)=>a.localeCompare(b,'fr',{sensitivity:'base'}));
+      const list=k==='dishCat'?'dishCategories':k==='dishTime'?'dishTimes':k==='dishDiff'?'dishDifficulties':k==='ingCat'?'ingredientCategories':'ingredientLocations';
+      data[list]=k==='dishCat'?['Sans catégorie',...sorted].filter((x,i,a)=>a.indexOf(x)===i&&(x!=='Sans catégorie'||(data.dishCategories||[]).includes('Sans catégorie'))):sorted;
+      notify('Trié de A à Z');
+    }
+    // Ingrédients : modifier sur place
+    const ing94Edit=reactive({id:'',name:'',category:'',location:''});
+    function editIng94(i){Object.assign(ing94Edit,{id:i.id,name:i.name,category:normalizeIngredientCategory(i),location:i.location||''});}
+    function saveIng94(){
+      const i=data.ingredients.find(x=>x.id===ing94Edit.id);if(!i){ing94Edit.id='';return;}
+      const name=ing94Edit.name.trim();if(!name){notify('Nom obligatoire');return;}
+      if(data.ingredients.some(x=>x.id!==i.id&&x.name.toLocaleLowerCase()===name.toLocaleLowerCase())){notify('Nom déjà utilisé');return;}
+      i.name=name;i.category=ing94Edit.category;i.location=ing94Edit.location;
+      data.shoppingItems.filter(s=>s.ingredientId===i.id).forEach(s=>{s.name=name;s.category=ing94Edit.category;});
+      ing94Edit.id='';
+    }
+    function deleteIng94(i){
+      const used=data.dishes.filter(d=>(d.ingredientIds||[]).includes(i.id)).length;
+      if(!confirm('Supprimer l’ingrédient « '+i.name+' » ?'+(used?' Il sera retiré de '+used+' plat(s).':'')))return;
+      data.dishes.forEach(d=>{if(Array.isArray(d.ingredientIds))d.ingredientIds=d.ingredientIds.filter(x=>x!==i.id);});
+      data.ingredients=data.ingredients.filter(x=>x.id!==i.id);ing94Edit.id='';
+    }
+    function setDishCat94(d,v){setDishCats(d,v?[v]:[]);}
+
+    // Courses : terminer fait vraiment quelque chose
+    const lastShop94=ref(null);
+    function finishShopping94(){
+      const checked=data.shoppingItems.filter(i=>i.checked);
+      if(!checked.length){notify('Coche d’abord ce que tu as acheté');return;}
+      checked.forEach(i=>{if(i.finalPrice===null||i.finalPrice===undefined||i.finalPrice==='')i.finalPrice=Number(i.estimatedPrice)||0;});
+      const total=Math.round(checked.reduce((s,i)=>s+(Number(i.finalPrice)||0),0)*100)/100;
+      if(!confirm('Terminer les courses ?\n'+checked.length+' article(s) acheté(s), '+euro(total)+'.\nIls sortent de la liste et vont dans l’historique.'))return;
+      data.shoppingSessions.unshift({id:uid(),date:new Date().toISOString(),items:clone(checked),total});
+      data.shoppingItems=data.shoppingItems.filter(i=>!i.checked);
+      lastShop94.value={n:checked.length,total,added:false};
+    }
+    function shopToBudget94(){
+      const s=lastShop94.value;if(!s||s.added)return;
+      const cats=data.budgetCategories||[];const cat=cats.find(c=>/aliment|course/i.test(c))||cats[0]||'Divers';
+      data.budgetEntries.push({id:uid(),date:today.value,label:'Courses',amount:-Math.abs(s.total),category:cat});
+      s.added=true;notify('Ajouté aux dépenses du mois');
+    }
+
+    // Alters : changer le jour directement
+    function setAlterDay94(day,id){const k=String(day);const next={...data.alterDays};if(id)next[k]=id;else delete next[k];data.alterDays=next;notify('Journée mise à jour');}
+
+    // RP : géré dans To Do Quest, repris par Vacances Quest
+    const RP94_STATUSES=[['a_repondre','À moi de répondre'],['relancer','À relancer'],['en_cours','En cours'],['relance','Relancé'],['pause','En pause'],['termine','Terminé'],['abandonne','Abandonné']];
+    const RP94_LABEL=Object.fromEntries(RP94_STATUSES);
+    const RP94_VIEWS=[['actifs','Actifs',['a_repondre','relancer','en_cours','relance']],['a_repondre','À moi',['a_repondre']],['relancer','À relancer',['relancer']],['en_cours','En cours / relancés',['en_cours','relance']],['pause','En pause',['pause']],['termine','Terminés',['termine']],['abandonne','Abandonnés',['abandonne']],['tous','Tous',RP94_STATUSES.map(x=>x[0])],['ancien','Anciens forums',null]];
+    function rpStatus94(r){
+      const s=RP94_LABEL[r.status]?r.status:(r.archived?'termine':'en_cours'),day=today.value;
+      if(s==='en_cours'&&r.lastReply&&dayDiff(r.lastReply,day)>=30)return 'relancer';
+      if(s==='relance'&&dayDiff(r.relanceAt||r.lastReply||day,day)>=60)return 'abandonne';
+      return s;
+    }
+    const rpView94=ref('actifs'),rpEdit94=ref('');
+    const rpMetaFind94=(list,name)=>{const n=String(name||'').trim().toLowerCase();return n?((data.rpMeta||{})[list]||[]).find(x=>String(x.name).trim().toLowerCase()===n):null;};
+    const rpIsOld94=r=>!!rpMetaFind94('forums',r.forum)?.old;
+    function rpListFor94(v){
+      const rank=Object.fromEntries(RP94_STATUSES.map((x,i)=>[x[0],i]));
+      const key=r=>(r.event&&r.deadline?'0'+r.deadline:'1')+rank[rpStatus94(r)]+(r.lastReply||'0000');
+      const def=RP94_VIEWS.find(x=>x[0]===v)||RP94_VIEWS[0];
+      return (data.rp||[]).filter(r=>v==='ancien'?rpIsOld94(r):(!rpIsOld94(r)&&def[2].includes(rpStatus94(r)))).sort((a,b)=>key(a).localeCompare(key(b)));
+    }
+    const rpList94=computed(()=>rpListFor94(rpView94.value));
+    const rpPartners94=r=>String(r.partners||'').split(',').map(x=>x.trim()).filter(Boolean);
+    const rpForm94=reactive({subject:'',url:'',partners:'',character:'',forum:'',status:'en_cours',lastReply:'',event:false,deadline:'',notes:''});
+    function rpOpen94(r){rpEdit94.value=r?r.id:'new';Object.assign(rpForm94,{subject:r?.subject||'',url:r?.url||'',partners:r?.partners||'',character:r?.character||'',forum:r?.forum||'',status:r?.status&&RP94_LABEL[r.status]?r.status:'en_cours',lastReply:r?.lastReply||'',event:!!r?.event,deadline:r?.deadline||'',notes:r?.notes||''});}
+    function rpTogglePartner94(name){const l=rpPartners94(rpForm94);rpForm94.partners=(l.includes(name)?l.filter(x=>x!==name):[...l,name]).join(', ');}
+    function rpSave94(){
+      const f={...rpForm94,subject:rpForm94.subject.trim(),partners:rpPartners94(rpForm94).join(', ')};
+      if(!f.subject){notify('Nom du sujet obligatoire');return;}
+      if(!Array.isArray(data.rp))data.rp=[];
+      if(rpEdit94.value&&rpEdit94.value!=='new'){const r=data.rp.find(x=>x.id===rpEdit94.value);if(r)Object.assign(r,f);}
+      else data.rp.push({id:uid(),...f,archived:false,createdAt:today.value});
+      rpEdit94.value='';notify('Sujet enregistré');
+    }
+    function rpReplied94(r){r.lastReply=today.value;r.status='en_cours';r.archived=false;notify('Réponse notée');}
+    function rpSetStatus94(r,s){if(!RP94_LABEL[s])return;r.status=s;r.archived=false;if(s==='relance')r.relanceAt=today.value;if(s==='en_cours'&&r.lastReply&&dayDiff(r.lastReply,today.value)>=30)r.lastReply=today.value;}
+    function rpDelete94(r){if(!confirm('Supprimer le sujet « '+r.subject+' » ?'))return;data.rp=data.rp.filter(x=>x.id!==r.id);if(rpEdit94.value===r.id)rpEdit94.value='';}
+    function rpSince94(r){if(!r.lastReply)return 'Pas encore de réponse';const n=dayDiff(r.lastReply,today.value);return n<=0?'Ma dernière réponse : aujourd’hui':'Ma dernière réponse : il y a '+n+' j';}
+    function rpDeadline94(r){if(!r.event||!r.deadline||['termine','abandonne'].includes(rpStatus94(r)))return null;const n=dayDiff(today.value,r.deadline);return {late:n<0,soon:n>=0&&n<=3,t:n<0?'Limite dépassée':n===0?'Limite aujourd’hui':'Limite J-'+n};}
+    const RP94_META=[['characters','🎭 Mes persos','Nom du perso'],['partners','👥 Persos avec qui je RP','Nom du perso partenaire'],['forums','🏛️ Forums','Nom du forum']];
+    const rpMetaEdit94=reactive({list:'',id:'',name:'',color:'#7c3aed',avatar:'',url:'',old:false});
+    function rpMetaOpen94(list,x){Object.assign(rpMetaEdit94,{list,id:x?.id||'',name:x?.name||'',color:x?.color||'#7c3aed',avatar:x?.avatar||'',url:x?.url||'',old:!!x?.old});}
+    function rpMetaSave94(){
+      const m=rpMetaEdit94,name=m.name.trim();if(!name){notify('Nom obligatoire');return;}
+      if(!data.rpMeta||typeof data.rpMeta!=='object')data.rpMeta={characters:[],partners:[],forums:[]};
+      const list=data.rpMeta[m.list]||(data.rpMeta[m.list]=[]);
+      const f={name,color:/^#[0-9a-fA-F]{6}$/.test(m.color)?m.color:'',avatar:m.avatar.trim()};if(m.list==='forums'){f.url=m.url.trim();f.old=!!m.old;}
+      const x=m.id&&list.find(y=>y.id===m.id);
+      if(x){const before=x.name;Object.assign(x,f);if(before!==name){const field=m.list==='characters'?'character':m.list==='forums'?'forum':'';(data.rp||[]).forEach(r=>{if(field&&r[field]===before)r[field]=name;if(m.list==='partners')r.partners=rpPartners94(r).map(p=>p===before?name:p).join(', ');});}}
+      else list.push({id:uid(),...f});
+      m.list='';notify('Enregistré');
+    }
+    function rpMetaDelete94(list,x){if(!confirm('Supprimer « '+x.name+' » ? Les sujets gardent le nom.'))return;data.rpMeta[list]=data.rpMeta[list].filter(y=>y.id!==x.id);}
+    function rpMetaOld94(x){x.old=!x.old;notify(x.old?'Rangé dans les anciens forums':'Forum réactivé');}
+    function rpAvatar94(list,name){return rpMetaFind94(list,name)||{name};}
+    /* ================= fin V94 ================= */
     const TQ92_PALETTE=['#b7791f','#db2777','#7c3aed','#2563eb','#0891b2','#16a34a','#ea580c','#e11d48','#0f766e','#6366f1'];
     function catColor(name){const n=String(name||'');if(!n||n==='Sans catégorie')return '#94a3b8';let h=0;for(const ch of n)h=(h*31+ch.codePointAt(0))>>>0;return TQ92_PALETTE[h%TQ92_PALETTE.length];}
     const newMoodType=reactive({name:'',color:'#8a9bb9'});
@@ -4265,7 +4488,7 @@ const app = createApp({
       usualDragged,usualNewItem,addUsualList,removeUsualList,showArchivedUsualLists,toggleUsualListArchive,textToUsualList,addUsualHeading,addUsualItem,toggleUsualItem,resetUsualList,deleteUsualItem,startUsualDrag,dropUsualItem,
       addTicketType,deleteTicketType,safeTicketUrl,
       ticketSort,hideWaitingTickets,ticketDragged,ticketDragStart,ticketDrop,ticketDraft,ticketInputs,collapsedTickets,isTicketCollapsed,toggleTicketCollapse,renameTicket,updateTicketItemPoints,openTickets,closedTickets,createTicket,addTicketItem,toggleTicketItem,finishTicket,reopenTicket,removeTicket,removeTicketItem,ticketPoints,ticketItemValue,doneStats,statistics,
-      data, ui, view, setTab, pageTitle, today, toast, doneScope, doneRecent, doneArchive, doneCutoff, tabs: TABS, navGroups: NAV_GROUPS, viewMetaOf, formatLongDate, taskValue, showLegacy, headerSaveAmount, headerDeposit, euro, shortDate, budget93Tab, monthMoney, fixedGroups, budgetHistory, spend93, addSpend93, fixed93, addFixed93, overdueTasks, postponeOverdueToWeekend, MOOD_FACES, todayMoodEntry, quickMoodSet, homeHabits, homeTasks, toggleHomeTask, toggleHomeHabit, notesTypeFilter, notes93, notesTypeCounts, notes93Visible, textSel, textEdit, textShowArchived, texts93, textCurrent, newText93, listSel, listShowArchived, listNewItem, lists93, listCurrent, newList93, addListItem93, renameList93, fillMealGaps, dishSel, dishIngSearch, dishGroups93, dishIngMatches, createIngredientFromSearch, ingGroups93, shoppingGroupTotal, rewardCat93, rewardIcon, rewardCatColor, rewardCatNames, rewards93, rewardPct, moodMonth93, moodMonthDays, moveMoodMonth, pickMoodDay, agendaMonth93, agendaGrid, moveAgendaMonth, apptsOnDay, apptColor, addApptCategory93, sport93, SPORT93, logSport93, sportWeek93, weightSpark, fitQuestUrl, prepAlterReview, setReviewAlter, lastAlterReviews, alterReviewScore, alterColor,  MOOD_ENERGY, moodDayScore, moodDayEnergy, moodFaceSvg, setMoodDateOffset, dateAdd, catColor, welcomeBackDays, showWelcomeBack, quickAppt, addQuickAppointment, dismissWelcomeBack, quickSpend, spentThisMonth, addQuickSpend, statuses: STATUSES, tagStyle,
+      data, ui, view, setTab, pageTitle, today, toast, doneScope, doneRecent, doneArchive, doneCutoff, tabs: TABS, navGroups: NAV_GROUPS, viewMetaOf, notify, dayDiff, spoonsNext94,spoonOn94,spoonsHtml94,homeSpoon94,formSpoon94,spend94Edit,editSpend94,saveSpend94,deleteSpend94,fixed94Edit,editFixed94,saveFixed94,deleteFixed94,habitQty94,habitBlocked94,projectName94,pickNoteType94,dishMissing94,pickMeal94,fillMealGaps94,OPT94,optNew94,optItems94,optCount94,optAdd94,optRename94,optDelete94,optSort94,ing94Edit,editIng94,saveIng94,deleteIng94,setDishCat94,lastShop94,finishShopping94,shopToBudget94,setAlterDay94,RP94_STATUSES,RP94_LABEL,RP94_VIEWS,rpStatus94,rpView94,rpEdit94,rpMetaFind94,rpListFor94,rpList94,rpPartners94,rpForm94,rpOpen94,rpTogglePartner94,rpSave94,rpReplied94,rpSetStatus94,rpDelete94,rpSince94,rpDeadline94,RP94_META,rpMetaEdit94,rpMetaOpen94,rpMetaSave94,rpMetaDelete94,rpMetaOld94,rpAvatar94, formatLongDate, taskValue, showLegacy, headerSaveAmount, headerDeposit, euro, shortDate, budget93Tab, monthMoney, fixedGroups, budgetHistory, spend93, addSpend93, fixed93, addFixed93, overdueTasks, postponeOverdueToWeekend, MOOD_FACES, todayMoodEntry, quickMoodSet, homeHabits, homeTasks, toggleHomeTask, toggleHomeHabit, notesTypeFilter, notes93, notesTypeCounts, notes93Visible, textSel, textEdit, textShowArchived, texts93, textCurrent, newText93, listSel, listShowArchived, listNewItem, lists93, listCurrent, newList93, addListItem93, renameList93, fillMealGaps, dishSel, dishIngSearch, dishGroups93, dishIngMatches, createIngredientFromSearch, ingGroups93, shoppingGroupTotal, rewardCat93, rewardIcon, rewardCatColor, rewardCatNames, rewards93, rewardPct, moodMonth93, moodMonthDays, moveMoodMonth, pickMoodDay, agendaMonth93, agendaGrid, moveAgendaMonth, apptsOnDay, apptColor, addApptCategory93, sport93, SPORT93, logSport93, sportWeek93, weightSpark, fitQuestUrl, prepAlterReview, setReviewAlter, lastAlterReviews, alterReviewScore, alterColor,  MOOD_ENERGY, moodDayScore, moodDayEnergy, moodFaceSvg, setMoodDateOffset, dateAdd, catColor, welcomeBackDays, showWelcomeBack, quickAppt, addQuickAppointment, dismissWelcomeBack, quickSpend, spentThisMonth, addQuickSpend, statuses: STATUSES, tagStyle,
       // cloud
       firebaseReady, user, syncState, syncLabel, signIn, signOut,
       // catégories
