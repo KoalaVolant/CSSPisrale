@@ -1,3 +1,10 @@
+VACANCES QUEST V6 (22/12/2026)
+- RP : « Avec qui » = recherche dans tes partenaires (tape un nom, Entrée ou Ajouter).
+- 📦 sur un perso, un partenaire ou un forum = « Ancien » : rangé à part, plus proposé pour un nouveau sujet.
+- Un forum ancien est marqué « · ancien » sur ses sujets.
+- Sujets plus compacts ; « J’ai répondu » seulement quand c’est à toi.
+- Avatars : liens zupimages « viewer » et imgur convertis ; si une image ne charge pas, l’initiale s’affiche.
+
 VACANCES QUEST V5 (avec To Do Quest V94)
 
 Nouveautés V5

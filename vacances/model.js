@@ -137,7 +137,7 @@ function applyOwn(o,op,now=new Date()){
   case 'packDelete':return {packing:st.packing.filter(x=>x.id!==op.id)};
   case 'packMove':{const l=c(st.packing),i=l.findIndex(x=>x.id===op.id);if(i<0)throw Error('Élément introuvable (modifié ailleurs ?)');let j;if(op.beforeId!==undefined&&op.beforeId!==null){j=op.beforeId===''?l.length:l.findIndex(x=>x.id===op.beforeId);if(j<0)throw Error('Élément introuvable (modifié ailleurs ?)');}else j=i+(Number(op.dir)<0?-1:2);j=Math.max(0,Math.min(l.length,j));const [x]=l.splice(i,1);if(j>i)j--;l.splice(j,0,x);return {packing:l};}
   case 'metaSave':{if(!META_LISTS.includes(op.list))throw Error('Liste inconnue.');const m=c(st.rpMeta),name=text(op.name,120);if(!name)throw Error('Nom obligatoire.');
-   const f={name,color:isColor(op.color)?op.color:'',avatar:safeUrl(op.avatar)};if(op.list==='forums'){f.old=op.old===true||op.old==='on';f.url=safeUrl(op.url);}
+   const f={name,color:isColor(op.color)?op.color:'',avatar:safeUrl(op.avatar)};f.old=op.old===true||op.old==='on';if(op.list==='forums')f.url=safeUrl(op.url);
    if(op.id){const x=find(m[op.list],op.id),before=x.name;Object.assign(x,f);
     if(before!==name){const field=op.list==='characters'?'character':op.list==='forums'?'forum':'';const l=c(st.rp);l.forEach(r=>{if(field&&r[field]===before)r[field]=name;if(op.list==='partners')r.partners=String(r.partners||'').split(',').map(x=>x.trim()).filter(Boolean).map(p=>p===before?name:p).join(', ');});return {rpMeta:m,rp:l};}}
    else m[op.list].push({id:uid(),...f});return {rpMeta:m};}

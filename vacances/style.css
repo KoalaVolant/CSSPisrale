@@ -185,3 +185,32 @@ label.pts input{width:90px}
 .rp-form .chips label.chip{width:auto!important;display:inline-flex!important;flex-direction:row!important;align-items:center!important;flex:0 0 auto!important}
 .rp-form .chips label.chip:has(input:checked){background:var(--accent,#7c3aed);color:#fff;border-color:transparent}
 .rp-form .chips label.chip:not(:has(input:checked)){background:#fff;color:inherit}
+/* ===== V6 : RP compacts, anciens, recherche de partenaires ===== */
+.rp.rp5{padding:8px 10px!important;gap:10px!important;align-items:center!important}
+.rp5 .rp-av{min-width:70px}
+.av.me{width:40px!important;height:40px!important;font-size:1rem!important;border-width:2px!important}
+.av.pa{width:28px!important;height:28px!important;font-size:.75rem!important;margin-left:-9px!important;border-width:2px!important}
+.rp5 .rp-body{gap:2px!important}
+.rp5 .rp-body .line{gap:6px}
+.rp5 .rp-body b{font-size:.95rem}
+.rp5 .rp-who{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rp5 .small-select{padding:2px 4px;font-size:.8rem}
+.rp5 .forum{font-size:.72rem;padding:1px 8px}
+.meta>summary{cursor:pointer;list-style:none}.meta>summary h3{display:inline}
+.meta>summary::before{content:'▸ ';color:#94a3b8}.meta[open]>summary::before{content:'▾ '}
+.old-meta{margin-top:6px}.old-meta>summary{cursor:pointer;font-size:.85rem}
+li.row.old{opacity:.6}
+.pp-pick .chip .x{background:none;border:0;cursor:pointer;font-size:1rem;padding:0 2px;color:inherit}
+.pp-pick .pp-sel{margin:4px 0}
+.meta>summary::before,.meta[open]>summary::before{content:none!important}.meta>summary{list-style:revert;margin-top:8px}
+.rp5 .rp-body{display:flex!important;flex-wrap:wrap;align-items:center;column-gap:10px}
+.rp5 .rp-body>.line:first-child{flex:1 1 100%}
+.rp5 .rp-who{flex:0 1 auto}.rp5 .rp-who .grow{flex:0 1 auto!important}
+.rp5 .rp-who .forum{margin:0!important}
+.rp5 .rp-body>.line:nth-of-type(2){flex:1 1 auto;justify-content:flex-end}
+.rp5 .rp-body>.line:nth-of-type(2)>small.grow{flex:0 1 auto;margin-right:auto;color:#64748b;font-size:.78rem}
+.rp5 .rp-body>small:last-child{flex-basis:100%}
+.rp5 .ghost.small,.rp5 .primary.small{padding:2px 8px;font-size:.78rem}
+.rp5 .rp-body>div.line:not(:first-child){flex:1 1 auto;justify-content:flex-end}
+.rp5 .rp-body>div.line:not(:first-child)>small.grow{flex:0 1 auto;margin-right:auto;color:#64748b;font-size:.78rem}
+.rp5 .small-select{width:auto!important}

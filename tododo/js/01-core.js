@@ -97,11 +97,11 @@ const TABS = [
 ];
 
 const NAV_GROUPS = [
-  { title: '', ids: ['home','all','habits','sport','menu','budget','random-notes'] },
+  { title: '', ids: ['home','all','projects','habits','sport','menu','budget','random-notes'] },
   { title: 'Ma journée', ids: ['daily-list','calendar','mood','gratitude'] },
   { title: 'Pour moi', ids: ['rewards','alters','rp'] },
   { title: 'Plus', more: true, subs: [
-    { title: 'Tâches', ids: ['work','projects','task-templates','done'] },
+    { title: 'Tâches', ids: ['work','task-templates','done'] },
     { title: 'Bien-être', ids: ['actions','wellness-report','statistics','activities'] },
     { title: 'Maison', ids: ['usual-lists','evening'] },
   ] },
@@ -125,7 +125,7 @@ const VIEW_META = {
   categories:{icon:'🏷️',color:'#64748b'}, levels:{icon:'⚡',color:'#64748b'}, trash:{icon:'🗑️',color:'#64748b'}, data:{icon:'⚙️',color:'#64748b'},
   achievements:{icon:'🏆',color:'#64748b'}, challenges:{icon:'🎯',color:'#64748b'},
 };
-const VIEW_SUBTITLES = {"home": "", "budget": "Ce qu’il te reste ce mois = ce que tu touches − charges fixes − ce que tu as dépensé.", "random-notes": "Un bloc sous l’autre : idées, textes, listes.", "evening": "Un bloc sous l’autre : idées, textes, listes.", "usual-lists": "Un bloc sous l’autre : idées, textes, listes.", "menu": "Tes consignes en haut, puis la semaine.", "shopping": "Deux réglages : ce que tu affiches, et comment c’est rangé.", "rewards": "Chaque catégorie a sa couleur. Épargne, achète quand la barre est pleine.", "inventory": "Chaque catégorie a sa couleur. Épargne, achète quand la barre est pleine.", "mood": "Une fois par jour : un bonhomme et tes cuillères.", "calendar": "Vue mois. Chaque rendez-vous prend la couleur de sa catégorie.", "sport": "La saisie rapide et le poids. Pour une vraie séance, ouvre Fit Quest.", "alters": "Chaque jour a son alter. Un bilan rapide : des cases et un mot.", "habits": "Coche, reporte, et le reste est dans ⋯.", "rp": "Tes sujets, qui doit répondre, et ce qu’il faut relancer. Vacances Quest affiche la même liste.", "all": ""};
+const VIEW_SUBTITLES = {"home": "", "budget": "Ce qu’il te reste ce mois = ce que tu touches − charges fixes − ce que tu as dépensé.", "random-notes": "Un bloc sous l’autre : idées, textes, listes.", "evening": "Un bloc sous l’autre : idées, textes, listes.", "usual-lists": "Un bloc sous l’autre : idées, textes, listes.", "menu": "Tes consignes en haut, puis la semaine.", "shopping": "Deux réglages : ce que tu affiches, et comment c’est rangé.", "rewards": "Chaque catégorie a sa couleur. Épargne, achète quand la barre est pleine.", "inventory": "Chaque catégorie a sa couleur. Épargne, achète quand la barre est pleine.", "mood": "Une fois par jour : un bonhomme et tes cuillères.", "calendar": "Vue mois. Chaque rendez-vous prend la couleur de sa catégorie.", "sport": "La saisie rapide et le poids. Pour une vraie séance, ouvre Fit Quest.", "alters": "Chaque jour a son alter. Un bilan rapide : des cases et un mot.", "habits": "Coche, reporte, et le reste est dans ⋯.", "rp": "Tes sujets, qui doit répondre, et ce qu’il faut relancer. Vacances Quest affiche la même liste.", "all": "", "projects": "Un bloc par projet : avancement, jalons, tâches ouvertes."};
 const viewMetaOf = id => ({...(VIEW_META[id] || {icon:'•',color:'#1f4d43'}), sub: VIEW_SUBTITLES[id] || ''});
 
 const clone = o => JSON.parse(JSON.stringify(o));
