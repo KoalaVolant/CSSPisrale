@@ -1,0 +1,33 @@
+MES PERSOS V1 (22/12/2026) — petite appli à part
+=================================================
+Adresse : .../persos/ (à côté de tododo/, vacances/, ticketquest/). Lien aussi dans To Do Quest,
+menu « Autres Quest ». Même compte Google que To Do Quest.
+
+UNE fois, dans la console Firebase → Firestore Database → Règles : fais une copie des règles,
+puis colle UNIQUEMENT ce bloc à côté de match /users/{uid} (dans match /databases/{database}/documents) :
+
+    match /persoQuestUsers/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['persos','fields','views','updatedAt']);
+      allow delete: if false;
+    }
+
+Publie. Sans cette règle, l'appli affiche « Accès refusé ».
+
+Utilisation
+- Tous les persos en cartes sur toute la largeur. Clic = fiche entière en grand (← → pour passer
+  au suivant, Échap ou ✕ pour revenir). ✏️ Modifier = tout se modifie sur place.
+- Images : jusqu'à 4 liens. La 1re est l'image principale ; clic sur une miniature = elle passe en principale.
+  Lien direct de l'image (clic droit → « Copier l'adresse de l'image ») ; zupimages « viewer » et imgur
+  sont convertis tout seuls. Si une image ne charge pas, l'initiale s'affiche.
+- ⚙️ Champs : ordre (glisser ⠿ ou ↑ ↓), renommer, type (info courte, liste en pastille, texte long,
+  liste à puces), case ou bloc, « Carte » = affiché sur les mini-cartes, 👁 masquer sans effacer,
+  🗑 supprimer (efface aussi ce qui est écrit), ＋ nouveau champ.
+- ＋ Vue : filtre enregistré qui devient un onglet (ex. « 😈 Démons » : Race / espèce contient Démon),
+  en cartes ou en tableau, groupé ou pas. ✏️ / 🗑 à côté de l'onglet actif.
+- Recherche, groupe (par forum, race…), tri (ordre manuel, nom, âge). En ordre manuel sans groupe,
+  glisse une carte sur une autre pour changer l'ordre.
+- Bouton « Reprendre mes persos des RP » : recopie les persos de Mes RP (nom, couleur, avatar).
+- Dans la fiche, les sujets RP en cours de ce perso s'affichent (lus dans To Do Quest, rien n'y est modifié).
+- Dans les listes à puces (famille…), le nom d'un autre de tes persos devient un lien vers sa fiche.
