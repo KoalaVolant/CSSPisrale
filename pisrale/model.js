@@ -59,7 +59,7 @@ function clean(d){
  d=obj(d);const s=obj(d.settings);
  const sections=arr(s.sections).length?arr(s.sections).map(x=>({id:str(x.id,40)||uid(),name:str(x.name,60)||'Section',ordered:!!x.ordered,cats:arr(x.cats).map(c=>str(c,80)).filter(Boolean)})):DEFAULT_SECTIONS.map(x=>({...x,cats:[...x.cats]}));
  const types=arr(s.types).length?arr(s.types).map(t=>({id:str(t.id,40)||uid(),group:str(t.group,60)||'Autres',name:str(t.name,100)||'Type',step:Math.max(0,num(t.step)),done:Math.max(0,num(t.done)),forum:Math.max(0,num(t.forum))})):DEFAULT_TYPES.map(t=>({...t}));
- const settings={sections,types,points:{...DEFAULT_POINTS,...obj(s.points)},rhythms:{...DEFAULT_RHYTHMS,...obj(s.rhythms)},templates:{...DEFAULT_TEMPLATES,...obj(s.templates)},summerOff:s.summerOff!==false};
+ const settings={sections,types,points:{...DEFAULT_POINTS,...obj(s.points)},rhythms:{...DEFAULT_RHYTHMS,...obj(s.rhythms)},templates:{...DEFAULT_TEMPLATES,...obj(s.templates)},summerOff:false};
  for(const k in settings.points)settings.points[k]=Math.max(0,num(settings.points[k]));
  const majTemplate=arr(d.majTemplate).length?arr(d.majTemplate).map(cleanMajSection):DEFAULT_MAJ();
  const majs={};for(const [m,v] of Object.entries(obj(d.majs)))if(isMonth(m)){const x=obj(v);majs[m]={sections:arr(x.sections).map(cleanMajSection),done:!!x.done,news:arr(x.news).map(n=>({id:str(n.id,40)||uid(),text:str(n.text,300),date:isDate(n.date)?n.date:''})).filter(n=>n.text)};}
