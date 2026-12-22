@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Todo Quest · PC v96</title>
-  <link rel="stylesheet" href="style.css?build=96">
-  <link rel="stylesheet" href="stylekoala.css?build=96">
-  <link rel="stylesheet" href="styletest.css?build=96">
-  <link rel="stylesheet" href="dashboard-v77.css?build=96">
-  <link rel="stylesheet" href="maintenance-v80.css?build=96">
+  <title>Todo Quest · PC v97</title>
+  <link rel="stylesheet" href="style.css?build=97">
+  <link rel="stylesheet" href="stylekoala.css?build=97">
+  <link rel="stylesheet" href="styletest.css?build=97">
+  <link rel="stylesheet" href="dashboard-v77.css?build=97">
+  <link rel="stylesheet" href="maintenance-v80.css?build=97">
 <style id="tq-v84-changes">.tq-quick-word,.tq-menu-mode{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin:12px 0;border:1px solid #cbd5e1;border-radius:10px}.tq-quick-word input{min-width:240px;max-width:100%;padding:8px}.ticket-age input{width:85px}.tq-simple-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.tq-simple-day{padding:12px;border:1px solid #cbd5e1;border-radius:10px;display:flex;flex-direction:column;gap:10px}.tq-simple-day label{display:flex;flex-direction:column;gap:4px}.tq-simple-day input{padding:8px;width:100%;box-sizing:border-box}.tq-simple-menu{padding:12px 0}
 /* V87 : navigation accessible et formulaires adaptatifs */
 .tq-v87-actions{display:grid;gap:14px;max-width:100%;min-width:0}
@@ -50,11 +50,11 @@
 .tq-v86-day progress{width:100%}.tq-v86-history{padding-left:20px;max-height:275px;overflow:auto}
 .tq-v86-help{font-size:.85em;opacity:.8}.view-task-templates{padding:15px}.view-task-templates h3{margin-top:0}
 @media(max-width:580px){.tq-v86-day{grid-template-columns:75px 1fr 48px}}
-</style><link rel="stylesheet" href="./daily-list.css?build=96">
+</style><link rel="stylesheet" href="./daily-list.css?build=97">
 <style id="tq-v89-actions-css">
 .tq-v89-dashboard-actions{min-width:0;display:grid;gap:10px}.tq-v89-actions-header,.tq-v89-actions-total{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}.tq-v89-actions-header h2{margin:0;flex:1}.tq-v89-actions-total span{font-weight:700}.tq-v89-actions-total small{opacity:.8}.tq-v89-actions-group{min-width:0}.tq-v89-actions-group h3{margin:6px 0 10px;font-size:1rem}.tq-v89-action-row{display:flex;gap:5px;margin:5px 0;min-width:0}.tq-v89-action-row button{min-height:44px}.tq-v89-action-row .tq-v89-record{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:8px 10px}.tq-v89-record span{display:grid;gap:2px;min-width:0;white-space:normal;overflow-wrap:anywhere}.tq-v89-record small{font-weight:400;opacity:.75}.tq-v89-record b{white-space:nowrap}.tq-v89-action-row>button:last-child{flex:0 0 44px}
 </style>
-<link rel="stylesheet" href="refonte-v92.css?build=96">
+<link rel="stylesheet" href="refonte-v92.css?build=97">
 </head>
 <body>
 
@@ -64,7 +64,7 @@
   <header class="app-header tq69-header">
     <div class="tq69-topline">
       <div class="app-brand tq69-brand">
-        <h1 class="app-title">Todo Quest <small class="tq-version-tag" title="Version installée : PC v96">v96</small></h1>
+        <h1 class="app-title">Todo Quest <small class="tq-version-tag" title="Version installée : PC v97">v97</small></h1>
         <div class="sync-box tq69-sync">
           <span class="sync-status" :class="'sync-' + syncState">{{ syncLabel }}</span>
           <template v-if="firebaseReady">
@@ -136,7 +136,7 @@
 <button type="button" v-for="tab in group.tabs" :key="tab.id" :class="{ active: view === tab.id }" :aria-current="view === tab.id ? 'page' : null" @click="setTab(tab.id)"><span class="tq92-ic" aria-hidden="true">{{ viewMetaOf(tab.id).icon }}</span> {{ tab.label }}</button>
 </div>
 </template>
-      <div class="nav-group tq91-links"><h3 class="nav-group-title">Autres Quest</h3><a class="tq91-navlink" href="../vacances/">🌴 Vacances Quest</a><a class="tq91-navlink" href="../persos/">🎭 Mes persos</a><a class="tq91-navlink" href="../ticketquest/">🎫 Ticket Quest</a></div>
+      <div class="nav-group tq91-links"><h3 class="nav-group-title">Autres Quest</h3><a class="tq91-navlink" href="../vacances/">🌴 Vacances Quest</a><a class="tq91-navlink" href="../persos/">🎭 Mes persos</a><a class="tq91-navlink" href="../pisrale/">🌸 Pisrale Quest</a><a class="tq91-navlink" href="../ticketquest/">🎫 Ticket Quest</a></div>
 </nav>
     </aside>
 
@@ -177,6 +177,10 @@
       <!-- Tri / filtre des tâches (Accueil, Toutes les tâches, Terminés) -->
       <!-- ===== V93 : pages refaites d'après les maquettes ===== -->
 <section class="tq93 tq93-home" v-if="view==='home'">
+  <div class="q-up97" v-if="upcoming97.length"><h3>📣 À ne pas rater</h3>
+    <button type="button" class="q-uprow97" v-for="x in (upcomingAll97 ? upcoming97 : upcoming97.slice(0,6))" :key="x.key" :class="x.cls" @click="goUpcoming97(x)"><span class="q-upic">{{ x.icon }}</span><span class="q-grow">{{ x.label }}</span><b>{{ x.when }}</b></button>
+    <button type="button" class="q-more96" v-if="upcoming97.length>6" @click="upcomingAll97=!upcomingAll97">{{ upcomingAll97 ? 'Réduire' : '+ '+(upcoming97.length-6)+' autres' }}</button>
+  </div>
   <div class="q-welcome" v-if="showWelcomeBack"><div><h3>Bon retour !</h3><p>{{ welcomeBackDays }} jours sans passer. {{ overdueTasks.length ? overdueTasks.length+' tâches en retard, tes' : 'Tes' }} séries sont gardées.</p></div><div class="q-actions"><button type="button" class="q-btn q-warn" v-if="overdueTasks.length" @click="postponeOverdueToWeekend">Tout reporter à ce week-end</button><button type="button" class="q-btn q-ghost-warn" @click="dismissWelcomeBack">Plus tard</button></div></div>
   <div class="q-grid2">
     <div class="q-card"><h3>Humeur du jour</h3>
@@ -443,7 +447,7 @@
   </form>
   <div class="q-rplist">
     <article class="q-rp" v-for="r in rpList94" :key="r.id" :class="'st-'+rpStatus94(r)">
-      <div class="q-rpav"><template v-if="r.character"><img v-if="rpAvatar94('characters',r.character).avatar && !rpImgBad96[rpAvatar94('characters',r.character).avatar]" @error="rpImgBad96[rpAvatar94('characters',r.character).avatar]=1" class="av me" :src="rpImg96(rpAvatar94('characters',r.character).avatar)" :alt="r.character" referrerpolicy="no-referrer" loading="lazy" :style="{'--c':rpAvatar94('characters',r.character).color||'#94a3b8'}"><span v-else class="av me" :style="{'--c':rpAvatar94('characters',r.character).color||'#94a3b8'}">{{ r.character.charAt(0).toUpperCase() }}</span></template><template v-for="p in rpPartners94(r)" :key="p"><img v-if="rpAvatar94('partners',p).avatar && !rpImgBad96[rpAvatar94('partners',p).avatar]" @error="rpImgBad96[rpAvatar94('partners',p).avatar]=1" class="av pa" :src="rpImg96(rpAvatar94('partners',p).avatar)" :alt="p" :title="p" referrerpolicy="no-referrer" loading="lazy"><span v-else class="av pa" :title="p" :style="{'--c':rpAvatar94('partners',p).color||'#94a3b8'}">{{ p.charAt(0).toUpperCase() }}</span></template></div>
+      <div class="q-rpav"><template v-if="r.character"><a :href="persoUrl97(r.character)" target="_blank" rel="noopener" class="q-avlink97" :title="'Fiche de '+r.character+' (Mes persos)'"><img v-if="rpAvatar94('characters',r.character).avatar && !rpImgBad96[rpAvatar94('characters',r.character).avatar]" @error="rpImgBad96[rpAvatar94('characters',r.character).avatar]=1" class="av me" :src="rpImg96(rpAvatar94('characters',r.character).avatar)" :alt="r.character" referrerpolicy="no-referrer" loading="lazy" :style="{'--c':rpAvatar94('characters',r.character).color||'#94a3b8'}"><span v-else class="av me" :style="{'--c':rpAvatar94('characters',r.character).color||'#94a3b8'}">{{ r.character.charAt(0).toUpperCase() }}</span></a></template><template v-for="p in rpPartners94(r)" :key="p"><img v-if="rpAvatar94('partners',p).avatar && !rpImgBad96[rpAvatar94('partners',p).avatar]" @error="rpImgBad96[rpAvatar94('partners',p).avatar]=1" class="av pa" :src="rpImg96(rpAvatar94('partners',p).avatar)" :alt="p" :title="p" referrerpolicy="no-referrer" loading="lazy"><span v-else class="av pa" :title="p" :style="{'--c':rpAvatar94('partners',p).color||'#94a3b8'}">{{ p.charAt(0).toUpperCase() }}</span></template></div>
       <div class="q-grow">
         <div class="q-rptitle"><a v-if="r.url" :href="r.url" target="_blank" rel="noopener noreferrer">{{ r.subject }} ↗</a><b v-else>{{ r.subject }}</b><span class="q-badge" v-if="rpDeadline94(r)" :class="{late:rpDeadline94(r).late,soon:rpDeadline94(r).soon}">{{ rpDeadline94(r).t }}</span><span class="q-status">{{ RP94_LABEL[rpStatus94(r)] }}<small v-if="rpStatus94(r)!==(r.status||'en_cours')"> (auto)</small></span></div>
         <small class="q-muted">{{ [r.character && '🎭 '+r.character, rpPartners94(r).length && '👥 '+rpPartners94(r).join(', ')].filter(Boolean).join(' · ') }}</small>
@@ -2465,15 +2469,15 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?build=96"></script>
-<script src="sport-catalog-v67.js?build=96"></script>
-<script src="./sync-merge-v72.js?build=96"></script>
-<script src="./js/01-core.js?build=96"></script>
-<script src="./js/02-catalogue.js?build=96"></script>
-<script src="./js/03-storage.js?build=96"></script>
-<script src="./js/04-task-components.js?build=96"></script>
-<script src="./maintenance-v80.js?build=96"></script>
-<script src="./js/05-application.js?build=96"></script>
+<script src="firebase-config.js?build=97"></script>
+<script src="sport-catalog-v67.js?build=97"></script>
+<script src="./sync-merge-v72.js?build=97"></script>
+<script src="./js/01-core.js?build=97"></script>
+<script src="./js/02-catalogue.js?build=97"></script>
+<script src="./js/03-storage.js?build=97"></script>
+<script src="./js/04-task-components.js?build=97"></script>
+<script src="./maintenance-v80.js?build=97"></script>
+<script src="./js/05-application.js?build=97"></script>
 <script>
   // Diagnostic visible si l'application Vue ne s'est pas initialisee.
   window.addEventListener('load', function () {

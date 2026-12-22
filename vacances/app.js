@@ -73,9 +73,19 @@ function upcoming(days){
  return '<ul class="list">'+items.map(a=>{const c=cats.find(x=>x.id===a.categoryId);const d=new Date(a.start+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
   return '<li class="row'+(a.status==='done'?' done':'')+'"><button class="check" data-act="toggleAppointment" data-id="'+esc(a.id)+'" aria-label="Fait">'+(a.status==='done'?'✔':'')+'</button><span class="date">'+esc(d)+'</span><span class="grow linkish" data-appt-edit="'+esc(a.id)+'" title="Modifier">'+esc(a.title)+(a.details?' <small class="muted">'+esc(a.details)+'</small>':'')+'</span>'+(c?'<i class="dot" style="background:'+esc(c.color||'#999')+'" title="'+esc(c.name)+'"></i>':'')+'<button class="ghost small" data-act="deleteAppointment" data-id="'+esc(a.id)+'" aria-label="Supprimer">×</button></li>';}).join('')+'</ul>';
 }
+function upcomingBlock(day){
+ const lim=M.dateAdd(day,14),items=[];
+ const tag=d=>{const n=M.dayDiff(day,d);return n<0?['late','en retard']:n===0?['today','aujourd’hui']:n===1?['soon','demain']:[n<=3?'soon':'','dans '+n+' j'];};
+ (data.rp||[]).forEach(r=>{const st=M.rpStatus(r,day);if(r.event&&r.deadline&&r.deadline<=lim&&!['termine','abandonne'].includes(st))items.push({icon:'🎲',label:'Event RP : '+r.subject,date:r.deadline,href:'#rp'});});
+ (data.appointments||[]).forEach(a=>{if(a.status==='done'||!a.start)return;const end=a.end||a.start;if(end<day||a.start>lim)return;items.push({icon:'📅',label:a.title,date:a.start<day?day:a.start,href:'#agenda'});});
+ (data.customReminders||[]).forEach(c=>{if(!c.date||(c.repeat&&c.repeat!=='none')||c.date<day||c.date>M.dateAdd(day,7))return;items.push({icon:'🔔',label:c.label,date:c.date,href:''});});
+ if(!items.length)return '';
+ items.sort((a,b)=>a.date.localeCompare(b.date));
+ return '<section class="up97"><h2>📣 À ne pas rater</h2>'+items.slice(0,8).map(x=>{const [c,w]=tag(x.date);return '<a class="uprow '+c+'"'+(x.href?' href="'+x.href+'"':'')+'><span>'+x.icon+'</span><span class="grow">'+esc(x.label)+'</span><b>'+w+'</b></a>';}).join('')+'</section>';
+}
 function todayView(){
  const day=M.today(),open=M.vacationTasks(data,cats()).filter(t=>t.status!=='done'&&(!t.due||t.due<=day));
- return '<div class="grid">'+card('☀️ Aujourd’hui',open.length?'<ul class="list">'+open.slice(0,5).map(taskRow).join('')+'</ul>'+(open.length>5?'<p class="muted">+'+(open.length-5)+' autres dans To-do. Une chose à la fois 🙂</p>':''):'<p class="muted">Rien d’obligatoire. Profite !</p>')
+ return upcomingBlock(day)+'<div class="grid">'+card('☀️ Aujourd’hui',open.length?'<ul class="list">'+open.slice(0,5).map(taskRow).join('')+'</ul>'+(open.length>5?'<p class="muted">+'+(open.length-5)+' autres dans To-do. Une chose à la fois 🙂</p>':''):'<p class="muted">Rien d’obligatoire. Profite !</p>')
   +card('🔁 Habitudes & routines',habitsBlock(day))
   +card('✨ Bonnes et mauvaises actions',actionsBlock(day))
   +card('📅 Aujourd’hui et demain',upcoming(1))
@@ -135,7 +145,7 @@ function rpView(){
   const badge=left!==null&&!['termine','abandonne'].includes(st)?'<span class="badge '+(left<0?'late':left<=3?'soon':'')+'">'+(left<0?'Limite dépassée':left===0?'Limite aujourd’hui':'Limite J-'+left)+'</span>':'';
   const auto=st!==(r.status||'en_cours')&&['relancer','abandonne'].includes(st)?' <small class="muted">(auto)</small>':'';
   const quick=st==='a_repondre'?'<button class="primary small" data-own="1" data-act="rpReplied" data-id="'+esc(r.id)+'">J’ai répondu</button>':st==='relancer'?'<button class="primary small" data-own="1" data-act="rpStatus" data-status="relance" data-id="'+esc(r.id)+'">J’ai relancé</button>':'';
-  const avs=(r.character?avatar(metaFind('characters',r.character),r.character,'me'):'')+String(r.partners||'').split(',').map(x=>x.trim()).filter(Boolean).map(n=>avatar(metaFind('partners',n),n,'pa')).join('');
+  const avs=(r.character?'<a class="avlink" href="../persos/#perso='+encodeURIComponent(r.character)+'" target="_blank" rel="noopener" title="Fiche de '+esc(r.character)+' (Mes persos)">'+avatar(metaFind('characters',r.character),r.character,'me')+'</a>':'')+String(r.partners||'').split(',').map(x=>x.trim()).filter(Boolean).map(n=>avatar(metaFind('partners',n),n,'pa')).join('');
   return '<li class="rp rp5 st-'+st+(r.event?' event':'')+'"><div class="rp-av">'+avs+'</div><div class="rp-body"><div class="line"><b class="grow">'+(r.url?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.subject)+' ↗</a>':esc(r.subject))+'</b>'+badge+'<span class="status">'+esc(M.RP_LABEL[st])+auto+'</span></div>'
    +'<div class="rp-who"><small class="muted grow">'+[r.character&&'🎭 '+esc(r.character),r.partners&&'👥 '+esc(r.partners)].filter(Boolean).join(' · ')+'</small>'+(r.forum?'<span class="forum" style="--c:'+esc(metaFind('forums',r.forum)?.color||'#64748b')+'">'+esc(r.forum)+(isOldForum(r)?' · ancien':'')+'</span>':'')+'</div>'
    +'<div class="line"><small class="grow">'+(since===null?'Pas encore de réponse':since===0?'Ma dernière réponse : aujourd’hui':'Ma dernière réponse : il y a '+since+' j')+(st==='relance'&&r.relanceAt?' · relancé il y a '+M.dayDiff(r.relanceAt,day)+' j':'')+'</small>'+quick

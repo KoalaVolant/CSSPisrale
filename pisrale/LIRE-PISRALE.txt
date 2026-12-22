@@ -1,0 +1,35 @@
+PISRALE QUEST V1 — 22/12/2026
+==============================
+
+Appli à part (dossier pisrale/), à côté de tododo/, ticketquest/, vacances/ et persos/.
+Adresse une fois publiée : …/pisrale/   (lien aussi dans To Do Quest, menu « Autres Quest »)
+
+1) RÈGLE FIRESTORE À AJOUTER (Firebase > Firestore > Règles), à côté des autres :
+
+    match /pisraleQuestUsers/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['settings','majTemplate','majs','tresors','themes','themeIdeas','paid','forum','team','partners','design','ideas','agenda','points','updatedAt']);
+      allow delete: if false;
+    }
+
+   Rien d'autre à changer : la règle de users/{uid} laisse déjà modifier « adjust » (To Do Quest l'utilise).
+
+2) LES POINTS
+   - Chaque action donne des points (barème modifiable dans « Barème & modèles »).
+   - Ils vont dans le solde commun de To Do Quest : l'appli ajoute la différence au champ « adjust »
+     (ajustement du solde) de users/{uid}, par transaction. Décocher une case retire les points.
+   - L'historique des points est en bas de la page Barème & modèles.
+
+3) LES PAGES
+   Accueil (payantes, relances des gratuites, À ne pas rater : tout se clique), Maj du mois (ton modèle,
+   message à copier avec [strike]), Trésors cachés (tours par section, ★ = proposé, Codes dans l'ordre),
+   Thèmes du mois (4 par mois + réserve d'idées), Payantes, Du forum (glisser les cartes), Équipe (règle
+   d'activité 0 post → 6 mois, 1-4 → 3 mois, 5+ → 18 mois), Partenaires, Design, Idées & sondages,
+   Réunions & events, Barème & modèles (types de commandes du formulaire, points, rythmes, modèles).
+
+4) À SAVOIR
+   - Le bouton « Essayer en démo » montre l'appli avec des fausses données (rien n'est enregistré).
+   - La première fois, tout est vide : ajoute ton équipe, tes commandes en cours, et si tu veux
+     l'historique des trésors (« ＋ Mois passé ») pour que les tours partent du bon endroit.
+   - Fit Quest et Ticket Quest ne changent pas. To Do Quest : seulement le lien dans le menu (V98).

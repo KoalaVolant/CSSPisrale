@@ -1,0 +1,128 @@
+TO DO QUEST V97 (+ Vacances V7, Mes persos V3) — 22/12/2026
+==============================================================
+- Accueil : bloc « 📣 À ne pas rater » en haut : events RP avec date limite, rendez-vous de l'agenda
+  (14 jours), jalons de projet (7 jours), rappels perso. Clic = ouvre la bonne page.
+- Mes RP : clic sur l'avatar de ton perso = sa fiche dans Mes persos (nouvel onglet).
+- Vacances V7 : même bloc « À ne pas rater » sur Aujourd'hui, même lien avatar → fiche.
+- Mes persos V3 : ouvre directement la fiche demandée par ces liens.
+
+TO DO QUEST V96 (+ Vacances Quest V6) — 22/12/2026
+=====================================================
+Déploiement : dézippe par-dessus, commit, push. Rien à changer dans Firebase.
+Fit Quest et Ticket Quest : inchangés.
+
+Nouveautés V96
+- Alters : les deux menus par jour étaient écrasés à quelques pixels (impossible de choisir). Réparé.
+- 📁 Projets dans le menu principal (sous Tâches). Nouvelle page : En cours / Terminés / Tous,
+  filtre par alter, tri (échéance, avancement, nom), barre d'avancement, prochaine échéance.
+  Jalons ◆ : ＋ Jalon (nom, date, points), clic = atteint, ✏️ nom/date, ×. Petit menu ◆ sur chaque
+  tâche pour la ranger dans un jalon (le jalon se valide tout seul quand ses tâches sont faites).
+  📦 range un projet dans Terminés. L'ancienne vue reste dispo en bas.
+- Notes au pif sur 2 colonnes.
+- Bonnes/mauvaises actions : plus de malus (ils restent dans Habitudes), plus de « Max par fois »
+  (seul « Max par jour » compte).
+- Repas : la croix × retire vraiment le repas, quel que soit le jour.
+- Courses terminées : « 👍 C'est bon » ou « 👎 Bof non » sur le total.
+- Mes RP : sujets compacts (2 lignes), « J'ai répondu » seulement quand c'est à toi,
+  persos/partenaires/forums pliables, 📦 pour ranger un perso, partenaire ou forum dans « Anciens »
+  (rangés à part, plus proposés pour un nouveau sujet), « Avec qui » = recherche dans les partenaires.
+  Liens d'avatar : zupimages « viewer » et imgur convertis en lien direct.
+- Vacances V6 : mêmes changements RP (recherche de partenaires, anciens, forum ancien marqué,
+  sujets compacts, images). Le 2e alter se choisit dans To Do Quest (Vacances l'affiche).
+
+TO DO QUEST V95 (+ VACANCES QUEST V5.1)
+
+Déploiement : comme la V94 (sauvegarde JSON, dézipper, commit + push, Ctrl+F5). Aucune règle Firebase à changer.
+
+Nouveau
+- Menu : Budget dans le menu principal. Inventaire retiré du menu : il est dans Récompenses (onglet 🎒 Inventaire).
+- Humeur : 5 cuillères (0 = plus du tout, 5 = plein).
+- Accueil : tâches en deux onglets, Aujourd'hui et Toutes (avec le projet).
+- Notes au pif : affichées en cartes, type en pastille, ➜ tâche et 🗄 archiver.
+- Bonnes & mauvaises actions : nouvelle page (boutons verts/rouges, malus avec compteur, journal du jour
+  avec ↶ annuler, liste des actions avec ✏️ et archivage, ＋ Action).
+- Repas : × pour retirer un repas ; texte libre accepté (« Repas chez Léa »).
+  « Compléter les trous » fait des propositions à valider : plats faisables d'abord, plats qui reprennent
+  des ingrédients ou la catégorie de ceux déjà prévus, répétitions permises. Les plats où il manque
+  des ingrédients ne sont pas cochés : à toi de les valider. ↻ pour un autre plat.
+  Réglages : une liste pliable par réglage.
+- Courses : onglet dans Repas. Cocher marche sans prix (le prix définitif est facultatif).
+  « Terminer » range les courses dans l'historique ; tu confirmes ou corriges le total (« C'est bon »).
+  Plus d'ajout automatique au budget.
+- Alters : 2 alters par jour possibles (aussi affiché dans l'en-tête et dans Vacances).
+- Mes RP : persos / partenaires / forums en 3 cartes avec ajout rapide. Un sujet mis dans un forum
+  « ancien » s'affiche maintenant dans l'onglet Anciens forums (avant, il semblait disparaître).
+- Vacances RP : formulaire aligné, avatars à gauche du sujet, avatar du perso moins grand.
+
+----- Rappel V94 -----
+Nouveau
+- Menu : « Ma journée » (liste du jour, agenda, humeur, gratitude) et « Pour moi » (récompenses,
+  inventaire, alters, Mes RP) toujours visibles. « Plus » est rangé en Tâches / Bien-être / Maison & argent.
+- Le bouton « ancienne vue » cache vraiment tout (les tâches de l'ancien accueil passaient à travers).
+- Humeur : cuillères à cliquer comme des étoiles (0 à 4), visibles sous le bonhomme dans le calendrier.
+- Accueil et Budget : catégorie de dépense ; dépenses et charges fixes modifiables (✏️) et supprimables (🗑).
+- Habitudes : compteur −/＋ sur l'accueil, modifiable même après validation (les points suivent) ;
+  les habitudes en retard apparaissent aussi sur l'accueil ; points à partir de 0,05.
+- Accueil : toutes les tâches du jour, avec le projet (📁).
+- Tâches : la baguette devient « ＋ sous-tâche » (la nouvelle va en dernier).
+- Notes au pif : type choisi ou créé (« ＋ Nouveau type… »), aussi depuis l'accueil, et modifiable sur chaque note.
+- Repas : « Compléter les trous » prend d'abord les plats faisables, puis demande avant d'en mettre
+  d'autres (et ajoute ce qui manque aux courses). Choisir un plat pas faisable demande confirmation.
+  Nouvel onglet ⚙️ Réglages (catégories, temps, difficultés, rayons, endroits) avec « Trier A→Z ».
+  Ingrédients modifiables sur place (✏️), catégorie modifiable dans un plat.
+- Courses : « Terminer » marche (deux fenêtres de prix se superposaient) et propose d'ajouter le total au budget.
+- Récompenses : bouton 🎒 Inventaire en haut.
+- Alters : alter de chaque jour choisi directement, ajout/modif/suppression d'alters sur la page.
+- Mes RP : page dans To Do Quest. Les sujets, persos, partenaires et forums sont rangés avec To Do Quest
+  (champs rp et rpMeta) ; Vacances Quest affiche et modifie la même liste.
+
+----- Rappel V93 -----
+V93 (nouveau par rapport à la V92)
+- Accueil, Notes (idées + textes + listes sur une seule page), Repas (semaine, plats, ingrédients), Courses,
+  Budget (Ce mois / Charges fixes / Historique), Récompenses + inventaire, Humeur, Agenda (mois), Sport, Alters :
+  pages réécrites comme les maquettes.
+- En-tête compact : favorite + champ « pts » + 🐷 Épargner (et 🎲 épargne surprise).
+- Menu : Accueil, Tâches, Habitudes, Sport, Repas & courses, Notes, puis « Plus ».
+- Rien n'est supprimé : en bas de chaque page, un bouton « Voir … (ancienne vue) / outils avancés »
+  réaffiche l'ancienne page avec tous ses réglages.
+- Budget : « Il reste ce mois » s'affiche seulement si tu as noté un revenu (montant positif) ;
+  sinon la page montre ce que tu as dépensé + les charges fixes.
+
+----- Rappel V92 -----
+
+Déploiement
+1. Fais une sauvegarde JSON depuis To Do Quest (Configuration > Données) avant de remplacer les fichiers.
+2. Dézippe, remplace les dossiers tododo/ et vacances/ dans ton dépôt, commit + push.
+   ticketquest/ et fitquest/ sont dans le zip mais n'ont PAS changé.
+3. Recharge avec Ctrl+F5 (PC). Sur téléphone : ferme et rouvre l'appli (le cache passe en v92).
+4. Vacances Quest : mets à jour la règle Firestore (voir vacances/LIRE-VACANCES.txt).
+
+Aucune donnée n'est effacée ni convertie. Les nouveaux champs sont rangés dans des listes existantes
+(humeur : énergie ; listes habituelles : archivée), donc la synchronisation à 3 voies les garde.
+
+Ce qui change
+- Partout : style clair et coloré, une couleur par page, bandeau de titre coloré, menu court
+  (Accueil, Tâches, Habitudes, Sport, Repas, Courses + Notes ; le reste dans « Plus » et « Configuration »).
+  Défis et succès retirés du menu et de l'accueil (données gardées).
+- Mobile : barre du bas flottante avec icônes, libellé seulement sur l'onglet actif, « ☰ » pour tout le reste.
+- Tâches : cartes compactes (catégorie, urgence, difficulté, projet, dates du X au Y, points).
+  ✓ terminer, 🪄 micro-étape, ✏️ pour ouvrir tous les réglages.
+- Habitudes : une ligne par habitude (rond à cocher), compteur −/＋ en grand (ex. Réheberger 0/10),
+  « Demain » et « Reporter le retard » visibles, tout le reste dans le bouton ⋯
+  (sur téléphone il s'ouvre en panneau par le bas). Malus à part. Routines composées repliées en bas.
+- Repas : une ligne par jour (midi / soir), consignes en haut, formulaire d'ajout de plat collant.
+- Courses : une colonne, vues « À prendre / Dans le panier / Tout », rangement par catégorie, magasin ou prix.
+- Notes au pif, Textes, Listes habituelles : cartes pleine largeur. Un texte peut devenir une liste
+  (bouton « ☑ En liste », le texte reste). Listes habituelles archivables. Clic sur une case = modifier.
+- Agenda : ajout rapide en haut (nom + date), « Plus d'options » ouvre le formulaire complet.
+- Humeur : « Relevé rapide » en haut (aujourd'hui / hier / autre jour, énergie en mots de « Plus du tout »
+  à « Plein », humeurs, bonhomme). Le calendrier affiche un bonhomme coloré par jour et 🥄 les jours
+  sans énergie.
+- Récompenses et Inventaire : une couleur par catégorie, cartes. Inventaire « À utiliser » / « Déjà utilisées » (estompé).
+- Budget : même onglets qu'avant, au nouveau style.
+- Accueil : « Bon retour » après 5 jours sans activité (masquable), et « Dépensé ce mois » avec ajout rapide
+  (va dans le Budget, catégorie Divers/Autre ou la première).
+
+Fichiers ajoutés : refonte-v92.css. Fichiers modifiés : index.html, mobile/index.html, mobile/sw.js, js/01-core.js,
+js/04-task-components.js, js/05-application.js.
+Retour arrière : remets les fichiers de la V91 (le zip todo-quest-v91.zip), les données restent compatibles.

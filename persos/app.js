@@ -283,6 +283,8 @@ document.addEventListener('drop',e=>{const c=e.target.closest(dragKind==='field'
  else if(moveIn(st.persos,dragId,c.dataset.drag))changed('Ordre enregistré');dragId='';});
 document.addEventListener('dragend',()=>{dragId='';document.querySelectorAll('.dragging').forEach(x=>x.classList.remove('dragging'));});
 
+function openFromHash(){const m=location.hash.match(/perso=([^&]+)/);if(!m)return;const n=norm(decodeURIComponent(m[1]));const p=st.persos.find(x=>norm(x.name)===n);if(p){ui.open=p.id;ui.edit=false;ui.panel='';renderOverlay();history.replaceState(null,'',location.pathname);}else if(st.persos.length&&(user||demo)){toast('Pas encore de fiche pour « '+decodeURIComponent(m[1])+' » : crée-la avec ＋ Perso');history.replaceState(null,'',location.pathname);}}
+window.addEventListener('hashchange',openFromHash);
 /* ---------- Démo et Firebase ---------- */
 function startDemo(){
  demo=true;user=null;
@@ -295,7 +297,7 @@ function startDemo(){
   P('Mizu','la Pie','#db2777',{variant:'__LIL',age:'25',gender:'Femme',race:'Démon',classe:'Voleuse',job:'Espionne',powers:'Illusions',forum:'Shisui'}),
  ].map((x,i,a)=>{if(x.values.variant==='__LIL')x.values.variant=a[0].id;return x;}),views:[{id:'v1',name:'😈 Démons',display:'cards',group:'',rules:[{field:'race',op:'contains',value:'démon'}]}]});
  rpData={rp:[{subject:'Le bal masqué',character:'Lilith Varenne',status:'en_cours',url:'https://exemple.org'}],rpMeta:{characters:[{name:'Lilith Varenne'},{name:'Ren Uchiwa',color:'#ea580c'}]}};
- sync('Démo (rien n’est enregistré)');render();
+ sync('Démo (rien n’est enregistré)');render();openFromHash();
 }
 function init(){
  try{const c=localStorage.getItem(CACHE);if(c)st=clean(JSON.parse(c));}catch(e){}
@@ -310,7 +312,7 @@ function init(){
    if(!u){ref=null;if(!demo)sync('Non connecté');render();return;}
    demo=false;ref=db.collection('persoQuestUsers').doc(u.uid);sync('Chargement…');
    db.collection('users').doc(u.uid).get().then(s=>{const d=s.exists?s.data():{};rpData={rp:Array.isArray(d.rp)?d.rp:[],rpMeta:d.rpMeta||{}};render();}).catch(()=>{});
-   unsub=ref.onSnapshot(snap=>{if(saveTimer)return;st=clean(snap.exists?snap.data():{});localStorage.setItem(CACHE,JSON.stringify(out()));sync(navigator.onLine?'Synchronisé':'Hors connexion');render();},
+   unsub=ref.onSnapshot(snap=>{if(saveTimer)return;st=clean(snap.exists?snap.data():{});localStorage.setItem(CACHE,JSON.stringify(out()));sync(navigator.onLine?'Synchronisé':'Hors connexion');render();openFromHash();},
     err=>{sync(err.code==='permission-denied'?'Accès refusé : ajoute la règle Firestore (LIRE-PERSOS.txt)':'Erreur Firebase');render();});
   });
  }catch(e){sync('Hors ligne : mode démo possible');}
