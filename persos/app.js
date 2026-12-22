@@ -7,7 +7,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const norm=s=>String(s??'').trim().toLowerCase();
 const PALETTE=['#be123c','#0891b2','#7c3aed','#ca8a04','#ea580c','#16a34a','#db2777','#2563eb','#0f766e','#9333ea'];
 const hashColor=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.codePointAt(0))>>>0;return PALETTE[h%PALETTE.length];};
-const TYPES=[['short','Info courte'],['choice','Liste (choix, en pastille)'],['long','Texte long'],['bullets','Liste à puces']];
+const TYPES=[['short','Info courte'],['choice','Liste (choix, en pastille)'],['long','Texte long'],['bullets','Liste à puces'],['date','Date'],['url','Lien (URL)'],['perso','Un autre de mes persos']];
 const DEFAULT_FIELDS=[
  {id:'age',label:'Âge',type:'short',section:'info',onCard:false},
  {id:'gender',label:'Genre',type:'choice',section:'info',onCard:true},
@@ -15,8 +15,12 @@ const DEFAULT_FIELDS=[
  {id:'classe',label:'Classe',type:'choice',section:'info',onCard:true},
  {id:'job',label:'Métier',type:'short',section:'info',onCard:true},
  {id:'orient',label:'Orientation sexuelle / romantique',type:'short',section:'info',onCard:true},
- {id:'powers',label:'Pouvoirs / armes',type:'short',section:'info',onCard:true},
  {id:'forum',label:'Forum / plateforme',type:'choice',section:'info',onCard:true},
+ {id:'created',label:'Date de création',type:'date',section:'info',onCard:false},
+ {id:'faceclaim',label:'Avatar (origine)',type:'short',section:'info',onCard:true},
+ {id:'variant',label:'Variant de',type:'perso',section:'info',onCard:true},
+ {id:'sheet',label:'Lien de la fiche (Google Drive…)',type:'url',section:'info',onCard:false},
+ {id:'powers',label:'Pouvoirs / armes',type:'long',section:'block',onCard:true},
  {id:'character',label:'Caractère',type:'long',section:'block',onCard:false},
  {id:'traits',label:'Particularités',type:'bullets',section:'block',onCard:false},
  {id:'know',label:'À savoir vraiment',type:'bullets',section:'block',onCard:false,key:true},
@@ -28,30 +32,46 @@ const isColor=c=>/^#[0-9a-f]{6}$/i.test(String(c||''));
 
 /* ---------- État ---------- */
 let st=clean({});
-let ui={view:'all',q:'',group:'',sort:'manual',open:'',edit:false,panel:'',viewDraft:null};
+let ui={display:localStorage.getItem('mes-persos-display')||'rows',view:'all',q:'',group:'',sort:'manual',open:'',edit:false,panel:'',viewDraft:null};
 let auth=null,db=null,ref=null,unsub=null,user=null,demo=false,saveTimer=null,rpData=null;
 const CACHE='mes-persos-v1-cache';
 
 function clean(d){
  d=d&&typeof d==='object'?d:{};
- let fields=Array.isArray(d.fields)&&d.fields.length?d.fields:DEFAULT_FIELDS.map(f=>({...f}));
+ const stored=Array.isArray(d.fields)?d.fields.filter(f=>f&&f.id):[];
+ const meta=stored.find(f=>f.id==='__meta');let ver=Number(d.ver)||Number(String(meta?.label||'').replace(/\D/g,''))||1;
+ let fields=stored.filter(f=>f.id!=='__meta');
+ if(!fields.length){fields=DEFAULT_FIELDS.map(f=>({...f}));ver=2;}
+ if(ver<2){const pw=fields.find(f=>f.id==='powers');if(pw){pw.type='long';pw.section='block';}
+  ['created','faceclaim','variant','sheet'].forEach(id=>{if(!fields.some(f=>f.id===id)){const def=DEFAULT_FIELDS.find(f=>f.id===id);const at=fields.findIndex(f=>f.section==='block'||f.id==='powers');if(at<0)fields.push({...def});else fields.splice(at,0,{...def});}});ver=2;}
  fields=fields.filter(f=>f&&f.id&&f.label).map(f=>({id:String(f.id),label:String(f.label).slice(0,80),type:TYPES.some(t=>t[0]===f.type)?f.type:'short',section:f.section==='block'?'block':'info',onCard:!!f.onCard,hidden:!!f.hidden,key:!!f.key}));
  const persos=(Array.isArray(d.persos)?d.persos:[]).filter(p=>p&&p.id).map(p=>({id:String(p.id),name:String(p.name||'Sans nom').slice(0,120),nickname:String(p.nickname||'').slice(0,160),color:isColor(p.color)?p.color:'',images:(Array.isArray(p.images)?p.images:[]).map(safeUrl).filter(Boolean).slice(0,4),values:p.values&&typeof p.values==='object'?Object.fromEntries(Object.entries(p.values).map(([k,v])=>[k,String(v??'').slice(0,5000)])):{}}));
- const views=(Array.isArray(d.views)?d.views:[]).filter(v=>v&&v.id&&v.name).map(v=>({id:String(v.id),name:String(v.name).slice(0,60),display:v.display==='table'?'table':'cards',group:String(v.group||''),rules:(Array.isArray(v.rules)?v.rules:[]).map(r=>({field:String(r.field||'name'),op:['contains','is','not','empty','filled'].includes(r.op)?r.op:'contains',value:String(r.value||'').slice(0,120)}))}));
- return {persos,fields,views};
+ const views=(Array.isArray(d.views)?d.views:[]).filter(v=>v&&v.id&&v.name).map(v=>({id:String(v.id),name:String(v.name).slice(0,60),display:['table','cards'].includes(v.display)?v.display:'rows',group:String(v.group||''),rules:(Array.isArray(v.rules)?v.rules:[]).map(r=>({field:String(r.field||'name'),op:['contains','is','not','empty','filled'].includes(r.op)?r.op:'contains',value:String(r.value||'').slice(0,120)}))}));
+ return {persos,fields,views,ver};
 }
+const out=()=>({persos:st.persos,views:st.views,fields:[...st.fields,{id:'__meta',label:'v'+st.ver,type:'short',section:'info',onCard:false,hidden:true,key:false}]});
 const fieldById=id=>st.fields.find(f=>f.id===id);
-const val=(p,id)=>id==='name'?p.name:id==='nickname'?p.nickname:String((p.values||{})[id]||'');
+const raw=(p,id)=>id==='name'?p.name:id==='nickname'?p.nickname:String((p.values||{})[id]||'');
+const val=(p,id)=>{const v=raw(p,id),f=fieldById(id);if(f&&f.type==='perso')return v?(st.persos.find(o=>o.id===v)?.name||''):'';return v;};
+const frDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v.split('-').reverse().join('/'):v;
+function show(p,f){const v=val(p,f.id);if(!v)return '';
+ if(f.type==='choice')return chip(f,v);
+ if(f.type==='date')return esc(frDate(v));
+ if(f.type==='url')return /^https?:\/\//i.test(v)?'<a href="'+esc(v)+'" target="_blank" rel="noopener noreferrer" class="flink">📄 Ouvrir ↗</a>':esc(v);
+ if(f.type==='perso')return '<button type="button" class="link" data-open="'+esc(raw(p,f.id))+'">'+esc(v)+' ↗</button>';
+ if(f.id==='age'&&/^\d+$/.test(v.trim()))return esc(v)+' ans';
+ if(f.type==='bullets')return esc(v.split('\n').map(x=>x.replace(/^\s*[-•*]\s*/,'').trim()).filter(Boolean).join(' · '));
+ return esc(v).replace(/\n/g,'<br>');}
 const colorOf=p=>p.color||hashColor(p.name);
 
 /* ---------- Sauvegarde ---------- */
 function changed(msg){
- localStorage.setItem(CACHE,JSON.stringify(st));
+ localStorage.setItem(CACHE,JSON.stringify(out()));
  if(msg)toast(msg);
  render();
  if(demo||!ref)return;
  clearTimeout(saveTimer);sync('Enregistrement…');
- saveTimer=setTimeout(()=>{saveTimer=null;ref.set({...st,updatedAt:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>sync('Synchronisé')).catch(e=>{sync(e.code==='permission-denied'?'Accès refusé : ajoute la règle Firestore (LIRE-PERSOS.txt)':'Erreur d’enregistrement');});},700);
+ saveTimer=setTimeout(()=>{saveTimer=null;ref.set({...out(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>sync('Synchronisé')).catch(e=>{sync(e.code==='permission-denied'?'Accès refusé : ajoute la règle Firestore (LIRE-PERSOS.txt)':'Erreur d’enregistrement');});},700);
 }
 function sync(t){const s=$('#sync');if(s)s.textContent=t;}
 let toastT;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600);}
@@ -66,6 +86,7 @@ function visible(){
  const q=norm(ui.q);if(q)l=l.filter(p=>[p.name,p.nickname,...Object.values(p.values||{})].some(x=>norm(x).includes(q)));
  if(ui.sort==='name')l.sort((a,b)=>a.name.localeCompare(b.name,'fr'));
  if(ui.sort==='age')l.sort((a,b)=>(parseFloat(val(a,'age'))||9999)-(parseFloat(val(b,'age'))||9999));
+ if(ui.sort==='created')l.sort((a,b)=>(raw(a,'created')||'9999').localeCompare(raw(b,'created')||'9999'));
  return l;
 }
 const groupField=()=>ui.group||(currentView()?.group)||'';
@@ -74,9 +95,15 @@ const groupField=()=>ui.group||(currentView()?.group)||'';
 const initial=p=>esc(p.name.trim().charAt(0).toUpperCase()||'?');
 function imgTag(url,p,cls){return url?'<img class="'+cls+'" src="'+esc(imgUrl(url))+'" alt="'+esc(p.name)+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<span class=&quot;'+cls+' ph&quot;>'+initial(p)+'</span>\'">':'<span class="'+cls+' ph">'+initial(p)+'</span>';}
 const chip=(f,v)=>v?'<span class="t" style="--c:'+hashColor(f.id+':'+norm(v))+'">'+esc(v)+'</span>':'';
+const short=l=>l.replace(/\s*\(.*\)\s*/,'').split(/ \/ | /)[0];
+function row(p){
+ const age=val(p,'age'),chips=st.fields.filter(f=>!f.hidden&&f.onCard&&f.type==='choice').map(f=>chip(f,val(p,f.id))).join('');
+ const info=st.fields.filter(f=>!f.hidden&&f.onCard&&f.type!=='choice'&&val(p,f.id)).map(f=>'<div class="'+(f.type==='long'||f.type==='bullets'?'wide':'')+'"><i>'+esc(short(f.label))+'</i><span>'+show(p,f)+'</span></div>').join('');
+ return '<article class="prow" data-open="'+esc(p.id)+'" draggable="'+(ui.sort==='manual'&&!groupField()?'true':'false')+'" data-drag="'+esc(p.id)+'" style="--g:'+colorOf(p)+'" tabindex="0">'+imgTag(p.images[0],p,'rimg')+'<div class="rmain"><div class="rtop"><b>'+esc(p.name)+'</b><small>'+esc([p.nickname&&'« '+p.nickname+' »',age&&(/^\d+$/.test(age.trim())?age+' ans':age)].filter(Boolean).join(' · '))+'</small>'+chips+'</div>'+(info?'<div class="rinfo">'+info+'</div>':'')+'</div></article>';
+}
 function card(p){
  const age=val(p,'age'),chips=st.fields.filter(f=>!f.hidden&&f.onCard&&f.type==='choice').map(f=>chip(f,val(p,f.id))).join('');
- const rows=st.fields.filter(f=>!f.hidden&&f.onCard&&f.type!=='choice'&&val(p,f.id)).map(f=>'<i>'+esc(f.label.split(/[ /]/)[0])+'</i><span title="'+esc(val(p,f.id))+'">'+esc(val(p,f.id).split('\n')[0])+'</span>').join('');
+ const rows=st.fields.filter(f=>!f.hidden&&f.onCard&&f.type!=='choice'&&val(p,f.id)).map(f=>'<i>'+esc(short(f.label))+'</i><span class="'+(f.type==='long'||f.type==='bullets'?'clamp':'')+'">'+show(p,f)+'</span>').join('');
  return '<article class="card" data-open="'+esc(p.id)+'" draggable="'+(ui.sort==='manual'&&!groupField()?'true':'false')+'" data-drag="'+esc(p.id)+'" style="--g:'+colorOf(p)+'" tabindex="0">'+imgTag(p.images[0],p,'cimg')+'<div class="b"><b>'+esc(p.name)+'</b><small>'+esc([p.nickname&&'« '+p.nickname+' »',age&&(/^\d+$/.test(age.trim())?age+' ans':age)].filter(Boolean).join(' · '))+'</small>'+(chips?'<div class="tags">'+chips+'</div>':'')+(rows?'<div class="mi">'+rows+'</div>':'')+'</div></article>';
 }
 function table(list){
@@ -84,28 +111,28 @@ function table(list){
  return '<div class="tablewrap"><table class="tbl"><thead><tr><th>Perso</th>'+cols.map(f=>'<th>'+esc(f.label)+'</th>').join('')+'</tr></thead><tbody>'+list.map(p=>'<tr data-open="'+esc(p.id)+'"><td><b>'+esc(p.name)+'</b></td>'+cols.map(f=>'<td>'+esc(val(p,f.id))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 function listHtml(list){
- const v=currentView();if(v&&v.display==='table')return table(list);
- const g=groupField();
- if(!g)return '<div class="grid">'+list.map(card).join('')+'</div>';
+ if(ui.display==='table')return table(list);
+ const g=groupField(),one=ui.display==='cards'?card:row,cls=ui.display==='cards'?'grid':'rows';
+ if(!g)return '<div class="'+cls+'">'+list.map(one).join('')+'</div>';
  const f=fieldById(g),groups=new Map();
  list.forEach(p=>{const k=val(p,g).trim()||'—';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);});
- return [...groups].sort((a,b)=>a[0]==='—'?1:b[0]==='—'?-1:a[0].localeCompare(b[0],'fr')).map(([k,l])=>'<h3 class="group">'+esc(f?f.label:'')+' : '+esc(k)+' · '+l.length+'</h3><div class="grid">'+l.map(card).join('')+'</div>').join('');
+ return [...groups].sort((a,b)=>a[0]==='—'?1:b[0]==='—'?-1:a[0].localeCompare(b[0],'fr')).map(([k,l])=>'<h3 class="group">'+esc(f?f.label:'')+' : '+esc(k)+' · '+l.length+'</h3><div class="'+cls+'">'+l.map(one).join('')+'</div>').join('');
 }
 function render(){
  const main=$('#main');
  if(!user&&!demo){main.innerHTML='<div class="empty"><h1>🎭 Mes persos</h1><p>Tous tes persos, anciens ou pas, avec leur fiche.</p><p>Connecte-toi avec Google (le même compte que To Do Quest).</p><p><button class="ghost" id="demo">Essayer en démo</button></p></div>';renderOverlay();return;}
  const list=visible(),v=currentView();
- const groupable=st.fields.filter(f=>f.type==='choice'||f.type==='short');
+ const groupable=st.fields.filter(f=>['choice','short','perso'].includes(f.type));
  main.innerHTML='<div class="ban"><span class="bi">🎭</span><div><h1>Mes persos</h1><p>'+st.persos.length+' perso(s). Clic sur un perso = sa fiche entière en grand.</p></div><div class="btns"><button class="ghost" data-panel="fields">⚙️ Champs</button><button class="primary" data-new="1">＋ Perso</button></div></div>'
   +'<div class="bar"><button class="chip'+(ui.view==='all'?' on':'')+'" data-view="all">Tous <small>'+st.persos.length+'</small></button>'
   +st.views.map(x=>'<button class="chip'+(ui.view===x.id?' on':'')+'" data-view="'+esc(x.id)+'">'+esc(x.name)+' <small>'+st.persos.filter(p=>x.rules.every(r=>matchRule(p,r))).length+'</small></button>').join('')
   +'<button class="chip add" data-panel="view">＋ Vue</button>'+(v?'<button class="chip mini" data-editview="'+esc(v.id)+'" title="Modifier la vue">✏️</button><button class="chip mini" data-delview="'+esc(v.id)+'" title="Supprimer la vue">🗑</button>':'')
-  +'<span class="sp"></span><input id="q" type="search" placeholder="🔍 Chercher (nom, pouvoir, métier…)" value="'+esc(ui.q)+'">'
+  +'<span class="sp"></span><span class="seg">'+[['rows','☰ Lignes'],['cards','▦ Cartes'],['table','▤ Tableau']].map(([k,l])=>'<button class="'+(ui.display===k?'on':'')+'" data-display="'+k+'">'+l+'</button>').join('')+'</span><input id="q" type="search" placeholder="🔍 Chercher (nom, pouvoir, métier…)" value="'+esc(ui.q)+'">'
   +'<select id="group" aria-label="Grouper"><option value="">Sans groupe</option>'+groupable.map(f=>'<option value="'+esc(f.id)+'"'+(groupField()===f.id?' selected':'')+'>Grouper : '+esc(f.label)+'</option>').join('')+'</select>'
-  +'<select id="sort" aria-label="Trier"><option value="manual"'+(ui.sort==='manual'?' selected':'')+'>Ordre manuel</option><option value="name"'+(ui.sort==='name'?' selected':'')+'>Trier : nom</option><option value="age"'+(ui.sort==='age'?' selected':'')+'>Trier : âge</option></select></div>'
+  +'<select id="sort" aria-label="Trier"><option value="manual"'+(ui.sort==='manual'?' selected':'')+'>Ordre manuel</option><option value="name"'+(ui.sort==='name'?' selected':'')+'>Trier : nom</option><option value="age"'+(ui.sort==='age'?' selected':'')+'>Trier : âge</option><option value="created"'+(ui.sort==='created'?' selected':'')+'>Trier : date de création</option></select></div>'
   +(st.persos.length?(list.length?listHtml(list):'<p class="muted">Aucun perso dans cette vue.</p>'):'<div class="empty"><p>Aucun perso pour l’instant.</p><p><button class="primary" data-new="1">＋ Mon premier perso</button> '+(rpChars().length?'<button class="ghost" data-import="1">⇩ Reprendre mes persos des RP ('+rpChars().length+')</button>':'')+'</p></div>')
   +(st.persos.length&&rpChars().some(c=>!st.persos.some(p=>norm(p.name)===norm(c.name)))?'<p class="muted"><button class="link" data-import="1">⇩ Ajouter les persos des RP qui manquent ici</button></p>':'')
-  +(ui.sort==='manual'&&!groupField()&&!(v&&v.display==='table')?'<p class="muted">Glisse une carte sur une autre pour changer l’ordre.</p>':'');
+  +(ui.sort==='manual'&&!groupField()&&ui.display!=='table'?'<p class="muted">Glisse un perso sur un autre pour changer l’ordre.</p>':'');
  renderOverlay();
 }
 
@@ -119,26 +146,31 @@ function bullets(p,f){
 function ficheView(p,list){
  const i=list.findIndex(x=>x.id===p.id),prev=list[i-1],next=list[i+1];
  const info=st.fields.filter(f=>!f.hidden&&f.section==='info'),blocks=st.fields.filter(f=>!f.hidden&&f.section==='block');
- const topics=rpTopics(p);
+ const topics=rpTopics(p),variants=st.persos.filter(o=>st.fields.some(f=>f.type==='perso'&&raw(o,f.id)===p.id));
+ const inRp=rpChars().some(c=>norm(c.name)===norm(p.name));
  return '<div class="nav">'+(prev?'<button data-open="'+esc(prev.id)+'">← '+esc(prev.name)+'</button>':'<span></span>')+'<span>'+esc(p.name)+' · '+(i+1)+' / '+list.length+'</span>'+(next?'<button data-open="'+esc(next.id)+'">'+esc(next.name)+' →</button>':'<span></span>')+'</div>'
  +'<div class="fiche" style="--g:'+colorOf(p)+'"><div class="fh"><div class="imgs">'+imgTag(p.images[0],p,'main')+'<div class="thumbs">'+p.images.slice(1).map((u,k)=>'<button data-mainimg="'+(k+1)+'" title="En faire l’image principale">'+imgTag(u,p,'th')+'</button>').join('')+'</div>'+(p.images.length>1?'<small class="muted">Clic sur une miniature = image principale.</small>':'')+'</div>'
- +'<div><div class="topf"><div><h2>'+esc(p.name)+'</h2>'+(p.nickname?'<span class="nick">« '+esc(p.nickname)+' »</span>':'')+'</div><div class="act"><button class="ico" data-edit="1">✏️ Modifier</button><button class="ico" data-del="'+esc(p.id)+'" title="Supprimer">🗑</button><button class="ico" data-close="1" title="Fermer (Échap)">✕</button></div></div>'
- +'<div class="kv">'+info.filter(f=>val(p,f.id)).map(f=>'<div'+(val(p,f.id).length>40?' class="w"':'')+'><small>'+esc(f.label)+'</small><span>'+(f.type==='choice'?chip(f,val(p,f.id)):esc(val(p,f.id))+(f.id==='age'&&/^\d+$/.test(val(p,f.id).trim())?' ans':''))+'</span></div>').join('')
+ +'<div><div class="topf"><div><h2>'+esc(p.name)+'</h2>'+(p.nickname?'<span class="nick">« '+esc(p.nickname)+' »</span>':'')+'</div><div class="act">'+(user||demo?(inRp?'<span class="ico ok" title="Ce perso est dans Mes RP (To Do Quest et Vacances)">🎲 Dans Mes RP</span>':'<button class="ico" data-torp="'+esc(p.id)+'" title="Le rendre choisissable dans Mes RP de To Do Quest et Vacances">🎲 Ajouter à Mes RP</button>'):'')+'<button class="ico" data-edit="1">✏️ Modifier</button><button class="ico" data-del="'+esc(p.id)+'" title="Supprimer">🗑</button><button class="ico" data-close="1" title="Fermer (Échap)">✕</button></div></div>'
+ +'<div class="kv">'+info.filter(f=>val(p,f.id)).map(f=>'<div'+(val(p,f.id).length>40?' class="w"':'')+'><small>'+esc(f.label)+'</small><span>'+show(p,f)+'</span></div>').join('')
+ +(variants.length?'<div class="w"><small>Ses variants</small><span class="links">'+variants.map(o=>'<button type="button" class="link" data-open="'+esc(o.id)+'">'+esc(o.name)+' ↗</button>').join(' ')+'</span></div>':'')
  +(topics.length?'<div class="w"><small>Sujets RP en cours</small><span class="links">'+topics.map(r=>r.url?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.subject)+' ↗</a>':'<em>'+esc(r.subject)+'</em>').join('')+'</span></div>':'')+'</div>'
  +(info.some(f=>!val(p,f.id))?'<p class="muted small">Vide : '+info.filter(f=>!val(p,f.id)).map(f=>esc(f.label)).join(', ')+'</p>':'')
- +'<div class="long">'+blocks.filter(f=>val(p,f.id)).map(f=>'<div class="box'+(f.key?' key':'')+(f.type==='long'&&val(p,f.id).length>300?' full':'')+'"><h4>'+esc(f.label)+'</h4>'+(f.type==='bullets'?bullets(p,f):'<p>'+esc(val(p,f.id)).replace(/\n/g,'<br>')+'</p>')+'</div>').join('')+'</div></div></div></div>';
+ +'<div class="long">'+blocks.filter(f=>val(p,f.id)).map(f=>'<div class="box'+(f.key?' key':'')+(f.type==='long'&&val(p,f.id).length>300?' full':'')+'"><h4>'+esc(f.label)+'</h4>'+(f.type==='bullets'?bullets(p,f):'<p>'+show(p,f)+'</p>')+'</div>').join('')+'</div></div></div></div>';
 }
 function ficheEdit(p){
  const imgs=[0,1,2,3].map(k=>'<input name="img'+k+'" type="url" placeholder="'+(k?'Image '+(k+1)+' (facultatif)':'Image principale : lien https://…')+'" value="'+esc(p.images[k]||'')+'">').join('');
  const dl=f=>[...new Set(st.persos.map(o=>val(o,f.id).trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
- const input=f=>{const v=val(p,f.id);
+ const input=f=>{const v=raw(p,f.id);
   if(f.type==='long')return '<textarea name="f_'+esc(f.id)+'" rows="4">'+esc(v)+'</textarea>';
   if(f.type==='bullets')return '<textarea name="f_'+esc(f.id)+'" rows="4" placeholder="Une ligne = un point">'+esc(v)+'</textarea>';
+  if(f.type==='date')return '<input type="date" name="f_'+esc(f.id)+'" value="'+esc(v)+'">';
+  if(f.type==='url')return '<input type="url" name="f_'+esc(f.id)+'" value="'+esc(v)+'" placeholder="https://drive.google.com/…">';
+  if(f.type==='perso')return '<select name="f_'+esc(f.id)+'"><option value="">—</option>'+st.persos.filter(o=>o.id!==p.id).sort((a,b)=>a.name.localeCompare(b.name,'fr')).map(o=>'<option value="'+esc(o.id)+'"'+(o.id===v?' selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select>';
   if(f.type==='choice')return '<input name="f_'+esc(f.id)+'" value="'+esc(v)+'" list="dl_'+esc(f.id)+'" autocomplete="off"><datalist id="dl_'+esc(f.id)+'">'+dl(f).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>';
   return '<input name="f_'+esc(f.id)+'" value="'+esc(v)+'">';};
  return '<div class="nav"><span></span><span>'+(p.id?'Modifier '+esc(p.name):'Nouveau perso')+'</span><span></span></div><form class="fiche edit" data-form="perso" data-id="'+esc(p.id||'')+'"><div class="fh"><div class="imgs">'+imgTag(p.images[0],p,'main')+'<div class="col">'+imgs+'<small class="muted">Lien direct de l’image (clic droit → « Copier l’adresse de l’image »). Les liens zupimages « viewer » et imgur marchent aussi.</small><label class="inl">Couleur <input name="color" type="color" value="'+esc(colorOf(p))+'"></label></div></div>'
  +'<div><div class="kv"><label class="w"><small>Prénom / nom</small><input name="name" required maxlength="120" value="'+esc(p.name==='Sans nom'?'':p.name)+'"></label><label class="w"><small>Surnom(s)</small><input name="nickname" maxlength="160" value="'+esc(p.nickname)+'"></label>'
- +st.fields.filter(f=>!f.hidden).map(f=>'<label class="'+(f.section==='block'||f.type==='long'||f.type==='bullets'?'w':'')+'"><small>'+esc(f.label)+'</small>'+input(f)+'</label>').join('')+'</div>'
+ +st.fields.filter(f=>!f.hidden).map(f=>'<label class="'+(f.section==='block'||f.type==='long'||f.type==='bullets'||f.type==='url'?'w':'')+'"><small>'+esc(f.label)+'</small>'+input(f)+'</label>').join('')+'</div>'
  +'<div class="act end"><button class="primary">Enregistrer</button><button type="button" class="ghost" data-cancel="1">Annuler</button></div></div></div></form>';
 }
 function fieldsPanel(){
@@ -154,7 +186,7 @@ function viewPanel(){
  +'<form data-form="view"><label>Nom de la vue <input name="name" required maxlength="60" value="'+esc(d.name)+'" placeholder="😈 Démons"></label>'
  +d.rules.map((r,k)=>'<div class="rule"><select name="rf'+k+'">'+opts.map(o=>'<option value="'+esc(o[0])+'"'+(o[0]===r.field?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select><select name="ro'+k+'">'+OPS.map(o=>'<option value="'+o[0]+'"'+(o[0]===r.op?' selected':'')+'>'+o[1]+'</option>').join('')+'</select><input name="rv'+k+'" value="'+esc(r.value)+'" placeholder="valeur"><button type="button" class="ico" data-rdel="'+k+'">×</button></div>').join('')
  +'<p><button type="button" class="link" data-radd="1">＋ condition</button> <small class="muted">(toutes les conditions doivent être vraies)</small></p>'
- +'<div class="rule"><label class="inl">Afficher <select name="display"><option value="cards"'+(d.display!=='table'?' selected':'')+'>Cartes</option><option value="table"'+(d.display==='table'?' selected':'')+'>Tableau</option></select></label><label class="inl">Grouper <select name="group"><option value="">Sans groupe</option>'+st.fields.filter(f=>f.type==='choice'||f.type==='short').map(f=>'<option value="'+esc(f.id)+'"'+(f.id===d.group?' selected':'')+'>'+esc(f.label)+'</option>').join('')+'</select></label></div>'
+ +'<div class="rule"><label class="inl">Afficher <select name="display">'+[['rows','Lignes'],['cards','Cartes'],['table','Tableau']].map(([k,l])=>'<option value="'+k+'"'+(d.display===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label><label class="inl">Grouper <select name="group"><option value="">Sans groupe</option>'+st.fields.filter(f=>['choice','short','perso'].includes(f.type)).map(f=>'<option value="'+esc(f.id)+'"'+(f.id===d.group?' selected':'')+'>'+esc(f.label)+'</option>').join('')+'</select></label></div>'
  +'<div class="act end"><button class="primary">Enregistrer la vue</button><button type="button" class="ghost" data-close="1">Annuler</button></div></form></div>';
 }
 function readViewDraft(){const f=document.querySelector('form[data-form=view]');if(!f)return;const fd=new FormData(f);ui.viewDraft.name=fd.get('name')||'';ui.viewDraft.display=fd.get('display');ui.viewDraft.group=fd.get('group')||'';ui.viewDraft.rules=ui.viewDraft.rules.map((r,k)=>({field:fd.get('rf'+k),op:fd.get('ro'+k),value:fd.get('rv'+k)||''}));}
@@ -178,6 +210,17 @@ function savePerso(f){
  if(old)Object.assign(old,p);else st.persos.push(p);
  st=clean(st);ui.open=p.id;ui.edit=false;changed(old?'Fiche enregistrée':'Perso ajouté');
 }
+function pushToRp(p){
+ const ch={id:uid(),name:p.name,color:colorOf(p),avatar:imgUrl(p.images[0]||'')};
+ if(demo){rpData.rpMeta=rpData.rpMeta||{};(rpData.rpMeta.characters=rpData.rpMeta.characters||[]).push(ch);toast('Ajouté à Mes RP (démo)');renderOverlay();return;}
+ if(!db||!user)return;const uref=db.collection('users').doc(user.uid);
+ db.runTransaction(async tx=>{const snap=await tx.get(uref);if(!snap.exists)throw Error('Données To Do Quest introuvables');const d=snap.data();
+  const m=d.rpMeta&&typeof d.rpMeta==='object'?{characters:[],partners:[],forums:[],...d.rpMeta}:{characters:[],partners:[],forums:[]};
+  if(!Array.isArray(m.characters))m.characters=[];if(m.characters.some(c=>norm(c.name)===norm(p.name)))return m;
+  m.characters=[...m.characters,ch];tx.update(uref,{rpMeta:m,_by:'persos-v1',_savedAt:firebase.firestore.FieldValue.serverTimestamp()});return m;})
+ .then(m=>{rpData={...(rpData||{}),rpMeta:m};toast('Ajouté à Mes RP (To Do Quest et Vacances)');renderOverlay();})
+ .catch(e=>toast(e.message||'Erreur'));
+}
 function importRp(){
  let n=0;rpChars().forEach(c=>{if(st.persos.some(p=>norm(p.name)===norm(c.name)))return;st.persos.push({id:uid(),name:c.name,nickname:'',color:isColor(c.color)?c.color:'',images:safeUrl(c.avatar)?[safeUrl(c.avatar)]:[],values:{}});n++;});
  changed(n?n+' perso(s) repris des RP':'Rien de nouveau');
@@ -196,8 +239,10 @@ document.addEventListener('click',e=>{
  const dl=c('[data-del]');if(dl){const p=st.persos.find(x=>x.id===dl.dataset.del);if(p&&confirm('Supprimer la fiche de « '+p.name+' » ?')){st.persos=st.persos.filter(x=>x.id!==p.id);ui.open='';changed('Fiche supprimée');}return;}
  const mi=c('[data-mainimg]');if(mi){const p=st.persos.find(x=>x.id===ui.open);const k=+mi.dataset.mainimg;if(p&&p.images[k]){const [x]=p.images.splice(k,1);p.images.unshift(x);changed('');}return;}
  if(c('[data-import]')){importRp();return;}
- const vw=c('[data-view]');if(vw){ui.view=vw.dataset.view;ui.group='';render();return;}
- const pn=c('[data-panel]');if(pn){ui.panel=pn.dataset.panel;if(ui.panel==='view')ui.viewDraft={id:'',name:'',display:'cards',group:'',rules:[{field:'race',op:'contains',value:''}]};renderOverlay();return;}
+ const tr=c('[data-torp]');if(tr){const p=st.persos.find(x=>x.id===tr.dataset.torp);if(p)pushToRp(p);return;}
+ const vw=c('[data-view]');if(vw){ui.view=vw.dataset.view;ui.group='';const v=currentView();if(v)ui.display=v.display;render();return;}
+ const dm=c('[data-display]');if(dm){ui.display=dm.dataset.display;localStorage.setItem('mes-persos-display',ui.display);render();return;}
+ const pn=c('[data-panel]');if(pn){ui.panel=pn.dataset.panel;if(ui.panel==='view')ui.viewDraft={id:'',name:'',display:ui.display,group:'',rules:[{field:'race',op:'contains',value:''}]};renderOverlay();return;}
  const ev=c('[data-editview]');if(ev){const v=st.views.find(x=>x.id===ev.dataset.editview);if(v){ui.viewDraft=JSON.parse(JSON.stringify(v));if(!ui.viewDraft.rules.length)ui.viewDraft.rules.push({field:'name',op:'contains',value:''});ui.panel='view';renderOverlay();}return;}
  const dv=c('[data-delview]');if(dv){const v=st.views.find(x=>x.id===dv.dataset.delview);if(v&&confirm('Supprimer la vue « '+v.name+' » ? (les persos ne sont pas touchés)')){st.views=st.views.filter(x=>x.id!==v.id);ui.view='all';changed('Vue supprimée');}return;}
  if(c('[data-radd]')){readViewDraft();ui.viewDraft.rules.push({field:'name',op:'contains',value:''});renderOverlay();return;}
@@ -222,7 +267,7 @@ document.addEventListener('submit',e=>{
  if(f.dataset.form==='field'){const fd=new FormData(f),label=String(fd.get('label')||'').trim();if(!label)return;st.fields.push({id:'c'+uid(),label,type:fd.get('type'),section:fd.get('section'),onCard:false});changed('Champ ajouté');}
  if(f.dataset.form==='view'){readViewDraft();const d=ui.viewDraft;if(!d.name.trim()){toast('Donne un nom à la vue');return;}d.rules=d.rules.filter(r=>['empty','filled'].includes(r.op)||r.value.trim());
   if(d.id){const v=st.views.find(x=>x.id===d.id);if(v)Object.assign(v,d);}else{d.id=uid();st.views.push(d);}
-  ui.view=d.id;ui.panel='';ui.viewDraft=null;st=clean(st);changed('Vue enregistrée');}
+  ui.view=d.id;ui.display=d.display;ui.panel='';ui.viewDraft=null;st=clean(st);changed('Vue enregistrée');}
 });
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&(ui.open||ui.panel)){ui.open='';ui.edit=false;ui.panel='';renderOverlay();}
@@ -243,12 +288,12 @@ function startDemo(){
  demo=true;user=null;
  const P=(name,nickname,color,values)=>({id:uid(),name,nickname,color,images:[],values});
  st=clean({persos:[
-  P('Lilith Varenne','Lili','#be123c',{age:'27',gender:'Femme',race:'Démon',classe:'Assassin',job:'Fleuriste',orient:'Bi · aromantique',powers:'Charme, ombres, dagues en os',forum:'Elsewhere',character:'Charmeuse, joueuse, très loyale envers les siens.',traits:'Yeux rouges quand elle s’énerve\nParle aux plantes',know:'Personne ne sait qu’elle est démon, sauf Kaito Mori',family:'Frère : Azraël\nFille adoptive : Noor Haddad'}),
+  P('Lilith Varenne','Lili','#be123c',{age:'27',gender:'Femme',race:'Démon',classe:'Assassin',job:'Fleuriste',orient:'Bi · aromantique',powers:'Charme, ombres mouvantes, deux dagues en os.\nPeut se rendre invisible dans le noir complet.',forum:'Elsewhere',created:'2023-05-14',faceclaim:'Original (dessin perso)',sheet:'https://drive.google.com/',character:'Charmeuse, joueuse, très loyale envers les siens.',traits:'Yeux rouges quand elle s’énerve\nParle aux plantes',know:'Personne ne sait qu’elle est démon, sauf Kaito Mori',family:'Frère : Azraël\nFille adoptive : Noor Haddad'}),
   P('Kaito Mori','Kai','#0891b2',{age:'31',gender:'Homme',race:'Humain',classe:'Garde',job:'Policier',orient:'Gay',powers:'Revolver',forum:'Elsewhere'}),
   P('Azraël','','#7c3aed',{gender:'Homme',race:'Démon',classe:'Mage noir',job:'Prince déchu',powers:'Feu noir',forum:'Elsewhere',family:'Sœur : Lilith Varenne'}),
   P('Noor Haddad','Nini','#ca8a04',{age:'19',gender:'Femme',race:'Sorcière',classe:'Druide',job:'Étudiante',forum:'Elsewhere'}),
-  P('Mizu','la Pie','#db2777',{age:'25',gender:'Femme',race:'Démon',classe:'Voleuse',job:'Espionne',powers:'Illusions',forum:'Shisui'}),
- ],views:[{id:'v1',name:'😈 Démons',display:'cards',group:'',rules:[{field:'race',op:'contains',value:'démon'}]}]});
+  P('Mizu','la Pie','#db2777',{variant:'__LIL',age:'25',gender:'Femme',race:'Démon',classe:'Voleuse',job:'Espionne',powers:'Illusions',forum:'Shisui'}),
+ ].map((x,i,a)=>{if(x.values.variant==='__LIL')x.values.variant=a[0].id;return x;}),views:[{id:'v1',name:'😈 Démons',display:'cards',group:'',rules:[{field:'race',op:'contains',value:'démon'}]}]});
  rpData={rp:[{subject:'Le bal masqué',character:'Lilith Varenne',status:'en_cours',url:'https://exemple.org'}],rpMeta:{characters:[{name:'Lilith Varenne'},{name:'Ren Uchiwa',color:'#ea580c'}]}};
  sync('Démo (rien n’est enregistré)');render();
 }
@@ -265,7 +310,7 @@ function init(){
    if(!u){ref=null;if(!demo)sync('Non connecté');render();return;}
    demo=false;ref=db.collection('persoQuestUsers').doc(u.uid);sync('Chargement…');
    db.collection('users').doc(u.uid).get().then(s=>{const d=s.exists?s.data():{};rpData={rp:Array.isArray(d.rp)?d.rp:[],rpMeta:d.rpMeta||{}};render();}).catch(()=>{});
-   unsub=ref.onSnapshot(snap=>{if(saveTimer)return;st=clean(snap.exists?snap.data():{});localStorage.setItem(CACHE,JSON.stringify(st));sync(navigator.onLine?'Synchronisé':'Hors connexion');render();},
+   unsub=ref.onSnapshot(snap=>{if(saveTimer)return;st=clean(snap.exists?snap.data():{});localStorage.setItem(CACHE,JSON.stringify(out()));sync(navigator.onLine?'Synchronisé':'Hors connexion');render();},
     err=>{sync(err.code==='permission-denied'?'Accès refusé : ajoute la règle Firestore (LIRE-PERSOS.txt)':'Erreur Firebase');render();});
   });
  }catch(e){sync('Hors ligne : mode démo possible');}

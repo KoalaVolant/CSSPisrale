@@ -1,5 +1,12 @@
-MES PERSOS V1 (22/12/2026) — petite appli à part
+MES PERSOS V2 (22/12/2026) — petite appli à part
 =================================================
+V2 : vue par défaut en lignes (☰ Lignes / ▦ Cartes / ▤ Tableau), textes affichés en entier,
+Pouvoirs/armes en grand bloc, nouveaux champs Date de création, Avatar (origine), Variant de
+(choix d'un autre perso ; sa fiche liste ses variants), Lien de la fiche (Google Drive…).
+Tes champs déjà créés sont mis à jour tout seuls une fois (rien n'est effacé).
+Les persos créés ici n'apparaissent PAS dans To Do Quest ni Vacances. Bouton « 🎲 Ajouter à Mes RP »
+dans la fiche pour le rendre choisissable dans Mes RP (c'est la seule écriture dans To Do Quest).
+
 Adresse : .../persos/ (à côté de tododo/, vacances/, ticketquest/). Lien aussi dans To Do Quest,
 menu « Autres Quest ». Même compte Google que To Do Quest.
 
