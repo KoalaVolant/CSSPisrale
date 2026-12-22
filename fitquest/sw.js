@@ -1,6 +1,6 @@
 'use strict';
 // Cache the public app shell only; no Firebase/auth requests or user data.
-const ROOT=new URL('./',self.location.href),CACHE='sportquest-shell-v26-'+ROOT.pathname;
+const ROOT=new URL('./',self.location.href),CACHE='sportquest-shell-v27-'+ROOT.pathname;
 const FILES=['index.html','catalogue.js','app.js','v2.js','firebase-config.js','sync.js','mobile.js','mobile.css','manifest.webmanifest','icon-192.png','icon-512.png'];
 const URLS=FILES.map(f=>new URL(f,ROOT).href),allowed=new Set(URLS);
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(URLS.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting())));

@@ -1,0 +1,5 @@
+HUB DES QUESTS — 22/12/2026
+- Page : …/hub/ (la liste de toutes tes applis). Mets-la en favori.
+- Dans chaque appli, le bouton avant le titre (l'emoji, ou 🏋️ / 🎫 / ✅ là où il n'y en avait pas) ouvre la même liste.
+- Fichier partagé : hub/hub.js. Pour ajouter une appli plus tard : une ligne dans la liste APPS en haut de hub.js.
+- Fit Quest et Ticket Quest : seule une ligne <script src="../hub/hub.js"> a été ajoutée (et le cache hors-ligne de Fit passe en v27 pour qu'il la voie). Rien d'autre ne change.

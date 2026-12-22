@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#831843">
+<title>Mes Quests</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:linear-gradient(160deg,#fdf2f8,#ecfeff);color:#1e293b;min-height:100vh}
+header{background:#831843;color:#fff;padding:18px 24px;display:flex;align-items:center;gap:12px}header h1{margin:0;font-size:24px}header p{margin:0;opacity:.85;font-size:14px}
+main{max-width:1000px;margin:0 auto;padding:26px 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+a.q{display:flex;gap:14px;align-items:center;background:#fff;border-radius:20px;padding:18px;text-decoration:none;color:inherit;box-shadow:0 4px 18px #0f172a12;border-top:6px solid var(--c);transition:transform .15s,box-shadow .15s}
+a.q:hover{transform:translateY(-3px);box-shadow:0 10px 26px #0f172a22}
+a.q i{font-style:normal;font-size:32px;width:58px;height:58px;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,#fff);flex:none}
+a.q b{display:block;font-size:17px;color:var(--c)}a.q small{color:#64748b;font-size:13px}
+.foot{margin-top:22px;color:#64748b;font-size:13px;text-align:center}
+</style></head>
+<body>
+<header><span style="font-size:32px">🧭</span><div><h1>Mes Quests</h1><p>Toutes tes applis au même endroit. Le bouton avant le titre de chaque appli ouvre aussi cette liste.</p></div></header>
+<main><div class="grid" id="grid"></div><p class="foot">Astuce : mets cette page en favori, ou ajoute-la à l’écran d’accueil du téléphone.</p></main>
+<script src="hub.js"></script>
+<script>
+document.getElementById('grid').innerHTML=QuestHub.apps.map(a=>'<a class="q" style="--c:'+a.color+'" href="'+QuestHub.base+a.path+'"><i>'+a.icon+'</i><span><b>'+a.name+'</b><small>'+a.desc+'</small></span></a>').join('');
+</script>
+</body></html>

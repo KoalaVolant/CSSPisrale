@@ -1,0 +1,76 @@
+RÈGLES FIRESTORE COMPLÈTES — toutes les Quests (22/12/2026)
+============================================================
+Où : console Firebase > ton projet (tododo) > Firestore Database > onglet « Règles ».
+Quoi : tu sélectionnes TOUT le texte qui y est, tu le remplaces par TOUT le bloc ci-dessous
+(de rules_version jusqu'à la dernière accolade), puis « Publier ».
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // TODO QUEST (et ce que Vacances / Pisrale y écrivent : RP, points)
+    match /users/{userId} {
+      allow read, write: if request.auth != null
+                         && request.auth.uid == userId;
+    }
+
+    // FIT QUEST
+    match /fitQuestUsers/{uid} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      function valid() {
+        return request.resource.data.keys().hasOnly([
+          'revision', 'payload', 'updatedAt'
+        ])
+        && request.resource.data.revision is int
+        && request.resource.data.revision >= 1
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() <= 850000
+        && request.resource.data.updatedAt == request.time;
+      }
+
+      allow read: if owner();
+      allow create: if owner() && valid()
+                    && request.resource.data.revision == 1;
+      allow update: if owner() && valid()
+                    && request.resource.data.revision
+                       == resource.data.revision + 1;
+      allow delete: if false;
+    }
+
+    // TICKET QUEST
+    match /ticketQuestUsers/{userId} {
+      allow read, write: if request.auth != null
+                         && request.auth.uid == userId;
+    }
+
+    // VACANCES QUEST
+    match /vacancesQuestUsers/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['packing','rp','books','categories','rpMeta','updatedAt']);
+      allow delete: if false;
+    }
+
+    // MES PERSOS
+    match /persoQuestUsers/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['persos','fields','views','updatedAt']);
+      allow delete: if false;
+    }
+
+    // PISRALE QUEST
+    match /pisraleQuestUsers/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['settings','majTemplate','majs','tresors','themes','themeIdeas','paid','forum','team','partners','design','ideas','agenda','points','updatedAt']);
+      allow delete: if false;
+    }
+  }
+}
+
+Le hub (dossier hub/) n'a pas besoin de règle : il ne lit ni n'écrit aucune donnée.
