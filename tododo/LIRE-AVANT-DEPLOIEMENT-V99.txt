@@ -1,0 +1,17 @@
+To Do Quest V99 (23/12/2026)
+
+Nouveautés
+- Accueil : bloc « Le hub, jour par jour » sous Tâches / Notes au pif.
+  ◀ Hier / Aujourd'hui / Demain ▶ (clic sur la date = calendrier).
+  Sport (séances de la semaine lues dans Fit Quest + poids de To Do Quest), Pisrale (ce qui tombe ce jour-là),
+  RP qui t'attendent, agenda complet du jour, « À ne pas rater » sur les 5 jours suivants.
+  Vacances, Ticket et Mes persos n'y apparaissent pas.
+- Page Apprentissage (menu principal) : cours à apprendre / en cours / finis / abandonnés, catégories à toi,
+  lien, découpage (chapitres, modules…), liste cochable facultative, séances avec points au choix,
+  points quand le cours est fini, notes en pages markdown dans une page à part.
+  Les points passent par le solde commun (champ adjust).
+- Maintenance : « ♻️ Réinitialiser… » avec choix de ce qu'on vide. Sauvegarde JSON téléchargée avant.
+  Le solde ne bouge pas, sauf si « Remettre le solde à 0 » est coché.
+
+Déploiement : remplacer tododo/ (PC + mobile). pisrale/ doit être présent (To Do Quest lit pisrale/model.js).
+Règles Firebase : rien à changer (users/{uid} est déjà libre, To Do Quest lit seulement tes propres fitQuestUsers et pisraleQuestUsers).

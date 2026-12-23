@@ -93,11 +93,12 @@ const TABS = [
   { id: 'inventory',  label: 'Inventaire' },
   { id: 'activities', label: 'Idées d’activités' },
   { id: 'rp',         label: 'Mes RP' },
+  { id: 'learning',   label: 'Apprentissage' },
   { id: 'data',       label: IS_MOBILE ? 'Sauvegarde' : 'Maintenance' },
 ];
 
 const NAV_GROUPS = [
-  { title: '', ids: ['home','all','projects','habits','sport','menu','budget','random-notes'] },
+  { title: '', ids: ['home','all','projects','habits','sport','menu','budget','random-notes','learning'] },
   { title: 'Ma journée', ids: ['daily-list','calendar','mood','gratitude'] },
   { title: 'Pour moi', ids: ['rewards','alters','rp'] },
   { title: 'Plus', more: true, subs: [
@@ -119,7 +120,7 @@ const VIEW_META = {
   sport:{icon:'🏃',color:'#ea580c'}, 'wellness-report':{icon:'📈',color:'#ea580c'},
   menu:{icon:'🍽️',color:'#d97706'}, shopping:{icon:'🛒',color:'#d97706'},
   'random-notes':{icon:'💡',color:'#7c3aed'}, evening:{icon:'📝',color:'#7c3aed'}, 'usual-lists':{icon:'☑️',color:'#7c3aed'},
-  calendar:{icon:'📅',color:'#0891b2'}, rp:{icon:'🎲',color:'#7c3aed'}, mood:{icon:'🙂',color:'#db2777'}, alters:{icon:'🌈',color:'#6366f1'},
+  calendar:{icon:'📅',color:'#0891b2'}, learning:{icon:'🎓',color:'#7c3aed'}, rp:{icon:'🎲',color:'#7c3aed'}, mood:{icon:'🙂',color:'#db2777'}, alters:{icon:'🌈',color:'#6366f1'},
   rewards:{icon:'🎁',color:'#b7791f'}, inventory:{icon:'🎒',color:'#b7791f'}, activities:{icon:'🎈',color:'#b7791f'},
   budget:{icon:'💶',color:'#0f766e'}, statistics:{icon:'📊',color:'#64748b'},
   categories:{icon:'🏷️',color:'#64748b'}, levels:{icon:'⚡',color:'#64748b'}, trash:{icon:'🗑️',color:'#64748b'}, data:{icon:'⚙️',color:'#64748b'},

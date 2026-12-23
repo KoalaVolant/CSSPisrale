@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Todo Quest · PC v97</title>
-  <link rel="stylesheet" href="style.css?build=97">
-  <link rel="stylesheet" href="stylekoala.css?build=97">
-  <link rel="stylesheet" href="styletest.css?build=97">
-  <link rel="stylesheet" href="dashboard-v77.css?build=97">
-  <link rel="stylesheet" href="maintenance-v80.css?build=97">
+  <title>Todo Quest · PC v99</title>
+  <link rel="stylesheet" href="style.css?build=99">
+  <link rel="stylesheet" href="stylekoala.css?build=99">
+  <link rel="stylesheet" href="styletest.css?build=99">
+  <link rel="stylesheet" href="dashboard-v77.css?build=99">
+  <link rel="stylesheet" href="maintenance-v80.css?build=99">
 <style id="tq-v84-changes">.tq-quick-word,.tq-menu-mode{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin:12px 0;border:1px solid #cbd5e1;border-radius:10px}.tq-quick-word input{min-width:240px;max-width:100%;padding:8px}.ticket-age input{width:85px}.tq-simple-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.tq-simple-day{padding:12px;border:1px solid #cbd5e1;border-radius:10px;display:flex;flex-direction:column;gap:10px}.tq-simple-day label{display:flex;flex-direction:column;gap:4px}.tq-simple-day input{padding:8px;width:100%;box-sizing:border-box}.tq-simple-menu{padding:12px 0}
 /* V87 : navigation accessible et formulaires adaptatifs */
 .tq-v87-actions{display:grid;gap:14px;max-width:100%;min-width:0}
@@ -50,11 +50,11 @@
 .tq-v86-day progress{width:100%}.tq-v86-history{padding-left:20px;max-height:275px;overflow:auto}
 .tq-v86-help{font-size:.85em;opacity:.8}.view-task-templates{padding:15px}.view-task-templates h3{margin-top:0}
 @media(max-width:580px){.tq-v86-day{grid-template-columns:75px 1fr 48px}}
-</style><link rel="stylesheet" href="./daily-list.css?build=97">
+</style><link rel="stylesheet" href="./daily-list.css?build=99">
 <style id="tq-v89-actions-css">
 .tq-v89-dashboard-actions{min-width:0;display:grid;gap:10px}.tq-v89-actions-header,.tq-v89-actions-total{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}.tq-v89-actions-header h2{margin:0;flex:1}.tq-v89-actions-total span{font-weight:700}.tq-v89-actions-total small{opacity:.8}.tq-v89-actions-group{min-width:0}.tq-v89-actions-group h3{margin:6px 0 10px;font-size:1rem}.tq-v89-action-row{display:flex;gap:5px;margin:5px 0;min-width:0}.tq-v89-action-row button{min-height:44px}.tq-v89-action-row .tq-v89-record{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:8px 10px}.tq-v89-record span{display:grid;gap:2px;min-width:0;white-space:normal;overflow-wrap:anywhere}.tq-v89-record small{font-weight:400;opacity:.75}.tq-v89-record b{white-space:nowrap}.tq-v89-action-row>button:last-child{flex:0 0 44px}
 </style>
-<link rel="stylesheet" href="refonte-v92.css?build=97">
+<link rel="stylesheet" href="refonte-v92.css?build=99">
 </head>
 <body>
 
@@ -64,7 +64,7 @@
   <header class="app-header tq69-header">
     <div class="tq69-topline">
       <div class="app-brand tq69-brand">
-        <h1 class="app-title">Todo Quest <small class="tq-version-tag" title="Version installée : PC v97">v97</small></h1>
+        <h1 class="app-title">Todo Quest <small class="tq-version-tag" title="Version installée : PC v99">v99</small></h1>
         <div class="sync-box tq69-sync">
           <span class="sync-status" :class="'sync-' + syncState">{{ syncLabel }}</span>
           <template v-if="firebaseReady">
@@ -207,7 +207,108 @@
     </div>
     <div class="q-card"><h3>Notes au pif</h3><form class="q-stack" @submit.prevent="addRandomNote()"><input v-model="randomNoteDraft" placeholder="Une idée à poser là…"><label>Type <select :value="randomNoteNewType" @change="randomNoteNewType=pickNoteType94($event,randomNoteNewType)"><option value="">Sans type</option><option v-for="t in data.randomNoteTypes" :key="t" :value="t">{{ t }}</option><option value="__new">＋ Nouveau type…</option></select></label><button class="q-btn" type="submit">Noter</button></form></div>
   </div>
-  <button type="button" class="q-legacy-btn" @click="showLegacy=!showLegacy">{{ showLegacy ? 'Masquer' : 'Voir' }} le tableau de bord complet (ancienne vue)</button>
+    <div class="q-hub99">
+    <h3 class="q-hubt99">🧭 Le hub, jour par jour</h3>
+    <div class="q-day99"><button type="button" @click="hubShift99(-1)">◀ Hier</button><button type="button" :class="{on:hubDay99===today}" @click="hubShift99(0)">Aujourd’hui</button><button type="button" @click="hubShift99(1)">Demain ▶</button><label class="q-daypick99"><b>{{ hubDayLabel99 }}</b><input type="date" v-model="hubDay99" aria-label="Choisir le jour"></label><button type="button" class="q-link" @click="loadHub99(true)" title="Recharger Fit et Pisrale">↻</button></div>
+    <div class="q-g3-99">
+      <div class="q-c99" style="--c:#16a34a"><h4>🏋️ Sport <a :href="hubBase99+'fitquest/'">Fit Quest ↗</a></h4>
+        <template v-if="hubSport99.has">
+          <div class="q-kv99"><span>Séances de la semaine</span><b>{{ hubSport99.week.length }}<template v-if="hubSport99.goal"> / {{ hubSport99.goal }}</template></b></div>
+          <div class="q-pb99" v-if="hubSport99.goal"><i v-for="i in Math.max(hubSport99.goal,hubSport99.week.length)" :key="i" :class="{on:i<=hubSport99.week.length}"></i></div>
+          <div class="q-r99"><span>💪 {{ hubSport99.other }} séance{{ hubSport99.other>1?'s':'' }} · 🚶 {{ hubSport99.walk }} balade{{ hubSport99.walk>1?'s':'' }} · 🎮 {{ hubSport99.game }}</span></div>
+          <div class="q-r99"><span>Ce jour-là : <b v-if="hubSport99.day.length">{{ hubSport99.day.map(sportName99).join(', ') }}</b><b v-else>rien</b></span><small v-if="hubSport99.last">dernière avant : {{ shortDate(hubSport99.last) }}</small></div>
+        </template>
+        <p class="q-muted" v-else>{{ user ? 'Pas de données Fit Quest trouvées.' : 'Connecte-toi pour voir Fit Quest.' }}</p>
+        <div class="q-kv99 q-w99"><span>⚖️ Poids</span><span v-if="hubSport99.weight"><b>{{ String(hubSport99.weight).replace('.',',') }} kg</b> <small>pesée du {{ shortDate(hubSport99.wDate) }}<template v-if="hubSport99.wDelta!==undefined"> · {{ hubSport99.wDelta>0?'+':'' }}{{ String(hubSport99.wDelta).replace('.',',') }} sur 30 j</template></small></span><small v-else>pas encore de pesée</small></div>
+      </div>
+      <div class="q-c99" style="--c:#db2777"><h4>🌸 Pisrale <a :href="pisUrl99('')">Pisrale Quest ↗</a></h4>
+        <button type="button" class="q-r99 q-rb99" v-for="(x,i) in hubPisItems99" :key="i" :class="{late:x.late}" @click="hubGo99({url:pisUrl99(x.go)})"><span>{{ x.icon }} {{ x.text }}</span><small>{{ x.date ? (x.late ? 'en retard · '+shortDate(x.date) : shortDate(x.date)) : '' }}</small></button>
+        <div class="q-r99" v-if="hubPisMaj99"><span>🗓️ Maj du mois : {{ hubPisMaj99.done }} / {{ hubPisMaj99.total }} cochés</span></div>
+        <p class="q-muted" v-if="!hubPis99">{{ user ? 'Pas de données Pisrale trouvées.' : 'Connecte-toi pour voir Pisrale.' }}</p>
+        <p class="q-muted" v-else-if="!hubPisItems99.length">Rien de prévu ce jour-là.</p>
+      </div>
+      <div class="q-c99" style="--c:#7c3aed"><h4>🎲 RP <a href="#" @click.prevent="setTab('rp')">Mes RP ↗</a></h4>
+        <button type="button" class="q-r99 q-rb99" v-for="x in hubRp99" :key="x.r.id" @click="setTab('rp')"><span>{{ x.r.subject }}<small v-if="x.r.forum"> · {{ x.r.forum }}</small></span><small :class="{late:x.s==='a_repondre'}">{{ x.s==='a_repondre' ? 'à moi de répondre' : 'à relancer' }}</small></button>
+        <p class="q-muted" v-if="!hubRp99.length">Aucun RP qui t’attend.</p>
+      </div>
+    </div>
+    <div class="q-g2-99">
+      <div class="q-c99" style="--c:#2563eb"><h4>📅 Agenda du jour <a href="#" @click.prevent="setTab('calendar')">Agenda ↗</a></h4>
+        <button type="button" class="q-r99 q-rb99" v-for="x in hubAgenda99" :key="x.k" @click="hubGo99(x)"><span>{{ x.ic }} {{ x.t }}</span></button>
+        <p class="q-muted" v-if="!hubAgenda99.length">Rien dans l’agenda ce jour-là.</p>
+      </div>
+      <div class="q-c99" style="--c:#0891b2"><h4>📌 À ne pas rater les 5 jours suivants</h4>
+        <button type="button" class="q-r99 q-rb99" v-for="x in hubNext99" :key="x.k" @click="hubGo99(x)"><span>{{ x.ic }} {{ x.t }}</span><small>{{ when99(x.date) }}</small></button>
+        <p class="q-muted" v-if="!hubNext99.length">Rien de prévu.</p>
+      </div>
+    </div>
+  </div>
+<button type="button" class="q-legacy-btn" @click="showLegacy=!showLegacy">{{ showLegacy ? 'Masquer' : 'Voir' }} le tableau de bord complet (ancienne vue)</button>
+</section>
+
+<section class="tq93 tq99-learn" v-if="view==='learning'">
+ <template v-if="!learnNoteCourse99">
+  <div class="q-solde"><div><small>En cours</small><strong>{{ learnCount99('doing') }}</strong></div><div><small>Finis</small><strong>{{ learnCount99('done') }}</strong></div><button type="button" class="q-btn q-light" @click="openLearnForm99(null)">＋ Cours</button></div>
+  <div class="q-head96"><div class="q-seg"><button type="button" v-for="s in LEARN_STATUS99" :key="s[0]" :class="{on:learnTab99===s[0]}" @click="learnTab99=s[0];learnOpen99=''">{{ s[1] }} · {{ learnCount99(s[0]) }}</button></div><span class="q-grow"></span>
+   <div class="q-seg"><button type="button" :class="{on:!learnCat99}" @click="learnCat99=''">Toutes</button><button type="button" v-for="c in data.learning.categories" :key="c.id" :class="{on:learnCat99===c.id}" @click="learnCat99=c.id">{{ c.name }}</button><button type="button" @click="learnCatsOpen99=!learnCatsOpen99">✏️ Mes catégories</button></div></div>
+  <div class="q-card q-cats99" v-if="learnCatsOpen99"><h3>Mes catégories</h3>
+   <div class="q-row" v-for="c in data.learning.categories" :key="c.id"><input type="color" v-model="c.color" aria-label="Couleur"><input v-model="c.name" aria-label="Nom"><button type="button" class="q-link" @click="delLearnCat99(c)">🗑</button></div>
+   <form class="q-row" @submit.prevent="addLearnCat99"><input type="color" v-model="learnNewCat99.color"><input v-model="learnNewCat99.name" placeholder="Nouvelle catégorie (ex. 🎬 Montage)"><button type="submit" class="q-btn">Ajouter</button></form></div>
+  <div class="q-lay99">
+   <div>
+    <article class="q-lc99" v-for="c in learnList99" :key="c.id" :style="{'--c':learnCatOf99(c.cat).color}" :class="{on:learnCur99&&learnCur99.id===c.id}" @click="learnOpen99=c.id">
+     <h4>{{ c.name }}</h4><div class="q-m99"><span class="q-tag99">{{ learnCatOf99(c.cat).name }}</span><a v-if="c.link" :href="c.link" target="_blank" rel="noopener noreferrer" @click.stop>🔗 {{ c.link.replace(/^https?:\/\/(www\.)?/,'').slice(0,28) }}</a><span v-if="c.started && c.status==='doing'">commencé le {{ shortDate(c.started) }}</span><span v-if="c.doneAt && c.status==='done'">fini le {{ shortDate(c.doneAt) }}</span></div>
+     <template v-if="learnProg99(c).tot"><div class="q-bar99"><i :style="{width:learnProg99(c).pct+'%'}"></i></div><div class="q-kv99"><span>{{ c.unit==='Pas de découpage'?'Partie':c.unit.replace(/s$/,'') }} {{ learnProg99(c).at }} / {{ learnProg99(c).tot }} · <b>+{{ c.ptsSession }}</b>/séance · <b>+{{ c.ptsDone }}</b> fini</span><span :class="{late:learnStale99(c)}">{{ learnStale99(c) ? 'pas touché depuis '+dayDiff(learnLast99(c)||c.started,today)+' j' : (learnLast99(c) ? 'dernière séance le '+shortDate(learnLast99(c)) : '') }}</span></div></template>
+    </article>
+    <p class="q-muted" v-if="!learnList99.length">Aucun cours ici.</p>
+    <template v-if="learnNextList99.length"><h3 class="q-sub99">🗂️ À apprendre ensuite</h3>
+     <article class="q-lc99" v-for="c in learnNextList99" :key="c.id" :style="{'--c':learnCatOf99(c.cat).color}" @click="learnOpen99=c.id;learnTab99='todo'"><h4>{{ c.name }}</h4><div class="q-m99"><span class="q-tag99">{{ learnCatOf99(c.cat).name }}</span><a v-if="c.link" :href="c.link" target="_blank" rel="noopener noreferrer" @click.stop>🔗 {{ c.link.replace(/^https?:\/\/(www\.)?/,'').slice(0,28) }}</a></div></article></template>
+   </div>
+   <div class="q-det99" v-if="learnCur99" :style="{'--c':learnCatOf99(learnCur99.cat).color}">
+    <div class="q-dh99"><div><h3>{{ learnCur99.name }}</h3><small>{{ learnCatOf99(learnCur99.cat).name }} <a v-if="learnCur99.link" :href="learnCur99.link" target="_blank" rel="noopener noreferrer">· ouvrir le cours ↗</a></small></div><button type="button" class="q-link" @click="openLearnForm99(learnCur99)" title="Modifier">✏️</button></div>
+    <div class="q-seg"><button type="button" v-for="s in [['doing','📚 En cours'],['done','✅ Fini'],['dropped','💤 Abandonné'],['todo','🗂️ À apprendre']]" :key="s[0]" :class="{on:learnCur99.status===s[0]}" @click="setLearnStatus99(learnCur99,s[0])">{{ s[1] }}</button></div>
+    <template v-if="learnCur99.chapters.length"><h4>Avancement · {{ learnProg99(learnCur99).at }} / {{ learnProg99(learnCur99).tot }}</h4><div class="q-bar99"><i :style="{width:learnProg99(learnCur99).pct+'%'}"></i></div>
+     <label class="q-check q-row" v-for="ch in learnCur99.chapters" :key="ch.id"><input type="checkbox" v-model="ch.done"> {{ ch.name }}</label></template>
+    <template v-else-if="learnCur99.unit!=='Pas de découpage' && learnCur99.total"><div class="q-kv99"><span>Avancement</span><span><b>{{ learnCur99.unit.replace(/s$/,'') }} {{ learnCur99.at }}</b> sur {{ learnCur99.total }} <button type="button" class="q-mini99" @click="learnStep99(learnCur99,-1)">−</button><button type="button" class="q-mini99" @click="learnStep99(learnCur99,1)">＋</button></span></div><div class="q-bar99"><i :style="{width:learnProg99(learnCur99).pct+'%'}"></i></div></template>
+    <h4>📝 Mes notes</h4><div class="q-notebox99"><span>{{ learnNoteInfo99(learnCur99) }}</span><small v-if="learnCur99.pages.length">{{ learnCur99.pages.map(p=>p.title).slice(0,4).join(' · ') }}</small></div>
+    <button type="button" class="q-btn" @click="openLearnNotes99(learnCur99)">📝 Ouvrir mes notes en grand</button>
+    <h4>🗒️ Séances</h4>
+    <form class="q-sess99" @submit.prevent="addLearnSession99(learnCur99)"><input v-model="learnSess99.what" placeholder="J’ai travaillé dessus aujourd’hui (ce que j’ai fait)…"><input v-model="learnSess99.min" placeholder="durée" class="q-s99"><input v-model="learnSess99.pts" :placeholder="String(learnCur99.ptsSession)" inputmode="decimal" class="q-s99" title="Points de cette séance"><small>pts</small><button type="submit" class="q-btn">＋</button></form>
+    <div class="q-r99" v-for="s in learnCur99.sessions" :key="s.id"><span>{{ shortDate(s.date) }} · {{ s.what }}</span><small>{{ s.min }} <b class="q-pts99" v-if="s.pts">+{{ s.pts }}</b> <button type="button" class="q-link" @click="delLearnSession99(learnCur99,s)" title="Supprimer">🗑</button></small></div>
+   </div>
+  </div>
+ </template>
+ <template v-else>
+  <div class="q-nhead99"><button type="button" class="q-btn q-light" @click="learnNotes99=''">← Retour au cours</button><h3>📝 Notes · {{ learnNoteCourse99.name }}</h3><a v-if="learnNoteCourse99.link" :href="learnNoteCourse99.link" target="_blank" rel="noopener noreferrer">ouvrir le cours ↗</a></div>
+  <div class="q-ed99">
+   <div class="q-toc99"><small>PAGES</small><button type="button" v-for="p in learnNoteCourse99.pages" :key="p.id" draggable="true" @dragstart="startDragLearnPage99(p)" @dragover.prevent @drop.prevent="dropLearnPage99(p)" :class="{on:learnNotePage99&&learnNotePage99.id===p.id}" @click="learnPage99=p.id">{{ p.title }}</button><button type="button" class="q-add99" @click="addLearnPage99">＋ Nouvelle page</button><small>glisser pour réordonner</small></div>
+   <div class="q-paper99" v-if="learnNotePage99">
+    <div class="q-tb99"><button type="button" :class="{on:!learnEdit99}" @click="learnEdit99=false">👁️ Lire</button><button type="button" :class="{on:learnEdit99}" @click="learnEdit99=true">✏️ Modifier</button>
+     <template v-if="learnEdit99"><button type="button" @click="learnIns99('b')"><b>G</b></button><button type="button" @click="learnIns99('i')"><i>I</i></button><button type="button" @click="learnIns99('h')">Titre</button><button type="button" @click="learnIns99('l')">• Liste</button><button type="button" @click="learnIns99('c')">☑ Case</button><button type="button" @click="learnIns99('code')">&lt;/&gt; Code</button><button type="button" @click="learnIns99('link')">🔗 Lien</button><button type="button" @click="learnIns99('img')">🖼️ Image</button></template>
+     <span class="q-grow"></span><small v-if="learnNotePage99.updated">modifiée le {{ shortDate(learnNotePage99.updated) }}</small><button type="button" class="q-link" @click="delLearnPage99" title="Supprimer la page">🗑</button></div>
+    <template v-if="learnEdit99"><input class="q-ptitle99" v-model="learnNotePage99.title" @input="touchLearnPage99" placeholder="Titre de la page"><textarea id="learn99-ta" class="q-ta99" v-model="learnNotePage99.body" @input="touchLearnPage99" placeholder="Tes notes… (markdown : ## titre, - liste, - [ ] case, **gras**, ``` code ```)"></textarea></template>
+    <div v-else class="q-md99"><h2>{{ learnNotePage99.title }}</h2><div v-html="md99(learnNotePage99.body)"></div><p class="q-muted" v-if="!learnNotePage99.body">Page vide : clique sur ✏️ Modifier.</p></div>
+   </div>
+   <p class="q-muted" v-else>Pas de page : clique sur « ＋ Nouvelle page ».</p>
+  </div>
+ </template>
+ <div class="q-ov99" v-if="learnForm99.open" @click.self="learnForm99.open=false">
+  <form class="q-dlg99" style="--c:#7c3aed" @submit.prevent="saveLearnForm99"><h3>{{ learnForm99.id ? 'Modifier le cours' : '＋ Nouveau cours' }}</h3>
+   <div class="q-f99">
+    <label class="full">Nom du cours<input v-model="learnForm99.name" required></label>
+    <label>Catégorie<select v-model="learnForm99.cat"><option value="">Sans catégorie</option><option v-for="c in data.learning.categories" :key="c.id" :value="c.id">{{ c.name }}</option></select></label>
+    <label>Statut<select v-model="learnForm99.status"><option v-for="s in LEARN_STATUS99" :key="s[0]" :value="s[0]">{{ s[1].replace(/s$/,'') }}</option></select></label>
+    <label class="full">Lien du cours<input v-model="learnForm99.link" placeholder="https://…"></label>
+    <label>Découpé en<select v-model="learnForm99.unit"><option v-for="u in LEARN_UNITS99" :key="u">{{ u }}</option></select></label>
+    <label>Combien ?<input v-model="learnForm99.total" inputmode="numeric" :disabled="learnForm99.unit==='Pas de découpage'"></label>
+    <label>Où j’en suis<input v-model="learnForm99.at" inputmode="numeric" :disabled="learnForm99.unit==='Pas de découpage'"></label>
+    <label>Commencé le<input type="date" v-model="learnForm99.started"></label>
+    <label>Points par séance (par défaut)<input v-model="learnForm99.ptsSession" inputmode="decimal"></label>
+    <label>Points quand c’est fini<input v-model="learnForm99.ptsDone" inputmode="decimal"></label>
+    <label class="full">Liste des {{ learnForm99.unit==='Pas de découpage' ? 'parties' : learnForm99.unit.toLowerCase() }} (facultatif, une par ligne : elles deviennent cochables et remplacent « combien »)<textarea v-model="learnForm99.chapters" rows="4"></textarea></label>
+   </div>
+   <div class="q-acts99"><button type="button" class="q-btn q-ghost-warn" v-if="learnForm99.id" @click="deleteLearn99(data.learning.courses.find(c=>c.id===learnForm99.id))">🗑 Supprimer</button><span class="q-grow"></span><button type="button" class="q-btn q-light" @click="learnForm99.open=false">Annuler</button><button type="submit" class="q-btn">Enregistrer</button></div>
+  </form></div>
 </section>
 
 <section class="tq93 tq93-budget" v-if="view==='budget'">
@@ -2251,6 +2352,16 @@
 
     <!-- ============ SAUVEGARDE ============ -->
     <section class="view view-data" v-if="view === 'data'">
+      <section class="q-reset99"><h3>♻️ Réinitialiser To Do Quest</h3><p>Vide seulement ce que tu choisis. Ton solde de points ne bouge pas, sauf si tu demandes de le remettre à 0.</p><button type="button" class="q-btn q-ghost-warn" @click="openReset99">♻️ Réinitialiser…</button></section>
+      <div class="q-ov99" v-if="reset99.open" @click.self="reset99.open=false">
+       <form class="q-dlg99" style="--c:#dc2626" @submit.prevent="doReset99"><h3>♻️ Réinitialiser To Do Quest</h3><p class="q-muted">Coche seulement ce que tu veux vider. Le reste ne bouge pas.</p>
+        <template v-for="g in RESET_GROUPS99" :key="g"><div class="q-sec99">{{ g }}</div>
+         <label class="q-ck99" v-for="x in RESET99.filter(y=>y.g===g)" :key="x.id"><input type="checkbox" v-model="reset99.pick[x.id]"><span><b>{{ x.l }}</b><small v-if="x.s">{{ x.s }}</small></span></label></template>
+        <div class="q-sec99">Points</div><label class="q-ck99"><input type="checkbox" v-model="reset99.zero"><span><b>Remettre le solde à 0</b><small>le solde est commun : Ticket, Fit, Vacances et Pisrale le verront aussi</small></span></label>
+        <p class="q-note99">🛟 Avant de vider, une sauvegarde JSON est téléchargée automatiquement.</p>
+        <div class="q-acts99"><span class="q-muted">Pour confirmer, tape <b>EFFACER</b></span><input v-model="reset99.confirm" class="q-s99" style="width:110px"><span class="q-grow"></span><button type="button" class="q-btn q-light" @click="reset99.open=false">Annuler</button><button type="submit" class="q-btn q-danger99" :disabled="!resetCount99 || reset99.confirm.trim().toUpperCase()!=='EFFACER'">Vider {{ resetCount99 }} élément{{ resetCount99>1?'s':'' }}</button></div>
+       </form></div>
+
       <p v-if="user">Tes données sont synchronisées dans ton cloud Firebase ({{ user.email }}) et copiées sur cet appareil.</p>
       <p v-else>Tes données sont stockées dans ce navigateur. Connecte-toi avec Google (en haut) pour les synchroniser entre tes appareils.</p>
       <p>Tu peux aussi faire une sauvegarde manuelle en JSON, par précaution.</p>
@@ -2469,15 +2580,16 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?build=97"></script>
-<script src="sport-catalog-v67.js?build=97"></script>
-<script src="./sync-merge-v72.js?build=97"></script>
-<script src="./js/01-core.js?build=97"></script>
-<script src="./js/02-catalogue.js?build=97"></script>
-<script src="./js/03-storage.js?build=97"></script>
-<script src="./js/04-task-components.js?build=97"></script>
-<script src="./maintenance-v80.js?build=97"></script>
-<script src="./js/05-application.js?build=97"></script>
+<script src="firebase-config.js?build=99"></script>
+<script src="sport-catalog-v67.js?build=99"></script>
+<script src="./sync-merge-v72.js?build=99"></script>
+<script src="../pisrale/model.js?v=3"></script>
+<script src="./js/01-core.js?build=99"></script>
+<script src="./js/02-catalogue.js?build=99"></script>
+<script src="./js/03-storage.js?build=99"></script>
+<script src="./js/04-task-components.js?build=99"></script>
+<script src="./maintenance-v80.js?build=99"></script>
+<script src="./js/05-application.js?build=99"></script>
 <script>
   // Diagnostic visible si l'application Vue ne s'est pas initialisee.
   window.addEventListener('load', function () {

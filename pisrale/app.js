@@ -242,11 +242,16 @@ PAGE.forum=()=>{
  const card=o=>{const ty=M.typeOf(st,o.typeId),late=o.due&&dayDiff(today(),o.due)<0&&o.status!=='terminee'&&o.status!=='archivee';
   return '<div class="o" draggable="true" data-drag="'+o.id+'" data-a="forumedit" data-o="'+o.id+'" style="--c:'+(late?'#dc2626':o.status==='terminee'||o.status==='archivee'?'#94a3b8':'#0891b2')+'"><b>'+esc(o.title)+'</b>'+link(o.link,'sujet ↗')+'<div class="m">'+(ty?'<span class="t" style="--c:'+(ty.group.startsWith('Graph')?'#7c3aed':'#2563eb')+'">'+esc(ty.name)+'</span>':'')+(o.creator?esc(memberName(o.creator)):'<span class="muted">personne dessus</span>')+(o.due?' '+dueTag(o.due,(late?'dépassé ':'')+frs(o.due)):'')+(o.creator==='moi'&&o.pts?' '+PT(o.pts):'')+'</div>'
   +(o.relance&&(o.status==='attente'||o.status==='en_cours')?'<div class="m">🔔 '+dueTag(o.relance,M.whenLabel(dayDiff(today(),o.relance)))+' relancer '+esc(M.whoLabel(st,o))+' '+B('relforum','Relancé',{o:o.id},'sm')+'</div>':'')
-  +(o.steps.length?'<div style="margin-top:5px">'+o.steps.map(s=>'<div class="row" style="padding:2px 0;border:0;font-size:12.5px">'+chk('stepchk',s.done,{k:'forum',o:o.id,s:s.id})+esc(s.name)+'</div>').join('')+'</div>':'')+'</div>';};
- const cols=M.FORUM_STATUS.map(([k,lb])=>{const items=l.filter(o=>o.status===k);const hide=k==='archivee'&&!ui.forumArch;
-  return '<div class="col" data-drop="'+k+'"><h4>'+lb+' <small>'+items.length+'</small></h4>'+(hide?(items.length?B('forumarch','Voir les archivées',{},'o2 sm'):''):items.sort((a,b)=>(a.relance||a.due||'9').localeCompare(b.relance||b.due||'9')).map(card).join(''))+'</div>';}).join('');
+  +(o.status==='attente'||o.status==='en_cours'?'<div class="m">'+B('forumset','✅ Terminée',{o:o.id,t:'terminee'},'o2 sm')+'</div>':'')+(o.steps.length?'<div style="margin-top:5px">'+o.steps.map(s=>'<div class="row" style="padding:2px 0;border:0;font-size:12.5px">'+chk('stepchk',s.done,{k:'forum',o:o.id,s:s.id})+esc(s.name)+'</div>').join('')+'</div>':'')+'</div>';};
+ const v=ui.forumV||'cours',cnt=k=>l.filter(o=>o.status===k).length;
+ const vt='<div class="sub">'+[['cours','🛠️ En cours · '+(cnt('attente')+cnt('en_cours'))],['terminee','✅ Terminées · '+cnt('terminee')],['archivee','🗄️ Archivées · '+cnt('archivee')]].map(([k,lb])=>'<button type="button" class="'+(v===k?'on':'')+'" data-a="forumv" data-f="'+k+'">'+lb+'</button>').join('')+'</div>';
+ const srt=x=>x.sort((a,b)=>(a.relance||a.due||'9').localeCompare(b.relance||b.due||'9'));
+ const cols=v==='cours'?'<div class="kan" style="grid-template-columns:repeat(2,minmax(0,1fr))">'+M.FORUM_STATUS.slice(0,2).map(([k,lb])=>{const items=l.filter(o=>o.status===k);
+  return '<div class="col" data-drop="'+k+'"><h4>'+lb+' <small>'+items.length+'</small></h4>'+srt(items).map(card).join('')+'</div>';}).join('')+'</div>'
+  :(()=>{const items=l.filter(o=>o.status===v).sort((a,b)=>(b.doneAt||b.createdAt||'').localeCompare(a.doneAt||a.createdAt||''));
+  return '<div class="card">'+(items.map(o=>{const ty=M.typeOf(st,o.typeId);return '<div class="row" data-a="forumedit" data-o="'+o.id+'" style="cursor:pointer'+(v==='archivee'?';opacity:.75':'')+'"><b>'+esc(o.title)+'</b>'+(ty?' <span class="muted">'+esc(ty.name)+'</span>':'')+' '+link(o.link,'sujet ↗')+'<span class="r">'+(o.creator?esc(memberName(o.creator)):'')+(o.doneAt?' · '+frs(o.doneAt):'')+(v==='terminee'?B('forumset','🗄️ Archiver',{o:o.id,t:'archivee'},'ghost sm'):B('forumset','↩︎ Remettre en cours',{o:o.id,t:'en_cours'},'ghost sm'))+'</span></div>';}).join('')||'<p class="empty">Rien ici.</p>')+'</div>';})();
  return {icon:'🎁',title:'Commandes du forum',sub:'Les commandes gratuites postées en sujet. Une date de relance par commande : te relancer, relancer le créateur ou la personne qui demande. Glisse une carte pour changer son statut.',btns:ban('addforum','＋ Commande du forum'),
-  body:filt+'<div class="kan">'+cols+'</div><p class="muted">Quand tu termines une commande toi-même (créateur = moi), tu gagnes ses points. « Relancé » propose la relance suivante '+st.settings.rhythms.relanceDays+' jours plus tard.</p>'};
+  body:vt+filt+cols+'<p class="muted">Le bouton ✅ d’une carte la passe en Terminée. Quand tu termines une commande toi-même (créateur = moi), tu gagnes ses points. « Relancé » propose la relance suivante '+st.settings.rhythms.relanceDays+' jours plus tard.</p>'};
 };
 function forumDialog(o){
  const isNew=!o;o=o||{title:'',link:'',requester:'',typeId:'',creator:'',status:'attente',due:'',relance:dateAdd(today(),7),who:'',whoNote:'',pts:0,notes:'',steps:[]};
@@ -311,16 +316,23 @@ const everyLabel=e=>(M.EVERY.find(x=>x[0]===e)||[])[1]||'';
 PAGE.partenaires=()=>{
  const P=st.partners,t=today();
  const rem=P.reminders.slice().sort((a,b)=>a.next.localeCompare(b.next)).map(r=>'<div class="row">'+esc(r.text)+'<span class="r">'+dueTag(r.next,everyLabel(r.every)+' · '+M.whenLabel(dayDiff(t,r.next)))+B('remdone','Fait',{r:r.id},'sm')+ICO('remedit','✏️',{r:r.id})+'</span></div>').join('')||'<p class="empty">Aucun rappel.</p>';
+ const pl=(P.planned||[]).filter(x=>!x.done).sort((a,b)=>a.date.localeCompare(b.date)),pld=(P.planned||[]).filter(x=>x.done).sort((a,b)=>b.done.localeCompare(a.done));
+ const plan=(pl.map(x=>'<div class="row">➕ Ajoute un parto'+(x.name?' : <b>'+esc(x.name)+'</b>':'')+'<span class="r">'+dueTag(x.date,frs(x.date)+' · '+M.whenLabel(dayDiff(t,x.date)))+B('pldone','Ajouté ✓',{s:x.id},'sm')+ICO('pledit','✏️',{s:x.id})+'</span></div>').join('')||'<p class="empty">Aucun ajout prévu.</p>')
+  +(pld.length?'<details style="margin-top:8px"><summary class="muted">Déjà ajoutés · '+pld.length+'</summary>'+pld.map(x=>'<div class="row" style="opacity:.7">'+(x.name?esc(x.name):'Parto')+'<span class="r"><span class="okk">ajouté le '+frs(x.done)+'</span>'+ICO('plback','↩︎',{s:x.id},'Pas encore ajouté')+ICO('pldel','🗑',{s:x.id})+'</span></div>').join('')+'</details>':'');
  const open=P.suggestions.filter(s=>!s.added&&!s.refused),done=P.suggestions.filter(s=>s.added||s.refused);
  const sug=open.map(s=>'<div class="row"><b>'+esc(s.name)+'</b> '+link(s.link,(safeUrl(s.link)||'').replace(/^https?:\/\//,'').slice(0,40)+' ↗')+(s.note?' <span class="muted">'+esc(s.note)+'</span>':'')+'<span class="r">'+B('sugadd','Ajouté ✓',{s:s.id},'o2 sm')+B('sugno','Pas pour nous',{s:s.id},'ghost sm')+ICO('sugedit','✏️',{s:s.id})+ICO('sugdel','🗑',{s:s.id})+'</span></div>').join('')||'<p class="empty">Aucune suggestion en attente.</p>';
- return {icon:'🤝',title:'Partenaires',sub:'La liste est dans Notion : ici, tes rappels pour la tenir à jour et les suggestions à ajouter. Les rappels du jour s’affichent sur l’Accueil.',btns:ban('remadd','＋ Rappel')+ban('sugadd2','＋ Suggestion')+(safeUrl(P.notion)?'<a href="'+esc(P.notion)+'" target="_blank" rel="noopener noreferrer"><button type="button">Notion ↗</button></a>':'')+ban('notion','🔗 Lien Notion'),
-  body:'<div class="g2"><div class="card"><h3>🔁 Rappels</h3>'+rem+'<p class="muted">« Fait » donne '+st.settings.points.partner+' pts et reprogramme le rappel'+'.</p></div>'
+ return {icon:'🤝',title:'Partenaires',sub:'La liste est dans Notion : ici, tes rappels pour la tenir à jour et les suggestions à ajouter. Les rappels du jour s’affichent sur l’Accueil.',btns:ban('pladd','＋ Ajout de parto')+ban('remadd','＋ Rappel')+ban('sugadd2','＋ Suggestion')+(safeUrl(P.notion)?'<a href="'+esc(P.notion)+'" target="_blank" rel="noopener noreferrer"><button type="button">Notion ↗</button></a>':'')+ban('notion','🔗 Lien Notion'),
+  body:'<div class="card"><h3>📅 Partos à ajouter</h3>'+plan+'<p class="muted">Chaque ajout prévu s’affiche dans « À ne pas rater » à sa date. « Ajouté » donne '+st.settings.points.partner+' pts.</p></div><div class="g2"><div class="card"><h3>🔁 Rappels</h3>'+rem+'<p class="muted">« Fait » donne '+st.settings.points.partner+' pts et reprogramme le rappel'+'.</p></div>'
   +'<div class="card"><h3>💡 Suggestions pas encore ajoutées</h3>'+sug+(done.length?'<details style="margin-top:8px"><summary class="muted">Déjà traitées · '+done.length+'</summary>'+done.map(s=>'<div class="row" style="opacity:.7">'+esc(s.name)+' '+link(s.link)+'<span class="r">'+(s.added?'<span class="okk">ajouté le '+frs(s.added)+'</span>':'<span class="muted">pas pour nous</span>')+ICO('sugback','↩︎',{s:s.id},'Remettre en attente')+ICO('sugdel','🗑',{s:s.id})+'</span></div>').join('')+'</details>':'')+'</div></div>'};
 };
 function remDialog(r){const isNew=!r;r=r||{text:'',every:'m1',next:today(),pause:true};
  dialog(isNew?'＋ Nouveau rappel':'Rappel','#0f766e',F.text('Quoi','text',r.text,{req:1,full:1})+F.sel('Tous les','every',M.EVERY,r.every)+F.date('Prochaine fois','next',r.next),
  d=>{if(!d.text.trim())return false;const v={text:d.text.trim(),every:d.every,next:d.next||today(),pause:!!d.pause};if(isNew)st.partners.reminders.push({id:uid(),log:[],...v});else Object.assign(r,v);changed('Rappel enregistré');},
  {onDelete:isNew?null:()=>{st.partners.reminders=st.partners.reminders.filter(x=>x!==r);changed('Rappel supprimé');}});}
+function planDialog(x){const isNew=!x;x=x||{date:today(),name:''};
+ dialog(isNew?'＋ Ajout de parto':'Ajout de parto','#0f766e',F.date('À ajouter le','date',x.date)+F.text('Quel forum (facultatif)','name',x.name),
+ d=>{const v={date:d.date||today(),name:d.name.trim()};if(isNew)st.partners.planned.push({id:uid(),done:'',...v});else Object.assign(x,v);changed('Enregistré');},
+ {onDelete:isNew?null:()=>{st.partners.planned=st.partners.planned.filter(y=>y!==x);changed('Supprimé');}});}
 function sugDialog(s){const isNew=!s;s=s||{name:'',link:'',note:''};
  dialog(isNew?'＋ Suggestion de partenaire':'Suggestion','#0f766e',F.text('Nom du forum','name',s.name,{req:1})+F.text('Lien','link',s.link)+F.text('Note','note',s.note,{full:1}),
  d=>{if(!d.name.trim())return false;const v={name:d.name.trim(),link:d.link,note:d.note};if(isNew)st.partners.suggestions.push({id:uid(),added:'',refused:false,...v});else Object.assign(s,v);changed('Enregistré');});}
@@ -491,7 +503,7 @@ const A={
  stepedit:ds=>{const o=stepOwner(ds);stepDialog(ds,o&&o.steps.find(x=>x.id===ds.s));},
  stepmove:ds=>{const o=stepOwner(ds);if(!o)return;const s=o.steps.find(x=>x.id===ds.s),a=o.steps.indexOf(s),b=a+num(ds.d);if(b<0)return;o.steps.splice(a,1);o.steps.splice(b,0,s);changed();},
  /* Forum */
- forumf:ds=>{ui.forumF=ds.f;render();},forumarch:()=>{ui.forumArch=true;render();},
+ forumf:ds=>{ui.forumF=ds.f;render();},forumv:ds=>{ui.forumV=ds.f;render();},forumset:ds=>{const o=st.forum.find(x=>x.id===ds.o);if(!o)return;setForumStatus(o,ds.t);changed(ds.t==='terminee'?'Terminée ✓':ds.t==='archivee'?'Archivée':'Remise en cours');},
  forumedit:ds=>forumDialog(st.forum.find(o=>o.id===ds.o)),
  relforum:ds=>{const o=st.forum.find(x=>x.id===ds.o);if(!o)return;const t=today();give('relf:'+o.id+':'+t,'Relance : '+o.title,st.settings.points.relance);o.relance=dateAdd(t,st.settings.rhythms.relanceDays);changed('Relance notée · prochaine le '+frs(o.relance));},
  /* Équipe */
@@ -507,7 +519,10 @@ const A={
  /* Partenaires */
  remadd:()=>remDialog(null),remedit:ds=>remDialog(st.partners.reminders.find(r=>r.id===ds.r)),
  remdone:ds=>{const r=st.partners.reminders.find(x=>x.id===ds.r);if(!r)return;const t=today();r.log.push(t);give('rem:'+r.id+':'+t,r.text,st.settings.points.partner);r.next=M.skipPause(st,M.nextEvery(t,r.every),r);changed('Fait · prochaine fois le '+frs(r.next));},
- sugadd2:()=>sugDialog(null),sugedit:ds=>sugDialog(st.partners.suggestions.find(s=>s.id===ds.s)),
+ sugadd2:()=>sugDialog(null),pladd:()=>planDialog(null),pledit:ds=>planDialog(st.partners.planned.find(x=>x.id===ds.s)),
+ pldone:ds=>{const x=st.partners.planned.find(y=>y.id===ds.s);if(!x)return;x.done=today();give('plan:'+x.id,'Parto ajouté'+(x.name?' : '+x.name:''),st.settings.points.partner);changed('Ajouté ✓');},
+ plback:ds=>{const x=st.partners.planned.find(y=>y.id===ds.s);if(!x)return;x.done='';take('plan:'+x.id);changed();},
+ pldel:ds=>{st.partners.planned=st.partners.planned.filter(y=>y.id!==ds.s);changed('Supprimé');},sugedit:ds=>sugDialog(st.partners.suggestions.find(s=>s.id===ds.s)),
  sugdel:ds=>{st.partners.suggestions=st.partners.suggestions.filter(s=>s.id!==ds.s);changed();},
  sugadd:ds=>{const s=st.partners.suggestions.find(x=>x.id===ds.s);if(!s)return;s.added=today();give('sug:'+s.id,'Partenaire ajouté : '+s.name,st.settings.points.suggestion);changed('Ajouté ✓');},
  sugno:ds=>{const s=st.partners.suggestions.find(x=>x.id===ds.s);if(s){s.refused=true;changed();}},
@@ -641,7 +656,7 @@ function startDemo(){
    {id:'f4',title:'Premade fleuri',typeId:ty('Avatars'),creator:'moi',status:'en_cours',relance:d(7),pts:3,createdAt:d(-5),steps:[s('Base',d(2),1,true),s('Textes','',1)]},
    {id:'f5',title:'Header d’accueil',typeId:ty('Header'),creator:'m1',status:'terminee',doneAt:d(-12)}],
   team:team.map(m=>({...m,birthday:m.birthday})),
-  partners:{init:true,notion:'https://www.notion.so/',reminders:[{text:'Mettre à jour la fiche Notion',every:'m1',next:d(3)},{text:'Chercher de nouveaux partenaires',every:'14',next:d(10)}],suggestions:[{name:'Nuit d’orage',link:'https://exemple.forumactif.com'},{name:'Le Cercle',link:'https://exemple2.forumactif.com',note:'vu sur Discord'}]},
+  partners:{init:true,notion:'https://www.notion.so/',reminders:[{text:'Mettre à jour la fiche Notion',every:'m1',next:d(3)},],planned:[{date:d(2),name:''},{date:d(16),name:'Nuit d’orage'}],suggestions:[{name:'Nuit d’orage',link:'https://exemple.forumactif.com'},{name:'Le Cercle',link:'https://exemple2.forumactif.com',note:'vu sur Discord'}]},
   design:[{id:'d1',name:'Nouveau design '+(+t.slice(0,4)+1),steps:[s('Palette et polices',d(-12),8,true),s('Maquette de l’accueil',d(-4),8,true),{...s('Codage du header',d(12),8),tasks:[{text:'Structure HTML',done:true},{text:'Images du header',done:true},{text:'Version mobile'}]},s('Codage des catégories','',8),s('Test sur le forum test','',8),s('Installation + annonce','',10)]}],
   ideas:[{title:'Coin écriture en avant',by:'toi',col:'idee',createdAt:d(-12)},{title:'Nouvelle catégorie Tarot',col:'idee'},{title:'Thème de janvier',details:'Art nouveau / Zen / Pirates',col:'sonder'},{title:'Remplacer imgbox',col:'reunion'},{title:'Existe en',col:'faite',doneAt:d(-100)}],
   agenda:[{id:'a1',kind:'event',name:'Tombola de Noël',from:d(-2),to:d(5),desc:'Chaque membre poste une création hiver = 1 ticket.',links:'https://pisrale.forumactif.com',checklist:[{text:'Sujet + règles',done:true},{text:'Tirage'}],pts:15}]});

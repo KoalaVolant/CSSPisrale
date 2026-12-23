@@ -77,6 +77,7 @@ const app = createApp({
       data.randomNoteTypes=Array.isArray(src.randomNoteTypes)?src.randomNoteTypes:[];
       data.rp=Array.isArray(src.rp)?src.rp:[];
       data.alterDays2=src.alterDays2&&typeof src.alterDays2==='object'&&!Array.isArray(src.alterDays2)?src.alterDays2:{};
+      data.learning=normalizeLearning99(src.learning);
       data.rpMeta={characters:Array.isArray(src.rpMeta?.characters)?src.rpMeta.characters:[],partners:Array.isArray(src.rpMeta?.partners)?src.rpMeta.partners:[],forums:Array.isArray(src.rpMeta?.forums)?src.rpMeta.forums:[]};
       data.dishCategories=Array.isArray(src.dishCategories)?src.dishCategories:['Sans catégorie'];
       data.dishDifficulties=Array.isArray(src.dishDifficulties)?src.dishDifficulties:[];
@@ -3960,6 +3961,147 @@ const app = createApp({
     function rpMetaOld96(list,x){x.old=!x.old;notify(x.old?'Rangé dans les anciens':'Remis en actif');}
     const rpImg96=u=>{u=String(u||'').trim();if(!u)return '';let m=u.match(/^https?:\/\/(?:www\.)?zupimages\.net\/viewer\.php\?id=([\w\/.\-]+)/i);if(m)return 'https://zupimages.net/up/'+m[1];m=u.match(/^https?:\/\/(?:www\.|m\.)?imgur\.com\/(?!a\/|gallery\/)([A-Za-z0-9]{5,8})(?:[?#].*)?$/);if(m)return 'https://i.imgur.com/'+m[1]+'.png';return u;};
     const rpImgBad96=reactive({});
+    /* ---------- V99 : le hub jour par jour, Apprentissage, réinitialisation au choix ---------- */
+    const hubDay99=ref(todayStr()),hubFit99=ref(null),hubPis99=ref(null),hubErr99=ref('');let hubAt99=0;
+    const hubShift99=n=>{hubDay99.value=n===0?todayStr():dateAddSafe(hubDay99.value,n);};
+    const hubDayLabel99=computed(()=>{const d=new Date(hubDay99.value+'T12:00:00');const s=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});return s.charAt(0).toUpperCase()+s.slice(1);});
+    async function loadHub99(force){
+      if(!db||!auth||!auth.currentUser)return;if(!force&&Date.now()-hubAt99<60000)return;hubAt99=Date.now();const uid=auth.currentUser.uid;
+      try{const s=await db.collection('fitQuestUsers').doc(uid).get();const p=s.exists&&typeof s.data().payload==='string'?JSON.parse(s.data().payload):null;hubFit99.value=p&&typeof p==='object'?p:null;}catch(e){hubFit99.value=null;}
+      try{const s=await db.collection('pisraleQuestUsers').doc(uid).get();hubPis99.value=s.exists&&window.PisraleModel?window.PisraleModel.clean(s.data()):null;}catch(e){hubPis99.value=null;}
+    }
+    watch(()=>[view.value,user.value&&user.value.email],()=>{if(view.value==='home')loadHub99();},{immediate:true});
+    const hubBase99=(IS_MOBILE?'../../':'../');
+    function weekStart99(d){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-((x.getUTCDay()+6)%7));return x.toISOString().slice(0,10);}
+    const hubSport99=computed(()=>{
+      const d=hubDay99.value,ws=weekStart99(d),we=dateAddSafe(ws,6),f=hubFit99.value,out={has:!!f,week:[],day:[],goal:0,last:''};
+      if(f){const w=(Array.isArray(f.workouts)?f.workouts:[]).filter(x=>x&&x.date);const st=f.settings||{};
+        out.week=w.filter(x=>x.date>=ws&&x.date<=we);out.day=w.filter(x=>x.date===d);
+        out.goal=(Number(st.miniGoal)||0)+(Number(st.moderateGoal)||0)+(Number(st.intenseGoal)||0)||Number(st.goal)||0;
+        const prev=w.filter(x=>x.date<d).map(x=>x.date).sort();out.last=prev[prev.length-1]||'';}
+      out.walk=out.week.filter(x=>x.kind==='walk').length;out.game=out.week.filter(x=>x.kind==='game').length;out.other=out.week.length-out.walk-out.game;
+      const ws2=[...(data.weightEntries||[])].filter(x=>x.date<=d).sort((a,b)=>a.date.localeCompare(b.date));const lw=ws2[ws2.length-1];
+      if(lw){out.weight=Number(lw.weight);out.wDate=lw.date;const old=ws2.filter(x=>x.date<=dateAddSafe(lw.date,-30)).pop();if(old)out.wDelta=Math.round((out.weight-Number(old.weight))*10)/10;}
+      return out;});
+    const sportName99=w=>({walk:'🚶 Balade',game:'🎮 Jeu'})[w.kind]||('💪 '+(w.name||'Séance'));
+    const hubPisItems99=computed(()=>{const st=hubPis99.value,M=window.PisraleModel;if(!st||!M)return [];const d=hubDay99.value,t=todayStr();
+      return M.upcoming(st,d).filter(x=>x.date===d||(d===t&&x.date&&x.date<d)||!x.date).map(x=>({...x,late:x.date&&x.date<t}));});
+    const hubPisMaj99=computed(()=>{const st=hubPis99.value,M=window.PisraleModel;if(!st||!M)return null;const m=hubDay99.value.slice(0,7);return st.majs[m]?M.majCount(st.majs[m]):null;});
+    const pisUrl99=go=>hubBase99+'pisrale/#'+(go||'');
+    const hubRp99=computed(()=>(data.rp||[]).map(r=>({r,s:rpStatus94(r)})).filter(x=>x.s==='a_repondre'||x.s==='relancer').sort((a,b)=>a.s.localeCompare(b.s)));
+    function apptDay99(a){return String(a.start||'').slice(0,10);}
+    const hubAgenda99=computed(()=>{const d=hubDay99.value,out=[];
+      for(const a of data.appointments||[]){const s=apptDay99(a),e=String(a.end||a.start||'').slice(0,10)||s;if(!s||s>d||e<d)continue;const tm=String(a.start).slice(11,16);out.push({k:'a'+a.id,ic:a.status==='done'?'✔️':'📅',t:(tm&&s===d?tm.replace(':',' h ')+' · ':'')+a.title,sort:s===d?(tm||'00:00'):'00:00',go:'calendar'});}
+      for(const c of data.customReminders||[])if(c.date===d)out.push({k:'c'+c.id,ic:'🔔',t:(c.time?c.time.replace(':',' h ')+' · ':'')+c.label,sort:c.time||'00:01'});
+      for(const r of data.rp||[])if(r.event&&r.deadline===d)out.push({k:'r'+r.id,ic:'🎲',t:'Event RP : '+r.subject,sort:'00:02',go:'rp'});
+      for(const m of data.projectMilestones||[])if(m.due===d&&!milestoneDone(m))out.push({k:'m'+m.id,ic:'◆',t:'Jalon : '+m.title,sort:'00:03',go:'projects'});
+      for(const t of data.tasks||[])if(t.status!=='done'&&t.due===d&&t.dueTime)out.push({k:'t'+t.id,ic:'⏰',t:t.dueTime.replace(':',' h ')+' · '+t.title,sort:t.dueTime,go:'all'});
+      const st=hubPis99.value;if(st)for(const e of st.agenda||[])if(e.from&&e.from<=d&&(e.to||e.from)>=d)out.push({k:'p'+e.id,ic:'🌸',t:'Pisrale : '+e.name,sort:'00:04',url:pisUrl99('agenda:'+e.id)});
+      return out.sort((a,b)=>a.sort.localeCompare(b.sort));});
+    const hubNext99=computed(()=>{const d=hubDay99.value,end=dateAddSafe(d,5),out=[],st=hubPis99.value,M=window.PisraleModel;
+      if(st&&M){const seen=new Set();for(const x of [...M.upcoming(st,d),...M.upcoming(st,end)]){const k=x.text+x.date;if(!x.date||x.date<=d||x.date>end||seen.has(k))continue;seen.add(k);out.push({k:'p'+k,ic:x.icon,t:x.text,date:x.date,url:pisUrl99(x.go)});}}
+      for(const a of data.appointments||[]){const s=apptDay99(a);if(s>d&&s<=end&&a.status!=='done')out.push({k:'a'+a.id,ic:'📅',t:a.title,date:s,go:'calendar'});}
+      for(const r of data.rp||[])if(r.event&&r.deadline>d&&r.deadline<=end)out.push({k:'r'+r.id,ic:'🎲',t:'Event RP : '+r.subject,date:r.deadline,go:'rp'});
+      for(const m of data.projectMilestones||[])if(m.due>d&&m.due<=end&&!milestoneDone(m))out.push({k:'m'+m.id,ic:'◆',t:'Jalon : '+m.title,date:m.due,go:'projects'});
+      return out.sort((a,b)=>a.date.localeCompare(b.date));});
+    const when99=x=>{const n=dayDiff(hubDay99.value,x);return n===1?'le lendemain':'+'+n+' j · '+shortDate(x);};
+    function hubGo99(x){if(x.url)window.location.href=x.url;else if(x.go)setTab(x.go);}
+
+    // Apprentissage
+    const LEARN_STATUS99=[['doing','📚 En cours'],['todo','🗂️ À apprendre'],['done','✅ Finis'],['dropped','💤 Abandonnés']];
+    const LEARN_UNITS99=['Chapitres','Modules','Leçons','Vidéos','Pas de découpage'];
+    const learnTab99=ref('doing'),learnCat99=ref(''),learnOpen99=ref(''),learnNotes99=ref(''),learnPage99=ref(''),learnEdit99=ref(false),learnCatsOpen99=ref(false);
+    const learnForm99=reactive({open:false,id:'',name:'',cat:'',status:'todo',link:'',unit:'Chapitres',total:'',at:'',started:'',ptsSession:2,ptsDone:20,chapters:''});
+    const learnSess99=reactive({what:'',min:'',pts:''}),learnQuick99=ref(''),learnNewCat99=reactive({name:'',color:'#7c3aed'});
+    const learnCourses99=computed(()=>data.learning.courses);
+    const learnCount99=s=>data.learning.courses.filter(c=>c.status===s).length;
+    const learnCatOf99=id=>data.learning.categories.find(c=>c.id===id)||{name:'Sans catégorie',color:'#94a3b8',icon:''};
+    const learnList99=computed(()=>data.learning.courses.filter(c=>c.status===learnTab99.value&&(!learnCat99.value||c.cat===learnCat99.value)).sort((a,b)=>(b.lastAt||b.started||'').localeCompare(a.lastAt||a.started||'')));
+    const learnNextList99=computed(()=>learnTab99.value==='doing'?data.learning.courses.filter(c=>c.status==='todo'&&(!learnCat99.value||c.cat===learnCat99.value)).slice(0,4):[]);
+    const learnCur99=computed(()=>data.learning.courses.find(c=>c.id===learnOpen99.value)||learnList99.value[0]||null);
+    const learnProg99=c=>{const tot=c.chapters.length||Number(c.total)||0;const at=c.chapters.length?c.chapters.filter(x=>x.done).length:Number(c.at)||0;return {tot,at,pct:tot?Math.min(100,Math.round(at/tot*100)):0};};
+    const learnLast99=c=>c.sessions.length?c.sessions.map(s=>s.date).sort().pop():'';
+    const learnStale99=c=>{if(c.status!=='doing')return false;const l=learnLast99(c)||c.started;return !!l&&dayDiff(l,todayStr())>=14;};
+    function learnAdjust99(n){data.adjust=Math.round(((Number(data.adjust)||0)+n)*100)/100;}
+    function openLearnForm99(c){Object.assign(learnForm99,c?{open:true,id:c.id,name:c.name,cat:c.cat,status:c.status,link:c.link,unit:c.unit,total:c.total,at:c.at,started:c.started,ptsSession:c.ptsSession,ptsDone:c.ptsDone,chapters:c.chapters.map(x=>x.name).join('\n')}:{open:true,id:'',name:'',cat:learnCat99.value||(data.learning.categories[0]||{}).id||'',status:learnTab99.value==='doing'?'doing':'todo',link:'',unit:'Chapitres',total:'',at:'',started:learnTab99.value==='doing'?todayStr():'',ptsSession:2,ptsDone:20,chapters:''});}
+    function saveLearnForm99(){const f=learnForm99;if(!f.name.trim()){notify('Donne un nom au cours');return;}
+      let c=data.learning.courses.find(x=>x.id===f.id);const names=f.chapters.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+      const chapters=names.map(n=>{const old=c&&c.chapters.find(x=>x.name===n);return old||{id:uid(),name:n,done:false};});
+      const v={name:f.name.trim(),cat:f.cat,link:f.link.trim(),unit:f.unit,total:Math.max(0,Math.floor(Number(f.total)||0)),at:Math.max(0,Math.floor(Number(f.at)||0)),started:f.started,ptsSession:Math.max(0,Number(f.ptsSession)||0),ptsDone:Math.max(0,Number(f.ptsDone)||0),chapters};
+      if(!c){c={id:uid(),status:'todo',sessions:[],pages:[],paidDone:0,doneAt:'',...v};data.learning.courses.unshift(c);}else Object.assign(c,v);
+      setLearnStatus99(c,f.status);learnOpen99.value=c.id;learnTab99.value=c.status;f.open=false;notify('Cours enregistré');}
+    function deleteLearn99(c){if(!confirm('Supprimer « '+c.name+' » et ses notes ? (les points gagnés restent)'))return;data.learning.courses=data.learning.courses.filter(x=>x!==c);learnForm99.open=false;notify('Cours supprimé');}
+    function setLearnStatus99(c,s){if(c.status===s)return;c.status=s;
+      if(s==='doing'&&!c.started)c.started=todayStr();
+      if(s==='done'){c.doneAt=todayStr();if(!c.paidDone&&c.ptsDone){c.paidDone=c.ptsDone;learnAdjust99(c.ptsDone);notify('Cours fini ! +'+c.ptsDone+' pts');}}
+      else if(c.paidDone){learnAdjust99(-c.paidDone);c.paidDone=0;c.doneAt='';}
+      learnTab99.value=s;learnOpen99.value=c.id;}
+    function learnStep99(c,n){c.at=Math.max(0,Math.min(Number(c.total)||9999,(Number(c.at)||0)+n));}
+    function addLearnSession99(c){const what=learnSess99.what.trim();if(!what){notify('Note ce que tu as fait');return;}const pts=learnSess99.pts===''?c.ptsSession:Math.max(0,Number(learnSess99.pts)||0);
+      c.sessions.unshift({id:uid(),date:todayStr(),what,min:String(learnSess99.min||'').trim(),pts});c.lastAt=todayStr();if(pts)learnAdjust99(pts);if(c.status==='todo')setLearnStatus99(c,'doing');
+      learnSess99.what='';learnSess99.min='';learnSess99.pts='';notify('Séance notée'+(pts?' · +'+pts+' pts':''));}
+    function delLearnSession99(c,s){if(!confirm('Supprimer cette séance ? ('+(s.pts?'−'+s.pts+' pts':'')+')'))return;c.sessions=c.sessions.filter(x=>x!==s);if(s.pts)learnAdjust99(-s.pts);}
+    function addLearnCat99(){const n=learnNewCat99.name.trim();if(!n)return;data.learning.categories.push({id:uid(),name:n,color:learnNewCat99.color});learnNewCat99.name='';}
+    function delLearnCat99(cat){if(data.learning.courses.some(c=>c.cat===cat.id)&&!confirm('Des cours utilisent « '+cat.name+' ». Ils passeront en « Sans catégorie ». Continuer ?'))return;data.learning.categories=data.learning.categories.filter(x=>x!==cat);data.learning.courses.forEach(c=>{if(c.cat===cat.id)c.cat='';});if(learnCat99.value===cat.id)learnCat99.value='';}
+    // notes en pages
+    const learnNoteCourse99=computed(()=>data.learning.courses.find(c=>c.id===learnNotes99.value)||null);
+    const learnNotePage99=computed(()=>{const c=learnNoteCourse99.value;if(!c)return null;return c.pages.find(p=>p.id===learnPage99.value)||c.pages[0]||null;});
+    function openLearnNotes99(c){learnNotes99.value=c.id;if(!c.pages.length)c.pages.push({id:uid(),title:c.chapters[0]?c.chapters[0].name:'Notes',body:'',updated:todayStr()});learnPage99.value=c.pages[0].id;learnEdit99.value=!c.pages[0].body;nextTick(()=>window.scrollTo({top:0,behavior:'instant'}));}
+    function addLearnPage99(){const c=learnNoteCourse99.value;if(!c)return;const p={id:uid(),title:'Nouvelle page',body:'',updated:todayStr()};c.pages.push(p);learnPage99.value=p.id;learnEdit99.value=true;}
+    function delLearnPage99(){const c=learnNoteCourse99.value,p=learnNotePage99.value;if(!c||!p||!confirm('Supprimer la page « '+p.title+' » ?'))return;c.pages=c.pages.filter(x=>x!==p);learnPage99.value=c.pages[0]?c.pages[0].id:'';}
+    let learnDragP99=null;function dropLearnPage99(p){const c=learnNoteCourse99.value;if(!c||!learnDragP99||learnDragP99===p)return;const a=c.pages.indexOf(learnDragP99);c.pages.splice(a,1);c.pages.splice(c.pages.indexOf(p),0,learnDragP99);learnDragP99=null;}
+    const startDragLearnPage99=p=>{learnDragP99=p;};
+    function touchLearnPage99(){const c=learnNoteCourse99.value,p=learnNotePage99.value;if(p)p.updated=todayStr();if(c)c.lastNote=todayStr();}
+    function learnIns99(kind){const ta=document.getElementById('learn99-ta');const p=learnNotePage99.value;if(!ta||!p)return;const a=ta.selectionStart,b=ta.selectionEnd,sel=p.body.slice(a,b);
+      const m={b:['**','**','gras'],i:['*','*','italique'],h:['\n## ','','Titre'],l:['\n- ','','élément'],c:['\n- [ ] ','','à faire'],code:['\n```\n','\n```\n','code'],link:['[','](https://)','texte du lien'],img:['![image](',')','https://lien-de-l-image']}[kind];
+      const ins=m[0]+(sel||m[2])+m[1];p.body=p.body.slice(0,a)+ins+p.body.slice(b);touchLearnPage99();nextTick(()=>{ta.focus();ta.selectionStart=a+m[0].length;ta.selectionEnd=a+m[0].length+(sel||m[2]).length;});}
+    function md99(src){const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      const safe=u=>/^https?:\/\//i.test(u)?u:'';
+      const inl=s=>esc(s).replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,(m,a,u)=>{u=safe(u.replace(/&amp;/g,'&'));return u?'<img src="'+esc(u)+'" alt="'+a+'" loading="lazy">':m;}).replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,(m,a,u)=>{u=safe(u.replace(/&amp;/g,'&'));return u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+a+'</a>':m;}).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/`([^`]+)`/g,'<code>$1</code>');
+      let out='',list=null,code=null;const close=()=>{if(list){out+='</'+list+'>';list=null;}};
+      for(const line of String(src||'').split(/\r?\n/)){
+        if(code!==null){if(/^```/.test(line)){out+='<pre><code>'+esc(code.replace(/\n$/,''))+'</code></pre>';code=null;}else code+=line+'\n';continue;}
+        if(/^```/.test(line)){close();code='';continue;}
+        let m;if(m=line.match(/^(#{1,3})\s+(.*)$/)){close();const n=m[1].length+1;out+='<h'+n+'>'+inl(m[2])+'</h'+n+'>';continue;}
+        if(m=line.match(/^\s*[-*]\s+\[( |x|X)\]\s*(.*)$/)){if(list!=='ul'){close();out+='<ul class="q-md-check">';list='ul';}out+='<li>'+(m[1]===' '?'☐ ':'☑ ')+inl(m[2])+'</li>';continue;}
+        if(m=line.match(/^\s*[-*]\s+(.*)$/)){if(list!=='ul'){close();out+='<ul>';list='ul';}out+='<li>'+inl(m[1])+'</li>';continue;}
+        if(m=line.match(/^\s*\d+[.)]\s+(.*)$/)){if(list!=='ol'){close();out+='<ol>';list='ol';}out+='<li>'+inl(m[1])+'</li>';continue;}
+        if(m=line.match(/^>\s?(.*)$/)){close();out+='<blockquote>'+inl(m[1])+'</blockquote>';continue;}
+        close();out+=line.trim()?'<p>'+inl(line)+'</p>':'';}
+      if(code!==null)out+='<pre><code>'+esc(code)+'</code></pre>';close();return out;}
+    const learnNoteInfo99=c=>c.pages.length?c.pages.length+' page'+(c.pages.length>1?'s':'')+' de notes'+(c.lastNote?' · modifiées le '+shortDate(c.lastNote):''):'Pas encore de notes';
+
+    // Réinitialisation au choix
+    const RESET99=[
+      {g:'Organisation',id:'tasks',l:'Tâches',s:'les tâches, les projets et leurs jalons (terminées comprises)',keys:['tasks','projects','projectMilestones']},
+      {g:'Organisation',id:'habits',l:'Habitudes',s:'la liste et l’historique',keys:['habits']},
+      {g:'Organisation',id:'actions',l:'Bonnes & mauvaises actions',s:'',keys:['goodBadActions','goodBadEvents']},
+      {g:'Organisation',id:'lists',l:'Listes habituelles & liste du jour',s:'',keys:['usualLists','dailyLists']},
+      {g:'Organisation',id:'agenda',l:'Agenda',s:'rendez-vous et rappels',keys:['appointments','customReminders']},
+      {g:'Cuisine',id:'menu',l:'Menu de la semaine',s:'et les restes',keys:['weeklyMenus','mealLeftovers']},
+      {g:'Cuisine',id:'ingredients',l:'Ingrédients',s:'',keys:['ingredients']},
+      {g:'Cuisine',id:'dishes',l:'Plats',s:'',keys:['dishes']},
+      {g:'Cuisine',id:'shopping',l:'Courses',s:'liste et historique',keys:['shoppingItems','shoppingSessions']},
+      {g:'Moi',id:'mood',l:'Humeur & cuillères',s:'et les journées difficiles',keys:['moodEntries','lowEnergyDays']},
+      {g:'Moi',id:'gratitude',l:'Gratitude',s:'',keys:['gratitude']},
+      {g:'Moi',id:'weight',l:'Poids',s:'',keys:['weightEntries']},
+      {g:'Moi',id:'sport',l:'Séances de sport (dans To Do Quest)',s:'Fit Quest n’est pas touché',keys:['sportSessions']},
+      {g:'Moi',id:'budget',l:'Budget & charges fixes',s:'dépenses, charges fixes, Swile, espèces, achats prévus',keys:['budgetEntries','budgetRecurring','budgetOverrides','budgetSwile','cashEntries','plannedPurchases']},
+      {g:'Moi',id:'notes',l:'Notes au pif & textes',s:'',keys:['randomNotes','textareas','eveningNotes']},
+      {g:'Moi',id:'rewards',l:'Récompenses & inventaire',s:'',keys:['rewards','inventory']},
+      {g:'Moi',id:'learning',l:'Apprentissage',s:'les cours et leurs notes (tes catégories restent)',keys:[]},
+    ];
+    const RESET_GROUPS99=[...new Set(RESET99.map(x=>x.g))];
+    const reset99=reactive({open:false,pick:{},zero:false,confirm:''});
+    const resetCount99=computed(()=>RESET99.filter(x=>reset99.pick[x.id]).length+(reset99.zero?1:0));
+    function openReset99(){reset99.open=true;reset99.pick={};reset99.zero=false;reset99.confirm='';}
+    function doReset99(){if(!resetCount99.value)return;if(reset99.confirm.trim().toUpperCase()!=='EFFACER'){notify('Tape EFFACER pour confirmer');return;}
+      try{exportData();}catch(e){}
+      const before=balance.value,fresh=defaultData();
+      for(const x of RESET99)if(reset99.pick[x.id]){for(const k of x.keys)data[k]=clone(fresh[k]);if(x.id==='learning')data.learning.courses=[];}
+      const after=balance.value;data.adjust=Math.round(((Number(data.adjust)||0)+(before-after))*100)/100;
+      if(reset99.zero)data.adjust=Math.round(((Number(data.adjust)||0)-balance.value)*100)/100;
+      reset99.open=false;notify('Réinitialisé · une sauvegarde a été téléchargée');}
     /* ---------- V97 : rappels mis en avant sur l'accueil, lien vers Mes persos ---------- */
     const upcomingAll97=ref(false);
     const upcoming97=computed(()=>{
@@ -4632,7 +4774,7 @@ const app = createApp({
       usualDragged,usualNewItem,addUsualList,removeUsualList,showArchivedUsualLists,toggleUsualListArchive,textToUsualList,addUsualHeading,addUsualItem,toggleUsualItem,resetUsualList,deleteUsualItem,startUsualDrag,dropUsualItem,
       addTicketType,deleteTicketType,safeTicketUrl,
       ticketSort,hideWaitingTickets,ticketDragged,ticketDragStart,ticketDrop,ticketDraft,ticketInputs,collapsedTickets,isTicketCollapsed,toggleTicketCollapse,renameTicket,updateTicketItemPoints,openTickets,closedTickets,createTicket,addTicketItem,toggleTicketItem,finishTicket,reopenTicket,removeTicket,removeTicketItem,ticketPoints,ticketItemValue,doneStats,statistics,
-      data, ui, view, setTab, pageTitle, today, toast, doneScope, doneRecent, doneArchive, doneCutoff, tabs: TABS, navGroups: NAV_GROUPS, viewMetaOf, notify, dayDiff, activeTasks, upcomingAll97,upcoming97,goUpcoming97,persoUrl97,proj96Tab,proj96Sort,proj96Alter,proj96Open,proj96Draft,proj96Ms,proj96MsOpen,proj96Info,proj96Counts,proj96List,proj96Finished,proj96AddTask,proj96AddMs,proj96MsDate,proj96EditMs,proj96Archive,proj96Delete,proj96SetMs,clearMeal96,setSessionBof96,saveAction96,rpActive96,rpOld96,rpPpSearch96,rpPpAdd96,rpPpDel96,rpMetaOld96,rpImg96,rpImgBad96,homeTaskTab95,homeTaskList95,clearMeal95,mealProposal95,proposeMeals95,rerollMeal95,applyMeals95,checkShop95,finishShopping95,setSessionTotal95,rewardTab95,alter2For95,setAlter2Day95,currentAlter2,actionFormOpen95,openActionForm95,saveAction95,actionsToday95,undoEvent95,rpSave95,rpQuickMeta95,rpQuickAdd95,spoonsNext94,spoonOn94,spoonsHtml94,homeSpoon94,formSpoon94,spend94Edit,editSpend94,saveSpend94,deleteSpend94,fixed94Edit,editFixed94,saveFixed94,deleteFixed94,habitQty94,habitBlocked94,projectName94,pickNoteType94,dishMissing94,pickMeal94,fillMealGaps94,OPT94,optNew94,optItems94,optCount94,optAdd94,optRename94,optDelete94,optSort94,ing94Edit,editIng94,saveIng94,deleteIng94,setDishCat94,lastShop94,finishShopping94,shopToBudget94,setAlterDay94,RP94_STATUSES,RP94_LABEL,RP94_VIEWS,rpStatus94,rpView94,rpEdit94,rpMetaFind94,rpListFor94,rpList94,rpPartners94,rpForm94,rpOpen94,rpTogglePartner94,rpSave94,rpReplied94,rpSetStatus94,rpDelete94,rpSince94,rpDeadline94,RP94_META,rpMetaEdit94,rpMetaOpen94,rpMetaSave94,rpMetaDelete94,rpMetaOld94,rpAvatar94, formatLongDate, taskValue, showLegacy, headerSaveAmount, headerDeposit, euro, shortDate, budget93Tab, monthMoney, fixedGroups, budgetHistory, spend93, addSpend93, fixed93, addFixed93, overdueTasks, postponeOverdueToWeekend, MOOD_FACES, todayMoodEntry, quickMoodSet, homeHabits, homeTasks, toggleHomeTask, toggleHomeHabit, notesTypeFilter, notes93, notesTypeCounts, notes93Visible, textSel, textEdit, textShowArchived, texts93, textCurrent, newText93, listSel, listShowArchived, listNewItem, lists93, listCurrent, newList93, addListItem93, renameList93, fillMealGaps, dishSel, dishIngSearch, dishGroups93, dishIngMatches, createIngredientFromSearch, ingGroups93, shoppingGroupTotal, rewardCat93, rewardIcon, rewardCatColor, rewardCatNames, rewards93, rewardPct, moodMonth93, moodMonthDays, moveMoodMonth, pickMoodDay, agendaMonth93, agendaGrid, moveAgendaMonth, apptsOnDay, apptColor, addApptCategory93, sport93, SPORT93, logSport93, sportWeek93, weightSpark, fitQuestUrl, prepAlterReview, setReviewAlter, lastAlterReviews, alterReviewScore, alterColor,  MOOD_ENERGY, moodDayScore, moodDayEnergy, moodFaceSvg, setMoodDateOffset, dateAdd, catColor, welcomeBackDays, showWelcomeBack, quickAppt, addQuickAppointment, dismissWelcomeBack, quickSpend, spentThisMonth, addQuickSpend, statuses: STATUSES, tagStyle,
+      data, ui, view, setTab, pageTitle, today, toast, doneScope, doneRecent, doneArchive, doneCutoff, tabs: TABS, navGroups: NAV_GROUPS, viewMetaOf, notify, dayDiff, activeTasks, hubDay99,hubFit99,hubPis99,hubShift99,hubDayLabel99,loadHub99,hubSport99,sportName99,hubPisItems99,hubPisMaj99,pisUrl99,hubRp99,hubAgenda99,hubNext99,when99,hubGo99,hubBase99,LEARN_STATUS99,LEARN_UNITS99,learnTab99,learnCat99,learnOpen99,learnNotes99,learnPage99,learnEdit99,learnCatsOpen99,learnForm99,learnSess99,learnQuick99,learnNewCat99,learnCourses99,learnCount99,learnCatOf99,learnList99,learnNextList99,learnCur99,learnProg99,learnLast99,learnStale99,openLearnForm99,saveLearnForm99,deleteLearn99,setLearnStatus99,learnStep99,addLearnSession99,delLearnSession99,addLearnCat99,delLearnCat99,learnNoteCourse99,learnNotePage99,openLearnNotes99,addLearnPage99,delLearnPage99,dropLearnPage99,startDragLearnPage99,touchLearnPage99,learnIns99,md99,learnNoteInfo99,RESET99,RESET_GROUPS99,reset99,resetCount99,openReset99,doReset99,upcomingAll97,upcoming97,goUpcoming97,persoUrl97,proj96Tab,proj96Sort,proj96Alter,proj96Open,proj96Draft,proj96Ms,proj96MsOpen,proj96Info,proj96Counts,proj96List,proj96Finished,proj96AddTask,proj96AddMs,proj96MsDate,proj96EditMs,proj96Archive,proj96Delete,proj96SetMs,clearMeal96,setSessionBof96,saveAction96,rpActive96,rpOld96,rpPpSearch96,rpPpAdd96,rpPpDel96,rpMetaOld96,rpImg96,rpImgBad96,homeTaskTab95,homeTaskList95,clearMeal95,mealProposal95,proposeMeals95,rerollMeal95,applyMeals95,checkShop95,finishShopping95,setSessionTotal95,rewardTab95,alter2For95,setAlter2Day95,currentAlter2,actionFormOpen95,openActionForm95,saveAction95,actionsToday95,undoEvent95,rpSave95,rpQuickMeta95,rpQuickAdd95,spoonsNext94,spoonOn94,spoonsHtml94,homeSpoon94,formSpoon94,spend94Edit,editSpend94,saveSpend94,deleteSpend94,fixed94Edit,editFixed94,saveFixed94,deleteFixed94,habitQty94,habitBlocked94,projectName94,pickNoteType94,dishMissing94,pickMeal94,fillMealGaps94,OPT94,optNew94,optItems94,optCount94,optAdd94,optRename94,optDelete94,optSort94,ing94Edit,editIng94,saveIng94,deleteIng94,setDishCat94,lastShop94,finishShopping94,shopToBudget94,setAlterDay94,RP94_STATUSES,RP94_LABEL,RP94_VIEWS,rpStatus94,rpView94,rpEdit94,rpMetaFind94,rpListFor94,rpList94,rpPartners94,rpForm94,rpOpen94,rpTogglePartner94,rpSave94,rpReplied94,rpSetStatus94,rpDelete94,rpSince94,rpDeadline94,RP94_META,rpMetaEdit94,rpMetaOpen94,rpMetaSave94,rpMetaDelete94,rpMetaOld94,rpAvatar94, formatLongDate, taskValue, showLegacy, headerSaveAmount, headerDeposit, euro, shortDate, budget93Tab, monthMoney, fixedGroups, budgetHistory, spend93, addSpend93, fixed93, addFixed93, overdueTasks, postponeOverdueToWeekend, MOOD_FACES, todayMoodEntry, quickMoodSet, homeHabits, homeTasks, toggleHomeTask, toggleHomeHabit, notesTypeFilter, notes93, notesTypeCounts, notes93Visible, textSel, textEdit, textShowArchived, texts93, textCurrent, newText93, listSel, listShowArchived, listNewItem, lists93, listCurrent, newList93, addListItem93, renameList93, fillMealGaps, dishSel, dishIngSearch, dishGroups93, dishIngMatches, createIngredientFromSearch, ingGroups93, shoppingGroupTotal, rewardCat93, rewardIcon, rewardCatColor, rewardCatNames, rewards93, rewardPct, moodMonth93, moodMonthDays, moveMoodMonth, pickMoodDay, agendaMonth93, agendaGrid, moveAgendaMonth, apptsOnDay, apptColor, addApptCategory93, sport93, SPORT93, logSport93, sportWeek93, weightSpark, fitQuestUrl, prepAlterReview, setReviewAlter, lastAlterReviews, alterReviewScore, alterColor,  MOOD_ENERGY, moodDayScore, moodDayEnergy, moodFaceSvg, setMoodDateOffset, dateAdd, catColor, welcomeBackDays, showWelcomeBack, quickAppt, addQuickAppointment, dismissWelcomeBack, quickSpend, spentThisMonth, addQuickSpend, statuses: STATUSES, tagStyle,
       // cloud
       firebaseReady, user, syncState, syncLabel, signIn, signOut,
       // catégories

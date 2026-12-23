@@ -88,6 +88,7 @@ function defaultData() {
     randomNotes: [], // petites notes indépendantes
     randomNoteTypes: [],
     rp: [], rpMeta: {characters:[],partners:[],forums:[]}, alterDays2: {},
+    learning: {categories:[{id:'code',name:'💻 Code',color:'#2563eb'},{id:'graph',name:'🎨 Graphisme',color:'#db2777'},{id:'tech',name:'🛠️ Technicien info',color:'#ea580c'}],courses:[]}, // V99
     usualLists: [], // listes de suivi sans points
     workTicketTypes: [], // types avec bonus de points
     workTicketTaskTemplates: [], // suggestions de tâches de ticket
@@ -183,6 +184,7 @@ function loadData() {
     if (!Array.isArray(d.randomNoteTypes)) d.randomNoteTypes=[];
     if (!Array.isArray(d.rp)) d.rp=[];
     if (!d.alterDays2||typeof d.alterDays2!=='object'||Array.isArray(d.alterDays2)) d.alterDays2={};
+    d.learning=normalizeLearning99(d.learning); // V99
     if (!d.rpMeta||typeof d.rpMeta!=='object'||Array.isArray(d.rpMeta)) d.rpMeta={};
     for (const k of ['characters','partners','forums']) if (!Array.isArray(d.rpMeta[k])) d.rpMeta[k]=[];
     if (!Array.isArray(d.dishCategories)) d.dishCategories=['Sans catégorie'];
@@ -264,3 +266,16 @@ function loadUi() {
    Tout est modifiable en cliquant directement sur le tag concerné.
    Les couleurs viennent des projets / catégories / urgences / difficultés.
    ============================================================ */
+
+// V99 : Apprentissage (cours, séances, pages de notes)
+function normalizeLearning99(l){
+  const o=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},a=v=>Array.isArray(v)?v:[],s=(v,n)=>typeof v==='string'?v.slice(0,n):'',dt=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'',n=v=>Number.isFinite(Number(v))?Math.max(0,Number(v)):0;
+  l=o(l);const fresh=defaultData().learning;
+  const categories=Array.isArray(l.categories)?l.categories.filter(c=>c&&typeof c==='object'&&s(c.name,60)).map(c=>({id:s(c.id,40)||uid(),name:s(c.name,60),color:/^#[0-9a-f]{6}$/i.test(c.color)?c.color:'#7c3aed'})):fresh.categories;
+  const ST=['todo','doing','done','dropped'];
+  const courses=a(l.courses).filter(c=>c&&typeof c==='object').map(c=>({id:s(c.id,40)||uid(),name:s(c.name,200)||'Cours',cat:s(c.cat,40),status:ST.includes(c.status)?c.status:'todo',link:s(c.link,600),unit:s(c.unit,40)||'Chapitres',total:Math.floor(n(c.total)),at:Math.floor(n(c.at)),started:dt(c.started),doneAt:dt(c.doneAt),lastAt:dt(c.lastAt),lastNote:dt(c.lastNote),ptsSession:n(c.ptsSession),ptsDone:n(c.ptsDone),paidDone:n(c.paidDone),
+    chapters:a(c.chapters).filter(x=>x&&typeof x==='object').map(x=>({id:s(x.id,40)||uid(),name:s(x.name,200),done:!!x.done})),
+    sessions:a(c.sessions).filter(x=>x&&typeof x==='object').map(x=>({id:s(x.id,40)||uid(),date:dt(x.date)||'',what:s(x.what,500),min:s(String(x.min??''),20),pts:n(x.pts)})),
+    pages:a(c.pages).filter(x=>x&&typeof x==='object').map(x=>({id:s(x.id,40)||uid(),title:s(x.title,200)||'Page',body:s(x.body,200000),updated:dt(x.updated)}))}));
+  return {categories,courses};
+}
