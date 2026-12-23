@@ -15,3 +15,9 @@ Nouveautés
 
 Déploiement : remplacer tododo/ (PC + mobile). pisrale/ doit être présent (To Do Quest lit pisrale/model.js).
 Règles Firebase : rien à changer (users/{uid} est déjà libre, To Do Quest lit seulement tes propres fitQuestUsers et pisraleQuestUsers).
+
+V100 (23/12) : corrections
+- Sport sur l'accueil : si Fit Quest n'a pas de sauvegarde dans le cloud, les séances sont lues sur cet appareil.
+  Les séances notées dans To Do Quest comptent aussi. Un message ⚠️ dit pourquoi le cloud Fit n'a pas répondu.
+- Cours avec beaucoup de chapitres : « Prochain : … ✓ Fait » + liste complète repliée en grille.
+- Les fenêtres (nouveau cours, réinitialiser, et toutes celles de Pisrale Quest) ne se ferment plus quand on clique à côté.

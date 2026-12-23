@@ -597,7 +597,6 @@ document.addEventListener('click',e=>{
  const a=t.closest('[data-a]');
  if(a){e.preventDefault();e.stopPropagation();const f=A[a.dataset.a];if(f)f({...a.dataset},a);return;}
  const g=t.closest('[data-go]');if(g){nav(g.dataset.go);return;}
- if(t.id==='overlay')closeDlg();
 });
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&$('#overlay').classList.contains('on'))closeDlg();

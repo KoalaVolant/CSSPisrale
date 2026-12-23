@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Todo Quest · PC v99</title>
-  <link rel="stylesheet" href="style.css?build=99">
-  <link rel="stylesheet" href="stylekoala.css?build=99">
-  <link rel="stylesheet" href="styletest.css?build=99">
-  <link rel="stylesheet" href="dashboard-v77.css?build=99">
-  <link rel="stylesheet" href="maintenance-v80.css?build=99">
+  <title>Todo Quest · PC v100</title>
+  <link rel="stylesheet" href="style.css?build=100">
+  <link rel="stylesheet" href="stylekoala.css?build=100">
+  <link rel="stylesheet" href="styletest.css?build=100">
+  <link rel="stylesheet" href="dashboard-v77.css?build=100">
+  <link rel="stylesheet" href="maintenance-v80.css?build=100">
 <style id="tq-v84-changes">.tq-quick-word,.tq-menu-mode{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin:12px 0;border:1px solid #cbd5e1;border-radius:10px}.tq-quick-word input{min-width:240px;max-width:100%;padding:8px}.ticket-age input{width:85px}.tq-simple-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.tq-simple-day{padding:12px;border:1px solid #cbd5e1;border-radius:10px;display:flex;flex-direction:column;gap:10px}.tq-simple-day label{display:flex;flex-direction:column;gap:4px}.tq-simple-day input{padding:8px;width:100%;box-sizing:border-box}.tq-simple-menu{padding:12px 0}
 /* V87 : navigation accessible et formulaires adaptatifs */
 .tq-v87-actions{display:grid;gap:14px;max-width:100%;min-width:0}
@@ -50,11 +50,11 @@
 .tq-v86-day progress{width:100%}.tq-v86-history{padding-left:20px;max-height:275px;overflow:auto}
 .tq-v86-help{font-size:.85em;opacity:.8}.view-task-templates{padding:15px}.view-task-templates h3{margin-top:0}
 @media(max-width:580px){.tq-v86-day{grid-template-columns:75px 1fr 48px}}
-</style><link rel="stylesheet" href="./daily-list.css?build=99">
+</style><link rel="stylesheet" href="./daily-list.css?build=100">
 <style id="tq-v89-actions-css">
 .tq-v89-dashboard-actions{min-width:0;display:grid;gap:10px}.tq-v89-actions-header,.tq-v89-actions-total{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}.tq-v89-actions-header h2{margin:0;flex:1}.tq-v89-actions-total span{font-weight:700}.tq-v89-actions-total small{opacity:.8}.tq-v89-actions-group{min-width:0}.tq-v89-actions-group h3{margin:6px 0 10px;font-size:1rem}.tq-v89-action-row{display:flex;gap:5px;margin:5px 0;min-width:0}.tq-v89-action-row button{min-height:44px}.tq-v89-action-row .tq-v89-record{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:8px 10px}.tq-v89-record span{display:grid;gap:2px;min-width:0;white-space:normal;overflow-wrap:anywhere}.tq-v89-record small{font-weight:400;opacity:.75}.tq-v89-record b{white-space:nowrap}.tq-v89-action-row>button:last-child{flex:0 0 44px}
 </style>
-<link rel="stylesheet" href="refonte-v92.css?build=99">
+<link rel="stylesheet" href="refonte-v92.css?build=100">
 </head>
 <body>
 
@@ -64,7 +64,7 @@
   <header class="app-header tq69-header">
     <div class="tq69-topline">
       <div class="app-brand tq69-brand">
-        <h1 class="app-title">Todo Quest <small class="tq-version-tag" title="Version installée : PC v99">v99</small></h1>
+        <h1 class="app-title">Todo Quest <small class="tq-version-tag" title="Version installée : PC v100">v100</small></h1>
         <div class="sync-box tq69-sync">
           <span class="sync-status" :class="'sync-' + syncState">{{ syncLabel }}</span>
           <template v-if="firebaseReady">
@@ -219,6 +219,7 @@
           <div class="q-r99"><span>Ce jour-là : <b v-if="hubSport99.day.length">{{ hubSport99.day.map(sportName99).join(', ') }}</b><b v-else>rien</b></span><small v-if="hubSport99.last">dernière avant : {{ shortDate(hubSport99.last) }}</small></div>
         </template>
         <p class="q-muted" v-else>{{ user ? 'Pas de données Fit Quest trouvées.' : 'Connecte-toi pour voir Fit Quest.' }}</p>
+        <p class="q-err99" v-if="hubSport99.err && (!hubSport99.has || hubSport99.local)">⚠️ {{ hubSport99.err }}{{ hubSport99.local ? ' : séances lues sur cet appareil' : '' }}</p>
         <div class="q-kv99 q-w99"><span>⚖️ Poids</span><span v-if="hubSport99.weight"><b>{{ String(hubSport99.weight).replace('.',',') }} kg</b> <small>pesée du {{ shortDate(hubSport99.wDate) }}<template v-if="hubSport99.wDelta!==undefined"> · {{ hubSport99.wDelta>0?'+':'' }}{{ String(hubSport99.wDelta).replace('.',',') }} sur 30 j</template></small></span><small v-else>pas encore de pesée</small></div>
       </div>
       <div class="q-c99" style="--c:#db2777"><h4>🌸 Pisrale <a :href="pisUrl99('')">Pisrale Quest ↗</a></h4>
@@ -268,7 +269,8 @@
     <div class="q-dh99"><div><h3>{{ learnCur99.name }}</h3><small>{{ learnCatOf99(learnCur99.cat).name }} <a v-if="learnCur99.link" :href="learnCur99.link" target="_blank" rel="noopener noreferrer">· ouvrir le cours ↗</a></small></div><button type="button" class="q-link" @click="openLearnForm99(learnCur99)" title="Modifier">✏️</button></div>
     <div class="q-seg"><button type="button" v-for="s in [['doing','📚 En cours'],['done','✅ Fini'],['dropped','💤 Abandonné'],['todo','🗂️ À apprendre']]" :key="s[0]" :class="{on:learnCur99.status===s[0]}" @click="setLearnStatus99(learnCur99,s[0])">{{ s[1] }}</button></div>
     <template v-if="learnCur99.chapters.length"><h4>Avancement · {{ learnProg99(learnCur99).at }} / {{ learnProg99(learnCur99).tot }}</h4><div class="q-bar99"><i :style="{width:learnProg99(learnCur99).pct+'%'}"></i></div>
-     <label class="q-check q-row" v-for="ch in learnCur99.chapters" :key="ch.id"><input type="checkbox" v-model="ch.done"> {{ ch.name }}</label></template>
+     <div class="q-next99" v-if="learnCur99.chapters.find(c=>!c.done)"><span>Prochain : <b>{{ learnCur99.chapters.find(c=>!c.done).name }}</b></span><button type="button" class="q-btn" @click="learnCur99.chapters.find(c=>!c.done).done=true">✓ Fait</button></div>
+     <details class="q-chs99"><summary>Voir tous les {{ learnCur99.unit==='Pas de découpage' ? 'parties' : learnCur99.unit.toLowerCase() }} ({{ learnCur99.chapters.length }})</summary><div class="q-chgrid99"><label v-for="(ch,i) in learnCur99.chapters" :key="ch.id" :class="{done:ch.done}" :title="ch.name"><input type="checkbox" v-model="ch.done"><span>{{ i+1 }}. {{ ch.name }}</span></label></div></details></template>
     <template v-else-if="learnCur99.unit!=='Pas de découpage' && learnCur99.total"><div class="q-kv99"><span>Avancement</span><span><b>{{ learnCur99.unit.replace(/s$/,'') }} {{ learnCur99.at }}</b> sur {{ learnCur99.total }} <button type="button" class="q-mini99" @click="learnStep99(learnCur99,-1)">−</button><button type="button" class="q-mini99" @click="learnStep99(learnCur99,1)">＋</button></span></div><div class="q-bar99"><i :style="{width:learnProg99(learnCur99).pct+'%'}"></i></div></template>
     <h4>📝 Mes notes</h4><div class="q-notebox99"><span>{{ learnNoteInfo99(learnCur99) }}</span><small v-if="learnCur99.pages.length">{{ learnCur99.pages.map(p=>p.title).slice(0,4).join(' · ') }}</small></div>
     <button type="button" class="q-btn" @click="openLearnNotes99(learnCur99)">📝 Ouvrir mes notes en grand</button>
@@ -292,7 +294,7 @@
    <p class="q-muted" v-else>Pas de page : clique sur « ＋ Nouvelle page ».</p>
   </div>
  </template>
- <div class="q-ov99" v-if="learnForm99.open" @click.self="learnForm99.open=false">
+ <div class="q-ov99" v-if="learnForm99.open">
   <form class="q-dlg99" style="--c:#7c3aed" @submit.prevent="saveLearnForm99"><h3>{{ learnForm99.id ? 'Modifier le cours' : '＋ Nouveau cours' }}</h3>
    <div class="q-f99">
     <label class="full">Nom du cours<input v-model="learnForm99.name" required></label>
@@ -2353,7 +2355,7 @@
     <!-- ============ SAUVEGARDE ============ -->
     <section class="view view-data" v-if="view === 'data'">
       <section class="q-reset99"><h3>♻️ Réinitialiser To Do Quest</h3><p>Vide seulement ce que tu choisis. Ton solde de points ne bouge pas, sauf si tu demandes de le remettre à 0.</p><button type="button" class="q-btn q-ghost-warn" @click="openReset99">♻️ Réinitialiser…</button></section>
-      <div class="q-ov99" v-if="reset99.open" @click.self="reset99.open=false">
+      <div class="q-ov99" v-if="reset99.open">
        <form class="q-dlg99" style="--c:#dc2626" @submit.prevent="doReset99"><h3>♻️ Réinitialiser To Do Quest</h3><p class="q-muted">Coche seulement ce que tu veux vider. Le reste ne bouge pas.</p>
         <template v-for="g in RESET_GROUPS99" :key="g"><div class="q-sec99">{{ g }}</div>
          <label class="q-ck99" v-for="x in RESET99.filter(y=>y.g===g)" :key="x.id"><input type="checkbox" v-model="reset99.pick[x.id]"><span><b>{{ x.l }}</b><small v-if="x.s">{{ x.s }}</small></span></label></template>
@@ -2580,16 +2582,16 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?build=99"></script>
-<script src="sport-catalog-v67.js?build=99"></script>
-<script src="./sync-merge-v72.js?build=99"></script>
-<script src="../pisrale/model.js?v=3"></script>
-<script src="./js/01-core.js?build=99"></script>
-<script src="./js/02-catalogue.js?build=99"></script>
-<script src="./js/03-storage.js?build=99"></script>
-<script src="./js/04-task-components.js?build=99"></script>
-<script src="./maintenance-v80.js?build=99"></script>
-<script src="./js/05-application.js?build=99"></script>
+<script src="firebase-config.js?build=100"></script>
+<script src="sport-catalog-v67.js?build=100"></script>
+<script src="./sync-merge-v72.js?build=100"></script>
+<script src="../pisrale/model.js?v=4"></script>
+<script src="./js/01-core.js?build=100"></script>
+<script src="./js/02-catalogue.js?build=100"></script>
+<script src="./js/03-storage.js?build=100"></script>
+<script src="./js/04-task-components.js?build=100"></script>
+<script src="./maintenance-v80.js?build=100"></script>
+<script src="./js/05-application.js?build=100"></script>
 <script>
   // Diagnostic visible si l'application Vue ne s'est pas initialisee.
   window.addEventListener('load', function () {

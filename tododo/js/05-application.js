@@ -3967,23 +3967,29 @@ const app = createApp({
     const hubDayLabel99=computed(()=>{const d=new Date(hubDay99.value+'T12:00:00');const s=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});return s.charAt(0).toUpperCase()+s.slice(1);});
     async function loadHub99(force){
       if(!db||!auth||!auth.currentUser)return;if(!force&&Date.now()-hubAt99<60000)return;hubAt99=Date.now();const uid=auth.currentUser.uid;
-      try{const s=await db.collection('fitQuestUsers').doc(uid).get();const p=s.exists&&typeof s.data().payload==='string'?JSON.parse(s.data().payload):null;hubFit99.value=p&&typeof p==='object'?p:null;}catch(e){hubFit99.value=null;}
+      let fit=null;hubErr99.value='';
+      try{const s=await db.collection('fitQuestUsers').doc(uid).get();const p=s.exists&&typeof s.data().payload==='string'?JSON.parse(s.data().payload):null;if(p&&typeof p==='object')fit=p;else hubErr99.value=s.exists?'format Fit inattendu':'pas de sauvegarde Fit dans le cloud';}catch(e){hubErr99.value='lecture Fit refusée ('+(e&&e.code||e&&e.message||'erreur')+')';}
+      hubFit99.value=fit||hubFitLocal99();
       try{const s=await db.collection('pisraleQuestUsers').doc(uid).get();hubPis99.value=s.exists&&window.PisraleModel?window.PisraleModel.clean(s.data()):null;}catch(e){hubPis99.value=null;}
     }
+    function hubFitLocal99(){try{const p=JSON.parse(localStorage.getItem('fitquest-v2')||localStorage.getItem('fitquest-v1')||'null');return p&&typeof p==='object'&&Array.isArray(p.workouts)?{...p,_local:true}:null;}catch(e){return null;}}
+    if(!hubFit99.value)hubFit99.value=hubFitLocal99();
     watch(()=>[view.value,user.value&&user.value.email],()=>{if(view.value==='home')loadHub99();},{immediate:true});
     const hubBase99=(IS_MOBILE?'../../':'../');
     function weekStart99(d){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-((x.getUTCDay()+6)%7));return x.toISOString().slice(0,10);}
     const hubSport99=computed(()=>{
-      const d=hubDay99.value,ws=weekStart99(d),we=dateAddSafe(ws,6),f=hubFit99.value,out={has:!!f,week:[],day:[],goal:0,last:''};
+      const d=hubDay99.value,ws=weekStart99(d),we=dateAddSafe(ws,6),f=hubFit99.value,out={has:!!f,local:!!(f&&f._local),week:[],day:[],goal:0,last:'',err:hubErr99.value};
       if(f){const w=(Array.isArray(f.workouts)?f.workouts:[]).filter(x=>x&&x.date);const st=f.settings||{};
         out.week=w.filter(x=>x.date>=ws&&x.date<=we);out.day=w.filter(x=>x.date===d);
         out.goal=(Number(st.miniGoal)||0)+(Number(st.moderateGoal)||0)+(Number(st.intenseGoal)||0)||Number(st.goal)||0;
         const prev=w.filter(x=>x.date<d).map(x=>x.date).sort();out.last=prev[prev.length-1]||'';}
-      out.walk=out.week.filter(x=>x.kind==='walk').length;out.game=out.week.filter(x=>x.kind==='game').length;out.other=out.week.length-out.walk-out.game;
+      const tq=(data.sportSessions||[]).filter(x=>x&&x.date&&x.date>=ws&&x.date<=we).map(x=>({...x,kind:'tdq'}));
+      if(tq.length){out.has=true;out.week=[...out.week,...tq];out.day=[...out.day,...tq.filter(x=>x.date===d)];out.tdq=tq.length;}
+      out.walk=out.week.filter(x=>x.kind==='walk').length;out.game=out.week.filter(x=>x.kind==='game').length;out.other=out.week.length-out.walk-out.game;out.hasGoal=!!out.goal;
       const ws2=[...(data.weightEntries||[])].filter(x=>x.date<=d).sort((a,b)=>a.date.localeCompare(b.date));const lw=ws2[ws2.length-1];
       if(lw){out.weight=Number(lw.weight);out.wDate=lw.date;const old=ws2.filter(x=>x.date<=dateAddSafe(lw.date,-30)).pop();if(old)out.wDelta=Math.round((out.weight-Number(old.weight))*10)/10;}
       return out;});
-    const sportName99=w=>({walk:'🚶 Balade',game:'🎮 Jeu'})[w.kind]||('💪 '+(w.name||'Séance'));
+    const sportName99=w=>({walk:'🚶 Balade',game:'🎮 Jeu',tdq:'🏃 '+(w.name||'Séance')})[w.kind]||('💪 '+(w.name||'Séance'));
     const hubPisItems99=computed(()=>{const st=hubPis99.value,M=window.PisraleModel;if(!st||!M)return [];const d=hubDay99.value,t=todayStr();
       return M.upcoming(st,d).filter(x=>x.date===d||(d===t&&x.date&&x.date<d)||!x.date).map(x=>({...x,late:x.date&&x.date<t}));});
     const hubPisMaj99=computed(()=>{const st=hubPis99.value,M=window.PisraleModel;if(!st||!M)return null;const m=hubDay99.value.slice(0,7);return st.majs[m]?M.majCount(st.majs[m]):null;});
